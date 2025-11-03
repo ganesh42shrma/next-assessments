@@ -86,31 +86,48 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     if (question.exampleTestcases) {
       const lines = question.exampleTestcases.trim().split('\n').filter((l: string) => l.trim())
       
-      // Detect if this is a 2-parameter problem
-      // For 2-param problems, exampleTestcases contains: param1, param2, param1, param2, ...
-      // For 1-param problems, it contains: param1, param1, param1, ...
-      const isLikelyTwoParam = (arr: string[]) => {
-        if (arr.length < 2 || arr.length % 2 !== 0) return false
-        let indicators = 0
-        // Check every odd index (potential second parameters)
-        for (let i = 1; i < arr.length; i += 2) {
-          const s = arr[i].trim().toLowerCase()
-          // Second params are often simple numbers or contain keywords
-          if (/^[-+]?\d+$/.test(s) || s.includes('target') || s.includes('k =') || s.includes('rows') || s.includes('cols')) {
-            indicators++
+      // Determine number of parameters from metaData (most reliable source)
+      let numParams = 1
+      try {
+        const metaData = question.metaData ? JSON.parse(question.metaData) : null
+        if (metaData?.params && Array.isArray(metaData.params)) {
+          numParams = metaData.params.length
+        }
+      } catch (e) {
+        // Fallback: use heuristic detection if metaData parsing fails
+        // Check if lines.length is even and odd-indexed lines look like second parameters
+        if (lines.length >= 2 && lines.length % 2 === 0) {
+          let indicators = 0
+          for (let i = 1; i < lines.length; i += 2) {
+            const s = lines[i].trim().toLowerCase()
+            if (/^[-+]?\d+$/.test(s) || s.includes('target') || s.includes('k =') || s.includes('rows') || s.includes('cols')) {
+              indicators++
+            }
+          }
+          if (indicators >= Math.floor(lines.length / 2) * 0.5) {
+            numParams = 2
           }
         }
-        // If at least half of odd-index lines look like second parameters, treat as 2-param
-        return indicators >= Math.floor(arr.length / 2) * 0.5
       }
 
-      if (isLikelyTwoParam(lines)) {
+      if (numParams === 2) {
         // Pattern: param1, param2, param1, param2, ...
         for (let i = 0; i < lines.length - 1; i += 2) {
           const param1 = lines[i]?.trim()
           const param2 = lines[i + 1]?.trim()
           if (param1 && param2) {
             inputsFromTestcases.push(`${param1}, ${param2}`)
+          }
+        }
+      } else if (numParams >= 3) {
+        // Pattern: param1, param2, param3, ..., param1, param2, param3, ...
+        for (let i = 0; i < lines.length; i += numParams) {
+          const params = []
+          for (let j = 0; j < numParams && i + j < lines.length; j++) {
+            params.push(lines[i + j]?.trim())
+          }
+          if (params.length === numParams && params.every(p => p)) {
+            inputsFromTestcases.push(params.join(', '))
           }
         }
       } else {
@@ -139,11 +156,13 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
       
       // Try multiple patterns to extract outputs
       const patterns = [
-        // Pattern 1: <pre> blocks with plain text (LeetCode's actual format)
+        // Pattern 1: <pre> blocks with plain text (older LeetCode format)
         /<pre>\s*<strong>Input:<\/strong>\s*[^\n]+\n\s*<strong>Output:<\/strong>\s*([^\n<]+)/gi,
-        // Pattern 2: <strong>Output:</strong> ... <code>...</code>
+        // Pattern 2: <span class="example-io"> (newer LeetCode format)
+        /<strong>\s*Output:\s*<\/strong>\s*<span\s+class="example-io">([^<]+)<\/span>/gi,
+        // Pattern 3: <strong>Output:</strong> ... <code>...</code>
         /<strong>\s*Output:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>/gi,
-        // Pattern 3: Output: <code>...</code>
+        // Pattern 4: Output: <code>...</code>
         /Output:\s*<code>([^<]+)<\/code>/gi,
       ]
       
@@ -170,13 +189,26 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
       } else if (htmlOutputs.length > 0) {
         // Fallback: try to extract inputs from HTML too
         const htmlInputs: string[] = []
-        const inputPattern = /<pre>\s*<strong>Input:<\/strong>\s*([^\n]+)/gi
-        let match
-        while ((match = inputPattern.exec(content)) !== null) {
-          const rawInput = match[1]?.trim()
-          if (rawInput) {
-            htmlInputs.push(decodeHtmlEntities(rawInput))
+        
+        // Try multiple patterns for inputs
+        const inputPatterns = [
+          // Pattern 1: <span class="example-io"> (newer LeetCode format)
+          /<strong>\s*Input:\s*<\/strong>\s*<span\s+class="example-io">([^<]+)<\/span>/gi,
+          // Pattern 2: <pre> blocks (older format)
+          /<pre>\s*<strong>Input:<\/strong>\s*([^\n]+)/gi,
+          // Pattern 3: <code> tags
+          /<strong>\s*Input:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>/gi,
+        ]
+        
+        for (const inputPattern of inputPatterns) {
+          let match
+          while ((match = inputPattern.exec(content)) !== null) {
+            const rawInput = match[1]?.trim()
+            if (rawInput) {
+              htmlInputs.push(decodeHtmlEntities(rawInput))
+            }
           }
+          if (htmlInputs.length > 0) break
         }
         
         const count = Math.min(htmlInputs.length, htmlOutputs.length)
