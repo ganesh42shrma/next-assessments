@@ -194,6 +194,23 @@ export function wrapCodeForExecution(
     } catch {}
   }
 
+  // Observability: log detected stdin shape and parsed params
+  try {
+    const preview = (stdin || '').replace(/\s+/g, ' ').slice(0, 120)
+    console.log(`[Judge0][Wrap] lang=${lang} inputKind=${inputKind} stdinPreview="${preview}${stdin.length > 120 ? '…' : ''}"`)
+    if (inputKind === 'two_params') {
+      const aPrev = JSON.stringify(paramA).slice(0, 80)
+      const bPrev = JSON.stringify(paramB).slice(0, 80)
+      console.log(`[Judge0][Wrap] two_params a=${aPrev}${JSON.stringify(paramA).length > 80 ? '…' : ''} b=${bPrev}${JSON.stringify(paramB).length > 80 ? '…' : ''}`)
+    }
+    if (inputKind === 'nums_target') {
+      console.log(`[Judge0][Wrap] nums_target nums.len=${nums.length} target=${target}`)
+    }
+    if (inputKind === 'array_only') {
+      console.log(`[Judge0][Wrap] array_only arrType=${strs.length ? 'string[]' : 'number[]'} len=${strs.length || nums.length}`)
+    }
+  } catch {}
+
   // Heuristically detect function names
   const detectFnName = (code: string, langKey: string): string => {
     try {
@@ -311,6 +328,15 @@ export function getSubmissionScore(
     // Compare with expected output
     const normalizedOutput = result.stdout.trim()
     const normalizedExpected = expectedOutput.trim()
+    try {
+      if (normalizedOutput !== normalizedExpected) {
+        const outPrev = normalizedOutput.replace(/\s+/g, ' ').slice(0, 160)
+        const expPrev = normalizedExpected.replace(/\s+/g, ' ').slice(0, 160)
+        console.log(`[Judge0][Compare] MISMATCH: got="${outPrev}${normalizedOutput.length > 160 ? '…' : ''}" expected="${expPrev}${normalizedExpected.length > 160 ? '…' : ''}"`)
+      } else {
+        console.log('[Judge0][Compare] Match with expected output')
+      }
+    } catch {}
     return normalizedOutput === normalizedExpected ? 1 : 0
   }
 

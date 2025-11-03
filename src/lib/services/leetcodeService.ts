@@ -74,6 +74,18 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     if (!question) {
       throw new Error('Problem not found')
     }
+
+    // Observability: log core MCP fields to help debug imports
+    try {
+      console.log(`[MCP][Import] Fetch problem slug="${titleSlug}" title="${question.title}" difficulty=${question.difficulty}`)
+      const snips = Array.isArray(question.codeSnippets) ? question.codeSnippets.map((s: any) => s?.langSlug || s?.lang).filter(Boolean) : []
+      console.log(`[MCP][Import] Available code snippets: ${snips.join(', ') || 'none'}`)
+      if (typeof question.exampleTestcases === 'string') {
+        const linesPreview = question.exampleTestcases.split('\n').slice(0, 6)
+        console.log(`[MCP][Import] exampleTestcases lines (first ${linesPreview.length}):`)
+        linesPreview.forEach((l: string, i: number) => console.log(`  [${i}] ${l}`))
+      }
+    } catch {}
     
     // Parse HTML content to extract examples and constraints
     const content = question.content || ''
@@ -104,7 +116,12 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
         return indicators >= Math.floor(arr.length / 2) * 0.5
       }
 
-      if (isLikelyTwoParam(lines)) {
+      const twoParam = isLikelyTwoParam(lines)
+      try {
+        console.log(`[MCP][Import] exampleTestcases parsed lines=${lines.length} twoParam=${twoParam}`)
+      } catch {}
+
+      if (twoParam) {
         // Pattern: param1, param2, param1, param2, ...
         for (let i = 0; i < lines.length - 1; i += 2) {
           const param1 = lines[i]?.trim()
@@ -167,6 +184,10 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
             output: htmlOutputs[i]
           })
         }
+        try {
+          const exPrev = examples.slice(0, 3).map((e) => `(${e.input}) -> ${e.output}`).join(' | ')
+          console.log(`[MCP][Import] Built examples (first ${Math.min(3, examples.length)}): ${exPrev}`)
+        } catch {}
       } else if (htmlOutputs.length > 0) {
         // Fallback: try to extract inputs from HTML too
         const htmlInputs: string[] = []
@@ -186,6 +207,10 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
             output: htmlOutputs[i]
           })
         }
+        try {
+          const exPrev = examples.slice(0, 3).map((e) => `(${e.input}) -> ${e.output}`).join(' | ')
+          console.log(`[MCP][Import] Fallback HTML examples (first ${Math.min(3, examples.length)}): ${exPrev}`)
+        } catch {}
       }
     }
     

@@ -1,0 +1,244 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { useParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Play, Clock, CheckCircle, XCircle, ChevronLeft } from 'lucide-react'
+import Link from 'next/link'
+
+const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false })
+
+interface CodeLanguageConfig {
+  language: string
+  preCode?: string
+  exampleInput?: string
+  exampleOutput?: string
+  testCases?: Array<{ input?: string; expectedOutput?: string; isHidden?: boolean }>
+}
+
+export default function AdminCodeTesterPage() {
+  const params = useParams() as { id: string }
+  const questionId = params?.id
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [question, setQuestion] = useState<any>(null)
+
+  const languageConfigs: CodeLanguageConfig[] = useMemo(() => {
+    if (question?.codeConfigs && question.codeConfigs.length > 0) return question.codeConfigs
+    if (question?.language) return [{ language: question.language, preCode: '', testCases: [] }]
+    return []
+  }, [question])
+
+  const [selectedLang, setSelectedLang] = useState('')
+  const [codeByLang, setCodeByLang] = useState<Record<string, string>>({})
+  const code = codeByLang[selectedLang] || ''
+  const [isRunning, setIsRunning] = useState(false)
+  const [testResults, setTestResults] = useState<Array<{ pass: boolean; name: string; stdout?: string; stderr?: string; time?: string }>>([])
+
+  useEffect(() => {
+    let ignore = false
+    const run = async () => {
+      try {
+        setLoading(true)
+        const res = await fetch(`/api/questions/${questionId}`)
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || 'Failed to load question')
+        if (ignore) return
+        setQuestion(data.question)
+        const cfgs = data.question?.codeConfigs || (data.question?.language ? [{ language: data.question.language, preCode: '' }] : [])
+        const nextSelected = cfgs[0]?.language || ''
+        const nextCodes: Record<string, string> = {}
+        for (const cfg of cfgs) nextCodes[cfg.language] = cfg.preCode || ''
+        setSelectedLang(nextSelected)
+        setCodeByLang(nextCodes)
+        setError(null)
+      } catch (e: any) {
+        setError(e?.message || 'Failed to load')
+      } finally {
+        if (!ignore) setLoading(false)
+      }
+    }
+    if (questionId) run()
+    return () => { ignore = true }
+  }, [questionId])
+
+  const handleCodeChange = (newCode: string | undefined) => {
+    const actual = newCode ?? ''
+    setCodeByLang(prev => ({ ...prev, [selectedLang]: actual }))
+  }
+
+  const runAllTests = async () => {
+    if (!code.trim()) return
+    setIsRunning(true)
+    setTestResults([])
+    try {
+      const cfg = languageConfigs.find(c => c.language === selectedLang)
+      const cases = cfg?.testCases || []
+      const results: Array<{ pass: boolean; name: string; stdout?: string; stderr?: string; time?: string }>= []
+      for (let idx = 0; idx < cases.length; idx++) {
+        const tc = cases[idx]
+        const response = await fetch('/api/judge0/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sourceCode: code,
+            language: selectedLang,
+            stdin: tc.input || '',
+            expectedOutput: tc.expectedOutput || undefined,
+          }),
+        })
+        const result = await response.json()
+        const stdout = (result.stdout || '').trim()
+        const expected = (tc.expectedOutput || '').trim()
+        const pass = expected ? stdout === expected : !!stdout && !result.stderr
+        const label = tc.isHidden ? 'Hidden' : 'Public'
+        const expectedPreview = expected ? expected.replace(/\s+/g, ' ').slice(0, 60) : ''
+        const name = expectedPreview ? `${label} ${idx + 1}: expects ${expectedPreview}${expected.length > 60 ? '…' : ''}` : `${label} #${idx + 1}`
+        results.push({ pass, name, stdout, stderr: result.stderr, time: result.time })
+      }
+      setTestResults(results)
+    } catch (e) {
+      setTestResults([{ pass: false, name: 'Execution', stderr: 'Failed to run code. Please try again.' }])
+    } finally {
+      setIsRunning(false)
+    }
+  }
+
+  const getLanguageColor = (lang: string) => {
+    const colors = { python: 'bg-muted text-foreground', javascript: 'bg-muted text-foreground', java: 'bg-muted text-foreground', cpp: 'bg-muted text-foreground', csharp: 'bg-muted text-foreground' }
+    return colors[lang?.toLowerCase() as keyof typeof colors] || 'bg-muted text-foreground'
+  }
+
+  if (loading) return <div className="container mx-auto p-6">Loading…</div>
+  if (error) return <div className="container mx-auto p-6 text-red-600">{error}</div>
+  if (!question) return null
+
+  return (
+    <div className="container mx-auto p-6 space-y-4">
+      <div className="flex items-center gap-3">
+        <Link href="/admin/questions" className="inline-flex items-center text-sm text-blue-600">
+          <ChevronLeft className="w-4 h-4 mr-1" /> Back to questions
+        </Link>
+        <h1 className="text-xl font-semibold">Admin Code Tester</h1>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 h-[75vh] overflow-hidden">
+        <div className="space-y-4 pr-2 overflow-auto">
+          <div className="text-lg font-medium whitespace-pre-wrap">{question.prompt}</div>
+          <div>
+            {languageConfigs.map((cfg) => (
+              (cfg.exampleInput || cfg.exampleOutput) ? (
+                <div key={cfg.language} className="mb-3">
+                  <div className="text-sm font-medium">Example ({cfg.language.toUpperCase()})</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                    <div>
+                      <div className="text-xs text-gray-600 mb-1">Input</div>
+                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleInput || '-'}</pre>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-600 mb-1">Output</div>
+                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleOutput || '-'}</pre>
+                    </div>
+                  </div>
+                </div>
+              ) : null
+            ))}
+          </div>
+          <div>
+            <div className="text-sm font-medium mb-2">All Test Cases ({selectedLang.toUpperCase()})</div>
+            <div className="space-y-2">
+              {(languageConfigs.find(c => c.language === selectedLang)?.testCases || []).map((tc, i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <CardTitle className="text-sm">{tc.isHidden ? 'Hidden' : 'Public'} Test #{i + 1}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">Input</div>
+                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.input || '-'}</pre>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">Expected Output</div>
+                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.expectedOutput || '-'}</pre>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 flex flex-col h-full">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
+            </div>
+            <select
+              className="border rounded px-2 py-1 text-sm"
+              value={selectedLang}
+              onChange={(e) => setSelectedLang(e.target.value)}
+            >
+              {languageConfigs.map((cfg) => (
+                <option key={cfg.language} value={cfg.language}>{cfg.language.toUpperCase()}</option>
+              ))}
+            </select>
+          </div>
+          <div className="border rounded overflow-hidden h-[50vh]">
+            <MonacoEditor
+              height="100%"
+              language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
+              value={code}
+              onChange={handleCodeChange}
+              theme="vs-dark"
+              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true }}
+            />
+          </div>
+          <div className="flex gap-2 mt-2">
+            <Button onClick={runAllTests} disabled={isRunning || !code.trim()}>
+              {isRunning ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2 animate-spin" />
+                  Running...
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 mr-2" />
+                  Run All Tests
+                </>
+              )}
+            </Button>
+          </div>
+          {testResults.length > 0 && (
+            <Card className="mt-2">
+              <CardHeader>
+                <CardTitle className="text-sm">Test Results</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {testResults.map((tr, i) => (
+                  <div key={i} className="flex items-center gap-2 text-sm">
+                    {tr.pass ? (
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-red-600" />
+                    )}
+                    <span>{tr.name}</span>
+                    {tr.time && <span className="text-gray-500">({tr.time}s)</span>}
+                    {tr.stderr && <span className="text-red-700">{tr.stderr}</span>}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+

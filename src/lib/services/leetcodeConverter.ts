@@ -214,6 +214,16 @@ export function convertLeetCodeToQuestion(
     })
   }
 
+  // Observability: log how fields were converted and test cases derived
+  try {
+    const langs = codeConfigs.map((c) => c.language).join(', ')
+    console.log(`[MCP][Convert] Converted problem slug="${leetcodeProblem.titleSlug}" langs=[${langs}] examples=${examples.length}`)
+    codeConfigs.forEach((cfg) => {
+      const preview = (cfg.testCases || []).slice(0, 3).map((t) => `(${(t.input || '').replace(/\s+/g, ' ').slice(0, 40)}) -> ${(t.expectedOutput || '').replace(/\s+/g, ' ').slice(0, 40)}`)
+      console.log(`[MCP][Convert]   ${cfg.language} testCases=${cfg.testCases.length} preview=${preview.join(' | ')}`)
+    })
+  } catch {}
+
   // Determine max score based on difficulty
   const maxScoreMap = {
     easy: 50,

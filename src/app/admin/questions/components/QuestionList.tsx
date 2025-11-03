@@ -3,7 +3,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Edit, Trash2, Sparkles, Eye } from 'lucide-react'
+import { Edit, Trash2, Sparkles, Eye, Play } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatPromptPreview } from '@/utils/promptFormatter'
@@ -133,6 +134,18 @@ export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplic
                   >
                     <Eye className="w-4 h-4 text-white" />
                   </Button>
+                )}
+                {question.type === 'code' && (
+                  <Link href={`/admin/questions/${question._id}/test`}>
+                    <Button
+                      size="sm"
+                      style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
+                      title="Open Admin Code Tester"
+                    >
+                      <Play className="w-4 h-4 text-white mr-2" />
+                      Test Code
+                    </Button>
+                  </Link>
                 )}
                 <Button
                   size="sm"
