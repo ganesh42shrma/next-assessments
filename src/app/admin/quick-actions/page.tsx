@@ -24,10 +24,13 @@ export default function QuickActionsPage() {
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null)
 
   useEffect(() => {
-    try {
-      const id = localStorage.getItem('aiGenJobId')
-      if (id) setLatestJobId(id)
-    } catch {}
+    const loadJobId = () => {
+      try {
+        const id = localStorage.getItem('aiGenJobId')
+        if (id) setLatestJobId(id)
+      } catch {}
+    }
+    loadJobId()
   }, [])
 
   const handleInviteCandidate = async (e: React.FormEvent) => {

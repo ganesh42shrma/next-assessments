@@ -25,11 +25,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ jobId: string 
   }
 
   return NextResponse.json({
-    jobId: job.jobId,
-    status: job.status,
-    progress: job.progress,
-    questions: job.generatedQuestions,
-    errors: job.errors || [],
+    jobId: (job as any).jobId,
+    status: (job as any).status,
+    progress: (job as any).progress,
+    questions: (job as any).generatedQuestions,
+    errors: (job as any).errors || [],
   })
 }
 

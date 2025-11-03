@@ -142,8 +142,106 @@ export function wrapCodeForExecution(
   language: string,
   stdin: string
 ): { wrappedCode: string; processedStdin: string } {
-  // Universal default: pass code and stdin through unchanged.
-  // If a question needs a harness, prepend it to sourceCode BEFORE calling this function.
+  // Auto-harness common patterns for direct /api/judge0/run calls when stdin provided
+  const hasInput = typeof stdin === 'string' && stdin.trim().length > 0
+  const lang = language.toLowerCase()
+
+  if (!hasInput) {
+    return { wrappedCode: sourceCode, processedStdin: stdin }
+  }
+
+  // Parse stdin into structured inputs
+  let inputKind: 'nums_target' | 'array_only' | 'string_param' | 'raw' = 'raw'
+  let nums: number[] = []
+  let target = 0
+  let strs: string[] = []
+  let strParam = ''
+
+  // A) nums/target pattern: "nums = [...], target = X" or "[...], X"
+  const numsMatch = stdin.match(/\[(.*?)\]/i)
+  const targetMatch = stdin.match(/target\s*=\s*(-?\d+)|,\s*(-?\d+)\s*$/i)
+  if (numsMatch && (targetMatch || /,\s*-?\d+\s*$/.test(stdin))) {
+    nums = numsMatch[1]
+      .split(',')
+      .map((s) => Number(String(s).trim()))
+      .filter((n) => !Number.isNaN(n))
+    target = targetMatch ? Number((targetMatch[1] || targetMatch[2])) : 0
+    inputKind = 'nums_target'
+  } else {
+    // B) Try JSON array (e.g., ["flower","flow","flight"]) or numeric array
+    try {
+      const parsed = JSON.parse(stdin)
+      if (Array.isArray(parsed)) {
+        if (parsed.every((x) => typeof x === 'string')) {
+          strs = parsed as string[]
+          inputKind = 'array_only'
+        } else if (parsed.every((x) => typeof x === 'number')) {
+          nums = parsed as number[]
+          inputKind = 'array_only'
+        }
+      } else if (typeof parsed === 'string') {
+        // C) Single string parameter like "23" or "babad"
+        strParam = parsed
+        inputKind = 'string_param'
+      }
+    } catch {}
+  }
+
+  // Heuristically detect function names
+  const detectFnName = (code: string, langKey: string): string => {
+    try {
+      if (langKey === 'javascript') {
+        // Try class method first
+        const mMethod = code.match(/class\s+\w+\s*\{[\s\S]*?(\w+)\s*\([^)]*\)\s*\{/)
+        if (mMethod && mMethod[1] && !['constructor'].includes(mMethod[1])) return mMethod[1]
+        // Then standalone function
+        const m = code.match(/function\s+([a-zA-Z0-9_]+)\s*\(/)
+        if (m && m[1]) return m[1]
+      }
+      if (langKey === 'python') {
+        // Prefer class Solution.method
+        const mClass = code.match(/class\s+Solution[^{]*:[\s\S]*?def\s+([a-zA-Z0-9_]+)\s*\(/)
+        if (mClass && mClass[1] && mClass[1] !== '__init__') return mClass[1]
+        const mDef = code.match(/def\s+([a-zA-Z0-9_]+)\s*\(/)
+        if (mDef && mDef[1]) return mDef[1]
+      }
+    } catch {}
+    return 'solve'
+  }
+
+  if (lang === 'javascript') {
+    const fnName = detectFnName(sourceCode, 'javascript')
+    let harness = ''
+    if (inputKind === 'nums_target') {
+      harness = `\n;(() => {\n  const nums = ${JSON.stringify(nums)};\n  const target = ${JSON.stringify(target)};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(nums, target); } catch { try { res = ${fnName}(nums, target); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+    } else if (inputKind === 'array_only') {
+      const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
+      harness = `\n;(() => {\n  const arr = ${arrJson};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(arr); } catch { try { res = ${fnName}(arr); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+    } else if (inputKind === 'string_param') {
+      harness = `\n;(() => {\n  const param = ${JSON.stringify(strParam)};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(param); } catch { try { res = ${fnName}(param); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+    } else {
+      harness = `\n;(() => { try { let res; try { const inst = new Solution(); res = inst.${fnName}(); } catch { res = ${fnName}(); } console.log(JSON.stringify(res)); } catch(e){ console.log(''); } })();\n`
+    }
+    return { wrappedCode: `${sourceCode}\n${harness}`, processedStdin: '' }
+  }
+
+  if (lang === 'python') {
+    const fnName = detectFnName(sourceCode, 'python')
+    let harness = ''
+    if (inputKind === 'nums_target') {
+      harness = `\nif __name__ == "__main__":\n    import json\n    nums = ${JSON.stringify(nums)}\n    target = ${JSON.stringify(target)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(nums, target)\n        else:\n            res = ${fnName}(nums, target)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+    } else if (inputKind === 'array_only') {
+      const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
+      harness = `\nif __name__ == "__main__":\n    import json\n    arr = ${arrJson}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(arr)\n        else:\n            res = ${fnName}(arr)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+    } else if (inputKind === 'string_param') {
+      harness = `\nif __name__ == "__main__":\n    import json\n    param = ${JSON.stringify(strParam)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(param)\n        else:\n            res = ${fnName}(param)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+    } else {
+      harness = `\nif __name__ == "__main__":\n    import json\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')()\n        else:\n            res = ${fnName}()\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+    }
+    return { wrappedCode: `${sourceCode}\n${harness}`, processedStdin: '' }
+  }
+
+  // Default: no wrapping for other languages
   return { wrappedCode: sourceCode, processedStdin: stdin }
 }
 
