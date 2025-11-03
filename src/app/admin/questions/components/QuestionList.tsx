@@ -3,7 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Edit, Copy, Trash2, Sparkles, Eye } from 'lucide-react'
+import { Edit, Trash2, Sparkles, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatPromptPreview } from '@/utils/promptFormatter'
@@ -27,7 +27,7 @@ interface Props {
   onDelete?: (q: any) => void
 }
 
-export default function QuestionList({ questions, onEdit, onDuplicate, onDelete }: Props) {
+export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplicate, onDelete }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toDelete, setToDelete] = useState<any>(null)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
@@ -97,7 +97,9 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
           <CardHeader className="hr-card-header">
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <CardTitle className="text-lg hr-text-primary line-clamp-2">{formatPromptPreview(question.prompt, 150)}</CardTitle>
+                <CardTitle className="text-lg hr-text-primary line-clamp-2">
+                  {question.type === 'code' && question.title ? question.title : formatPromptPreview(question.prompt, 150)}
+                </CardTitle>
                 <CardDescription className="mt-2 hr-text-secondary">
                   <div className="flex items-center gap-2">
                     <Badge style={getTypeBadgeStyle(question.type)}>
@@ -140,14 +142,7 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
                 >
                   <Edit className="w-4 h-4 text-white" />
                 </Button>
-                <Button
-                  size="sm"
-                  style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
-                  onClick={() => onDuplicate(question)}
-                  title="Duplicate Question"
-                >
-                  <Copy className="w-4 h-4 text-white" />
-                </Button>
+                {/* Copy/Duplicate button removed per requirements */}
                 <Button
                   size="sm"
                   style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}

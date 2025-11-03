@@ -151,11 +151,13 @@ export function wrapCodeForExecution(
   }
 
   // Parse stdin into structured inputs
-  let inputKind: 'nums_target' | 'array_only' | 'string_param' | 'raw' = 'raw'
+  let inputKind: 'nums_target' | 'array_only' | 'string_param' | 'two_params' | 'raw' = 'raw'
   let nums: number[] = []
   let target = 0
   let strs: string[] = []
   let strParam = ''
+  let paramA: any = null
+  let paramB: any = null
 
   // A) nums/target pattern: "nums = [...], target = X" or "[...], X"
   const numsMatch = stdin.match(/\[(.*?)\]/i)
@@ -172,7 +174,12 @@ export function wrapCodeForExecution(
     try {
       const parsed = JSON.parse(stdin)
       if (Array.isArray(parsed)) {
-        if (parsed.every((x) => typeof x === 'string')) {
+        // Detect two-parameter inputs: [[...], [...]] or [val1, val2]
+        if (parsed.length === 2) {
+          paramA = parsed[0]
+          paramB = parsed[1]
+          inputKind = 'two_params'
+        } else if (parsed.every((x) => typeof x === 'string')) {
           strs = parsed as string[]
           inputKind = 'array_only'
         } else if (parsed.every((x) => typeof x === 'number')) {
@@ -217,6 +224,10 @@ export function wrapCodeForExecution(
     } else if (inputKind === 'array_only') {
       const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
       harness = `\n;(() => {\n  const arr = ${arrJson};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(arr); } catch { try { res = ${fnName}(arr); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+    } else if (inputKind === 'two_params') {
+      const aJson = JSON.stringify(paramA)
+      const bJson = JSON.stringify(paramB)
+      harness = `\n;(() => {\n  const a = ${aJson};\n  const b = ${bJson};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(a, b); } catch { try { res = ${fnName}(a, b); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
     } else if (inputKind === 'string_param') {
       harness = `\n;(() => {\n  const param = ${JSON.stringify(strParam)};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(param); } catch { try { res = ${fnName}(param); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
     } else {
@@ -242,6 +253,10 @@ export function wrapCodeForExecution(
     } else if (inputKind === 'array_only') {
       const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
       harness = `\nif __name__ == "__main__":\n    import json\n    arr = ${arrJson}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(arr)\n        else:\n            res = ${fnName}(arr)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+    } else if (inputKind === 'two_params') {
+      const aJson = JSON.stringify(paramA)
+      const bJson = JSON.stringify(paramB)
+      harness = `\nif __name__ == "__main__":\n    import json\n    a = ${aJson}\n    b = ${bJson}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(a, b)\n        else:\n            res = ${fnName}(a, b)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
     } else if (inputKind === 'string_param') {
       harness = `\nif __name__ == "__main__":\n    import json\n    param = ${JSON.stringify(strParam)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(param)\n        else:\n            res = ${fnName}(param)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
     } else {

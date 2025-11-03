@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { Plus, Sparkles, Code } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import LeetCodeImportDialog from './LeetCodeImportDialog'
 
 interface Props {
@@ -30,6 +31,9 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
           >
             <Code className="w-4 h-4 mr-2" />
             Import from LeetCode
+            <Badge variant="outline" className="ml-2 text-[10px] leading-none px-1.5 py-0 rounded-full bg-green-100 text-green-800 border-green-300">
+              MCP
+            </Badge>
           </Button>
         <Button asChild variant="outline" disabled={fetching} aria-disabled={fetching}>
           <Link href="/admin/questions/ai-generation/new">

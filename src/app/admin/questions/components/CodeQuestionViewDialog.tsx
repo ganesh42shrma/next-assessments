@@ -44,7 +44,7 @@ export default function CodeQuestionViewDialog({ open, onOpenChange, question }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto w-[95vw] p-4 sm:p-6">
+      <DialogContent className="w-[96vw] xs:w-[96vw] sm:max-w-3xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl sm:text-2xl">
             <Eye className="w-5 h-5 sm:w-6 sm:h-6" />
