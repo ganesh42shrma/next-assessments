@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import HRHeader from '@/components/HRHeader'
+import NotificationDropdown from '@/components/NotificationDropdown'
 import AdminSidebar from '@/components/AdminSidebar'
  
 
@@ -49,9 +50,9 @@ export default function AdminLayout({
           description="Manage questions and assignments"
           onSettingsClick={() => router.push('/admin/settings')}
           onProfileClick={() => router.push('/admin/profile')}
-          onNotificationsClick={() => router.push('/admin/notifications')}
-          notificationCount={0}
-        />
+        >
+          <NotificationDropdown />
+        </HRHeader>
         <main className="py-6 min-h-[calc(100vh-4rem)] overflow-auto">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {children}

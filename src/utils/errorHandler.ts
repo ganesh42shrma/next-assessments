@@ -20,10 +20,24 @@ export const handleError = (error: unknown) => {
     }
   }
 
+  // Handle Zod validation errors
+  if (typeof error === 'object' && error !== null && (error as any).name === 'ZodError') {
+    const zerr = error as any
+    const firstIssue = zerr.issues?.[0]
+    return {
+      message: firstIssue?.message || 'Validation Error',
+      statusCode: 400,
+      isOperational: true,
+    }
+  }
+
   // Handle Mongoose validation errors
   if (error instanceof Error && error.name === 'ValidationError') {
+    const details = (error as any).errors
+    const firstKey = details ? Object.keys(details)[0] : undefined
+    const firstMsg = firstKey ? details[firstKey]?.message : undefined
     return {
-      message: 'Validation Error',
+      message: firstMsg || 'Validation Error',
       statusCode: 400,
       isOperational: true,
     }

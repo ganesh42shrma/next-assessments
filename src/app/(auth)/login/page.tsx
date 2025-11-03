@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { signIn, getSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FileText, Eye, EyeOff, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import Silk from '@/components/Silk'
+ 
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -18,14 +18,56 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const router = useRouter()
+
+  // Check for URL parameters
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const verified = params.get('verified')
+    const message = params.get('message')
+    const errorParam = params.get('error')
+    
+    if (verified === 'true') {
+      setSuccess('Email verified successfully! You can now log in.')
+    } else if (message) {
+      setSuccess(decodeURIComponent(message))
+    } else if (errorParam) {
+      setError(decodeURIComponent(errorParam))
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError('')
+    setSuccess('')
 
     try {
+      // Check user status first to provide better error messages
+      const statusRes = await fetch('/api/auth/check-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      
+      if (statusRes.ok) {
+        const statusData = await statusRes.json()
+        if (statusData.exists) {
+          if (!statusData.hasPassword) {
+            setError('Account not set up. Please check your email for an invitation link to create your account.')
+            setIsLoading(false)
+            return
+          }
+          // Require email verification only for candidate users
+          if (!statusData.emailVerified && statusData.role === 'user') {
+            setError('Please verify your email address before logging in. Check your email for the verification link.')
+            setIsLoading(false)
+            return
+          }
+        }
+      }
+
       const result = await signIn('credentials', {
         email,
         password,
@@ -57,13 +99,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
-      {/* Fullscreen animated background */}
-      <div className="absolute inset-0 -z-10">
-        <Silk color="#F5F5DC" scale={1} speed={5} noiseIntensity={1.2} rotation={0.2} />
-      </div>
-
-      {/* Optional subtle overlay for contrast */}
-      <div className="absolute inset-0 -z-10 bg-linear-to-b from-white/20 to-white/10" />
+      
 
       {/* Content grid: image left (lg+), form right */}
       <div className="relative z-10 flex min-h-screen items-center p-6">
@@ -99,6 +135,11 @@ export default function LoginPage() {
                 {error && (
                   <Alert variant="destructive">
                     <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {success && (
+                  <Alert>
+                    <AlertDescription>{success}</AlertDescription>
                   </Alert>
                 )}
 

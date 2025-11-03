@@ -11,6 +11,7 @@ function InviteAcceptForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [token, setToken] = useState<string>('')
+  const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -20,7 +21,30 @@ function InviteAcceptForm() {
   useEffect(() => {
     const t = searchParams.get('token') || ''
     setToken(t)
+    
+    // Validate token on mount
+    if (t) {
+      validateToken(t)
+    }
   }, [searchParams])
+
+  const validateToken = async (tokenValue: string) => {
+    try {
+      const res = await fetch(`/api/candidates/validate-invite?token=${tokenValue}`)
+      if (!res.ok) {
+        const data = await res.json()
+        setError(data?.error || 'Invalid or expired invitation token')
+      } else {
+        const data = await res.json()
+        // Pre-fill name if available and name field is empty
+        if (data.name) {
+          setName((prev) => prev || data.name)
+        }
+      }
+    } catch (err) {
+      setError('Failed to validate invitation token')
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,6 +53,10 @@ function InviteAcceptForm() {
 
     if (!token) {
       setError('Invalid or missing invitation token')
+      return
+    }
+    if (!name || name.trim().length < 1) {
+      setError('Name is required')
       return
     }
     if (!password || password.length < 6) {
@@ -42,20 +70,19 @@ function InviteAcceptForm() {
 
     setLoading(true)
     try {
-      // Reuse password reset confirm endpoint to set the password with the token
-      const res = await fetch('/api/auth/reset-password/confirm', {
+      const res = await fetch('/api/candidates/accept-invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, newPassword: password }),
+        body: JSON.stringify({ token, name: name.trim(), password }),
       })
 
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data?.message || 'Failed to accept invitation')
+        throw new Error(data?.error || 'Failed to accept invitation')
       }
 
-      setSuccess('Invitation accepted. Password set. Redirecting to login…')
-      setTimeout(() => router.push('/login'), 1500)
+      setSuccess('Account created successfully! Please check your email to verify your account. Redirecting to login…')
+      setTimeout(() => router.push('/login?message=Check your email to verify your account'), 3000)
     } catch (err: any) {
       setError(err.message || 'Something went wrong')
     } finally {
@@ -83,13 +110,24 @@ function InviteAcceptForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
+              <label className="block text-sm font-medium mb-1">Full Name</label>
+              <Input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your full name"
+                required
+              />
+            </div>
+            <div>
               <label className="block text-sm font-medium mb-1">Set password</label>
               <Input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
+                placeholder="Enter password (min 6 characters)"
                 required
+                minLength={6}
               />
             </div>
             <div>
@@ -100,10 +138,11 @@ function InviteAcceptForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
                 required
+                minLength={6}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Saving…' : 'Accept and continue'}
+            <Button type="submit" className="w-full" disabled={loading || !token}>
+              {loading ? 'Creating account…' : 'Accept invitation & create account'}
             </Button>
           </form>
         </CardContent>

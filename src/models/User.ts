@@ -16,13 +16,34 @@ const userSchema = new Schema({
   },
   password: {
     type: String,
-    required: true,
+    required: false,
     minlength: 6,
   },
   role: {
     type: String,
     enum: ['admin', 'hr', 'user'],
     default: 'user',
+  },
+  emailVerified: {
+    type: Boolean,
+    default: false,
+  },
+  emailVerificationToken: {
+    type: String,
+    default: null,
+  },
+  emailVerificationExpires: {
+    type: Date,
+    default: null,
+  },
+  invitedBy: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
+  invitedAt: {
+    type: Date,
+    default: null,
   },
   resetToken: {
     type: String,
@@ -32,13 +53,19 @@ const userSchema = new Schema({
     type: Date,
     default: null,
   },
+  avatarUrl: {
+    type: String,
+    default: null,
+    trim: true,
+  },
 }, {
   timestamps: true,
 })
 
 // Hash password before saving
 userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next()
+  // Skip password hashing if password is not set or not modified
+  if (!this.isModified('password') || !this.password) return next()
   
   try {
     const salt = await bcrypt.genSalt(12)
@@ -51,10 +78,12 @@ userSchema.pre('save', async function(next) {
 
 // Compare password method
 userSchema.methods.comparePassword = async function(candidatePassword: string) {
+  if (!this.password) {
+    return false
+  }
   return bcrypt.compare(candidatePassword, this.password)
 }
 
-// Index for email lookups
-userSchema.index({ email: 1 })
+// "unique: true" on email already creates an index; avoid duplicate index warning
 
 export default models.User || model('User', userSchema)

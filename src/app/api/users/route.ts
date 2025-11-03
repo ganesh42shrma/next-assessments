@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
+import Submission from '@/models/Submission'
+import Assignment from '@/models/Assignment'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 
@@ -57,6 +59,54 @@ export async function GET(request: NextRequest) {
         pages: Math.ceil(total / limit),
       },
     })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json(
+      { error: message },
+      { status: statusCode }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    // Only admin and HR can delete users
+    if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR) {
+      throw new AppError('Insufficient permissions', 403)
+    }
+
+    await connectDB()
+
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
+
+    if (!id) {
+      throw new AppError('User id is required', 400)
+    }
+
+    const user = await User.findById(id)
+    if (!user) {
+      throw new AppError('User not found', 404)
+    }
+
+    // For safety: allow deleting only candidate users
+    if (user.role !== ROLES.USER) {
+      throw new AppError('Only candidate users can be deleted', 400)
+    }
+
+    // Remove user-related data
+    await Submission.deleteMany({ user: id })
+    await Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } })
+
+    await user.deleteOne()
+
+    return NextResponse.json({ message: 'User deleted successfully' })
   } catch (error) {
     const { message, statusCode } = handleError(error)
     return NextResponse.json(

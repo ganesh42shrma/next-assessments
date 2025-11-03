@@ -32,6 +32,16 @@ export const authOptions: NextAuthConfig = {
             return null
           }
 
+          // Check if user has password set (for invited users who haven't registered yet)
+          if (!user.password) {
+            return null // Account not set up
+          }
+
+          // Check if email is verified (required for candidates only)
+          if (!user.emailVerified && user.role === 'user') {
+            return null // Email not verified for candidate users
+          }
+
           const isPasswordValid = await user.comparePassword(password)
           if (!isPasswordValid) {
             return null

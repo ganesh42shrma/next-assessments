@@ -86,7 +86,7 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     // Two Sum: "[2,7,11,15]\n9\n[3,2,4]\n6" (nums line, target line, nums line, target line, ...)
     // So it's: input1_param1, input1_param2, output1, input2_param1, input2_param2, output2, etc.
     if (question.exampleTestcases) {
-      const testcases = question.exampleTestcases.trim().split('\n').filter(l => l.trim())
+      const testcases = question.exampleTestcases.trim().split('\n').filter((l: string) => l.trim())
       
       // For Two Sum specifically: each example has 2 inputs (nums, target) and 1 output
       // So pattern is: [nums], [target], [output], [nums2], [target2], [output2], ...
@@ -136,7 +136,7 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     }
     
     // Extract constraints from HTML
-    const constraintsMatch = content.match(/<p><strong>Constraints:<\/strong><\/p>\s*<ul>(.*?)<\/ul>/is)
+    const constraintsMatch = content.match(/<p><strong>Constraints:<\/strong><\/p>\s*<ul>([\s\S]*?)<\/ul>/i)
     const constraints: string[] = []
     if (constraintsMatch) {
       const constraintsHtml = constraintsMatch[1]

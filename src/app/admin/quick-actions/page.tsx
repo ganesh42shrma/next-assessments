@@ -4,11 +4,24 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { PlusSquare, ClipboardList, Sparkles, Eye } from 'lucide-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { toast } from 'sonner'
+import { PlusSquare, ClipboardList, Sparkles, Eye, UserPlus, Loader2 } from 'lucide-react'
  
 
 export default function QuickActionsPage() {
   const [latestJobId, setLatestJobId] = useState<string | null>(null)
+  
+  // Invite dialog state
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteName, setInviteName] = useState('')
+  const [inviteLoading, setInviteLoading] = useState(false)
+  const [inviteError, setInviteError] = useState<string | null>(null)
+  const [inviteSuccess, setInviteSuccess] = useState<string | null>(null)
 
   useEffect(() => {
     try {
@@ -16,6 +29,53 @@ export default function QuickActionsPage() {
       if (id) setLatestJobId(id)
     } catch {}
   }, [])
+
+  const handleInviteCandidate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setInviteError(null)
+    setInviteSuccess(null)
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!inviteEmail || !emailRegex.test(inviteEmail.trim())) {
+      setInviteError('Please enter a valid email address')
+      return
+    }
+    if (!inviteName || inviteName.trim().length < 1) {
+      setInviteError('Please enter the candidate name')
+      return
+    }
+
+    setInviteLoading(true)
+    try {
+      const res = await fetch('/api/candidates/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: inviteEmail.trim(),
+          name: inviteName.trim(),
+        }),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to send invitation')
+      }
+
+      setInviteSuccess('Invitation sent successfully!')
+      toast.success('Invitation sent successfully')
+      setInviteEmail('')
+      setInviteName('')
+      
+      setTimeout(() => {
+        setInviteDialogOpen(false)
+        setInviteSuccess(null)
+      }, 1500)
+    } catch (err: any) {
+      setInviteError(err.message || 'Failed to send invitation')
+    } finally {
+      setInviteLoading(false)
+    }
+  }
 
   return (
     <div className="container mx-auto p-6">
@@ -84,7 +144,100 @@ export default function QuickActionsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <Card className="hr-card">
+          <CardHeader className="hr-card-header">
+            <CardTitle className="hr-text-primary">Invite Candidate</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="hr-text-secondary mb-3">Invite a new candidate to register.</p>
+            <Button 
+              onClick={() => setInviteDialogOpen(true)}
+              className="hr-btn-primary"
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              Invite Candidate
+            </Button>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Invite Candidate Dialog */}
+      <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Invite Candidate</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleInviteCandidate} className="space-y-4">
+            {inviteError && (
+              <Alert variant="destructive">
+                <AlertDescription>{inviteError}</AlertDescription>
+              </Alert>
+            )}
+            {inviteSuccess && (
+              <Alert>
+                <AlertDescription>{inviteSuccess}</AlertDescription>
+              </Alert>
+            )}
+            
+            <div className="space-y-2">
+              <Label htmlFor="invite-name">Candidate Name</Label>
+              <Input
+                id="invite-name"
+                type="text"
+                value={inviteName}
+                onChange={(e) => setInviteName(e.target.value)}
+                placeholder="Enter candidate's full name"
+                required
+                disabled={inviteLoading}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="invite-email">Email Address</Label>
+              <Input
+                id="invite-email"
+                type="email"
+                inputMode="email"
+                pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$"
+                title="Please enter a valid email address (e.g. name@example.com)"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="Enter candidate's email address"
+                required
+                disabled={inviteLoading}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setInviteDialogOpen(false)
+                  setInviteEmail('')
+                  setInviteName('')
+                  setInviteError(null)
+                  setInviteSuccess(null)
+                }}
+                disabled={inviteLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={inviteLoading}>
+                {inviteLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  'Send Invitation'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

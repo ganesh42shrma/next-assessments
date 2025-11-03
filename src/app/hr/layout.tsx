@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import HRSidebar from '@/components/HRSidebar'
 import HRHeader from '@/components/HRHeader'
+import NotificationDropdown from '@/components/NotificationDropdown'
 
 export default function HRLayout({
   children,
@@ -15,6 +16,25 @@ export default function HRLayout({
   const { data: session, status } = useSession()
   const router = useRouter()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [unread, setUnread] = useState(0)
+
+  useEffect(() => {
+    let timer: any
+    const fetchUnread = async () => {
+      try {
+        const res = await fetch('/api/notifications?count=true')
+        if (res.ok) {
+          const data = await res.json()
+          setUnread(data.unreadCount || 0)
+        }
+      } catch {}
+    }
+    if (status === 'authenticated') {
+      fetchUnread()
+      timer = setInterval(fetchUnread, 15000)
+    }
+    return () => timer && clearInterval(timer)
+  }, [status])
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -52,9 +72,9 @@ export default function HRLayout({
           description="Manage candidates and submissions"
           onSettingsClick={() => router.push('/hr/settings')}
           onProfileClick={() => router.push('/hr/profile')}
-          onNotificationsClick={() => router.push('/hr/notifications')}
-          notificationCount={3}
-        />
+        >
+          <NotificationDropdown />
+        </HRHeader>
         
         <main className="py-6 h-[calc(100vh-4rem)] overflow-auto">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-full overflow-auto">

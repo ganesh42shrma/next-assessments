@@ -44,7 +44,7 @@ export function useResults() {
           setSubmission(data.submission)
           setQuestions(data.questions)
         } catch (err) {
-          // eslint-disable-next-line no-console
+           
           console.error('Error fetching submission:', err)
           setError('Failed to load results')
         } finally {

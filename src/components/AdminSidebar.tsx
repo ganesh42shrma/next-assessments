@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap } from 'lucide-react'
+import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap, LayoutDashboard, ClipboardList } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
  
@@ -17,6 +17,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
   const { data: session } = useSession()
   const pathname = usePathname()
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   const toggleSidebar = () => {
     const newState = !isCollapsed
@@ -24,7 +25,34 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
     onToggle?.(newState)
   }
 
+  useEffect(() => {
+    const seedUrl = (seed: string) => `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(seed)}&size=64`
+    const loadAvatar = async () => {
+      try {
+        const res = await fetch('/api/profile')
+        if (res.ok) {
+          const data = await res.json()
+          if (data?.user?.avatarUrl) {
+            setAvatarUrl(data.user.avatarUrl)
+            return
+          }
+        }
+      } catch {}
+      const seed = session?.user?.email || session?.user?.id || 'user'
+      setAvatarUrl(seedUrl(seed as string))
+    }
+    if (session?.user) {
+      loadAvatar()
+    }
+  }, [session])
+
   const navigation = [
+    {
+      name: 'Dashboard',
+      href: '/admin/dashboard',
+      icon: LayoutDashboard,
+      current: pathname === '/admin/dashboard' || false,
+    },
     {
       name: 'Quick Actions',
       href: '/admin/quick-actions',
@@ -40,8 +68,14 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
     {
       name: 'Assignments',
       href: '/admin/assignments',
-      icon: Users,
+      icon: ClipboardList,
       current: pathname === '/admin/assignments' || pathname?.startsWith('/admin/assignments') || false,
+    },
+    {
+      name: 'Candidates',
+      href: '/admin/candidates',
+      icon: Users,
+      current: pathname === '/admin/candidates' || pathname?.startsWith('/admin/candidates') || false,
     },
     {
       name: 'Settings',
@@ -74,7 +108,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
             <>
               <div className="flex items-center gap-3 flex-1">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
-                  <FileText className="w-5 h-5 text-foreground" />
+                  <LayoutDashboard className="w-5 h-5 text-foreground" />
                 </div>
                 <span className="text-xl font-bold">Admin Panel</span>
               </div>
@@ -100,7 +134,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
                 key={item.name}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'
+                  item.current ? 'bg-black text-white' : 'text-muted-foreground hover:bg-muted'
                 }`}
                 title={isCollapsed ? item.name : undefined}
               >
@@ -114,10 +148,15 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
         {/* User info */}
         <div className="border-t border-border p-3">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-muted">
-              <span className="text-sm font-medium text-foreground">
-                {session?.user?.name?.charAt(0)}
-              </span>
+            <div className="w-8 h-8 rounded-md border border-border flex items-center justify-center shrink-0 bg-muted overflow-hidden">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="Avatar" className="w-8 h-8 object-cover" />
+              ) : (
+                <span className="text-sm font-medium text-foreground">
+                  {session?.user?.name?.charAt(0)}
+                </span>
+              )}
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">

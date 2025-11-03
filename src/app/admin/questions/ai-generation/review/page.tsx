@@ -14,7 +14,19 @@ export default function AIGenerationReviewPage() {
   const searchParams = useSearchParams()
   const { activeJob, generatedQuestions } = useAppSelector((s) => s.aiGeneration)
   const [selected, setSelected] = useState<Record<string, boolean>>({})
-  const [approvedMap, setApprovedMap] = useState<Record<string, boolean>>({})
+  const [approvedMap, setApprovedMap] = useState<Record<string, boolean>>(() => {
+    if (typeof window === 'undefined') return {}
+    const idFromUrl = searchParams.get('jobId')
+    const idFromLocal = (!idFromUrl && typeof window !== 'undefined') ? localStorage.getItem('aiGenJobId') : null
+    const jobId = idFromUrl || idFromLocal || activeJob?.jobId
+    if (!jobId) return {}
+    try {
+      const raw = localStorage.getItem(`aiGenApproved:${jobId}`)
+      return raw ? JSON.parse(raw) : {}
+    } catch {
+      return {}
+    }
+  })
   const [showPendingOnly, setShowPendingOnly] = useState(true)
 
   // Ensure we have data (rehydrate)
@@ -23,13 +35,6 @@ export default function AIGenerationReviewPage() {
     const idFromLocal = (!idFromUrl && typeof window !== 'undefined') ? localStorage.getItem('aiGenJobId') : null
     const jobId = idFromUrl || idFromLocal || activeJob?.jobId
     if (jobId) dispatch(pollGenerationStatus(jobId))
-    // load local approvals for this job
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(`aiGenApproved:${jobId}`)
-        if (raw) setApprovedMap(JSON.parse(raw))
-      } catch {}
-    }
   }, [dispatch, searchParams, activeJob?.jobId])
 
   const approveList = useMemo(() => Object.keys(selected).filter((k) => selected[k]), [selected])

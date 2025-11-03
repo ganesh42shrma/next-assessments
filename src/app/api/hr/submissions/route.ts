@@ -4,6 +4,7 @@ import { models } from 'mongoose'
 import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import Assignment from '@/models/Assignment'
+import Question from '@/models/Question'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
@@ -26,6 +27,8 @@ export async function GET(request: NextRequest) {
     // Ensure models are registered
     const AssignmentModel = models.Assignment || Assignment
     const UserModel = models.User || User
+    // Ensure Question model is registered for population below
+    const QuestionModel = models.Question || Question
 
     const { searchParams } = new URL(request.url)
     const assignmentId = searchParams.get('assignmentId')

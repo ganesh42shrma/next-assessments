@@ -79,7 +79,7 @@ export function useAssessment() {
       await dispatch(submitAssessment(state.currentSubmission._id)).unwrap()
       router.push(`/results/${state.currentSubmission._id}`)
     } catch (err) {
-      // eslint-disable-next-line no-alert
+       
       alert(`Error: ${String(err)}`)
     } finally {
       setIsSubmitting(false)

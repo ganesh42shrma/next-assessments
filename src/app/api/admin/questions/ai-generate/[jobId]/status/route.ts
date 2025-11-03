@@ -13,12 +13,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ jobId: string 
   }
 
   const { jobId } = await ctx.params
-  const job = await GenerationJob.findOne({ jobId })
+  const job = (await GenerationJob.findOne({ jobId })
     .populate({
       path: 'generatedQuestions',
       select: 'title prompt type options answerKey maxScore codeConfigs language',
     })
-    .lean()
+    .lean()) as any
 
   if (!job) {
     return NextResponse.json({ error: 'Job not found' }, { status: 404 })
@@ -41,7 +41,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
   }
 
   const { jobId } = await ctx.params
-  const job = await GenerationJob.findOne({ jobId }).lean()
+  const job = (await GenerationJob.findOne({ jobId }).lean()) as any
   if (!job) {
     return NextResponse.json({ error: 'Job not found' }, { status: 404 })
   }
@@ -98,7 +98,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
   }
 
   // Re-read current progress to compute capped totals (avoid overshoot under concurrency)
-  const fresh = await GenerationJob.findOne({ jobId }, { progress: 1 }).lean()
+  const fresh = (await GenerationJob.findOne({ jobId }, { progress: 1 }).lean()) as any
   const total = fresh?.progress?.total || job.progress?.total || 0
   const currentCompleted = fresh?.progress?.completed || 0
   const currentFailed = fresh?.progress?.failed || 0

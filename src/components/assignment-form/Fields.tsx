@@ -11,6 +11,23 @@ import { UseFormReturn } from 'react-hook-form'
 import { useState } from 'react'
 import { AssignmentFormData } from './schema'
 
+function StepHeader({ step }: { step: 1 | 2 | 3 }) {
+  return (
+    <div className="flex items-center justify-between rounded-md border p-3 bg-muted/40">
+      {[
+        { id: 1, label: 'Assignment Details' },
+        { id: 2, label: 'Select Questions' },
+        { id: 3, label: 'Assign Users' },
+      ].map((s) => (
+        <div key={s.id} className={`flex-1 flex items-center gap-2 ${step === s.id ? 'font-semibold' : 'text-muted-foreground'}`}>
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm ${step >= (s.id as 1 | 2 | 3) ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>{s.id}</div>
+          <span className="hidden sm:inline">{s.label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 interface Props {
   form: UseFormReturn<AssignmentFormData>
   assignment?: any
@@ -46,7 +63,7 @@ export default function Fields(props: Props) {
     }
     if (step === 2) {
       if (props.selectedQuestions.length === 0) {
-        // eslint-disable-next-line no-alert
+         
         alert('Please select at least one question')
         return
       }
@@ -56,21 +73,6 @@ export default function Fields(props: Props) {
   }
 
   const goBack = () => setStep(prev => (prev === 1 ? 1 : (prev - 1) as 1 | 2 | 3))
-
-  const StepHeader = () => (
-    <div className="flex items-center justify-between rounded-md border p-3 bg-muted/40">
-      {[
-        { id: 1, label: 'Assignment Details' },
-        { id: 2, label: 'Select Questions' },
-        { id: 3, label: 'Assign Users' },
-      ].map((s) => (
-        <div key={s.id} className={`flex-1 flex items-center gap-2 ${step === s.id ? 'font-semibold' : 'text-muted-foreground'}`}>
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm ${step >= (s.id as 1 | 2 | 3) ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>{s.id}</div>
-          <span className="hidden sm:inline">{s.label}</span>
-        </div>
-      ))}
-    </div>
-  )
 
   const toLocalInputValue = (date: Date) => {
     const pad = (n: number) => String(n).padStart(2, '0')
@@ -86,7 +88,7 @@ export default function Fields(props: Props) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <StepHeader />
+      <StepHeader step={step} />
 
       {step === 1 && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

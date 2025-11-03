@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { BarChart3, Users, UserCheck, LogOut, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BarChart3, Users, UserCheck, LogOut, ChevronLeft, ChevronRight, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
  
@@ -17,12 +17,34 @@ export default function HRSidebar({ className = '', onToggle }: HRSidebarProps) 
   const { data: session } = useSession()
   const pathname = usePathname()
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   const toggleSidebar = () => {
     const newState = !isCollapsed
     setIsCollapsed(newState)
     onToggle?.(newState)
   }
+
+  useEffect(() => {
+    const seedUrl = (seed: string) => `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(seed)}&size=64`
+    const loadAvatar = async () => {
+      try {
+        const res = await fetch('/api/profile')
+        if (res.ok) {
+          const data = await res.json()
+          if (data?.user?.avatarUrl) {
+            setAvatarUrl(data.user.avatarUrl)
+            return
+          }
+        }
+      } catch {}
+      const seed = session?.user?.email || session?.user?.id || 'user'
+      setAvatarUrl(seedUrl(seed as string))
+    }
+    if (session?.user) {
+      loadAvatar()
+    }
+  }, [session])
 
   const navigation = [
     {
@@ -42,6 +64,12 @@ export default function HRSidebar({ className = '', onToggle }: HRSidebarProps) 
       href: '/hr/submissions',
       icon: Users,
       current: pathname?.startsWith('/hr/submissions') || false,
+    },
+    {
+      name: 'Settings',
+      href: '/hr/settings',
+      icon: Settings,
+      current: pathname === '/hr/settings',
     },
   ]
 
@@ -97,7 +125,7 @@ export default function HRSidebar({ className = '', onToggle }: HRSidebarProps) 
                 key={item.name}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'
+                  item.current ? 'bg-black text-white' : 'text-muted-foreground hover:bg-muted'
                 }`}
                 title={isCollapsed ? item.name : undefined}
               >
@@ -111,10 +139,15 @@ export default function HRSidebar({ className = '', onToggle }: HRSidebarProps) 
         {/* User info */}
         <div className="border-t border-border p-3">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-muted">
-              <span className="text-sm font-medium text-foreground">
-                {session?.user?.name?.charAt(0)}
-              </span>
+            <div className="w-8 h-8 rounded-md border border-border flex items-center justify-center shrink-0 bg-muted overflow-hidden">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="Avatar" className="w-8 h-8 object-cover" />
+              ) : (
+                <span className="text-sm font-medium text-foreground">
+                  {session?.user?.name?.charAt(0)}
+                </span>
+              )}
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">

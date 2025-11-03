@@ -30,13 +30,15 @@ const configSchema = z
     return total > 0 && total <= 20
   }, { message: 'Total questions must be between 1 and 20' })
 
+type ConfigSchema = z.infer<typeof configSchema>
+
 export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const { activeJob } = useAppSelector((s) => s.aiGeneration)
 
-  const form = useForm<z.infer<typeof configSchema>>({
-    resolver: zodResolver(configSchema),
+  const form = useForm<ConfigSchema>({
+    resolver: zodResolver(configSchema) as any,
     defaultValues: {
       jdText: '',
       mcqCount: 3,
@@ -50,7 +52,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
     },
   })
 
-  const onSubmit = async (data: z.infer<typeof configSchema>) => {
+  const onSubmit = async (data: ConfigSchema) => {
     const config = {
       jdText: data.jdText,
       questionCounts: {
