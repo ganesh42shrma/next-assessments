@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from 'next/server'
+import connectDB from '@/lib/db'
+import User from '@/models/User'
+import { AppError, handleError } from '@/utils/errorHandler'
+import crypto from 'crypto'
+import { sendEmailVerificationEmail } from '@/lib/sesMailer'
+
+export async function POST(request: NextRequest) {
+  try {
+    const { email } = await request.json()
+    if (!email) {
+      throw new AppError('Email is required', 400)
+    }
+
+    await connectDB()
+
+    const user = await User.findOne({ email: email.toLowerCase() })
+    if (!user) {
+      throw new AppError('User not found', 404)
+    }
+
+    if (user.emailVerified) {
+      return NextResponse.json({ message: 'Email already verified' }, { status: 200 })
+    }
+
+    // Generate verification token
+    const token = crypto.randomBytes(32).toString('hex')
+    const expires = new Date(Date.now() + 24 * 3600 * 1000)
+    user.emailVerificationToken = token
+    user.emailVerificationExpires = expires
+    await user.save()
+
+    const verificationLink = `${process.env.NEXTAUTH_URL}/api/auth/verify-email?token=${token}`
+    await sendEmailVerificationEmail(user.email, user.name || 'User', verificationLink)
+
+    return NextResponse.json({ message: 'Verification email sent' }, { status: 200 })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json({ error: message }, { status: statusCode })
+  }
+}
+
+

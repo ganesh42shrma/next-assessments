@@ -43,7 +43,6 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
   const [codeByLang, setCodeByLang] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     for (const cfg of languageConfigs) initial[cfg.language] = cfg.preCode || ''
-    // Load from value if it contains JSON string {language, code}
     try {
       const parsed = JSON.parse(value)
       if (parsed && parsed.language && typeof parsed.code === 'string') {
@@ -55,6 +54,23 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
   const code = codeByLang[selectedLang] || ''
   const [isRunning, setIsRunning] = useState(false)
   const [testResults, setTestResults] = useState<Array<{ pass: boolean; name: string; stdout?: string; stderr?: string; time?: string }>>([])
+
+  // Reset editor state when the question changes
+  useEffect(() => {
+    const nextSelected = languageConfigs[0]?.language || ''
+    const nextCodes: Record<string, string> = {}
+    for (const cfg of languageConfigs) nextCodes[cfg.language] = cfg.preCode || ''
+    try {
+      const parsed = JSON.parse(value)
+      if (parsed && parsed.language && typeof parsed.code === 'string') {
+        nextCodes[parsed.language] = parsed.code
+      }
+    } catch {}
+    setSelectedLang(nextSelected)
+    setCodeByLang(nextCodes)
+    setTestResults([])
+    setIsRunning(false)
+  }, [question._id, languageConfigs])
 
   useEffect(() => {
     // ensure parent stores combined value

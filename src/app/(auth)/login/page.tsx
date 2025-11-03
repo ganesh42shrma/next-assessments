@@ -137,6 +137,38 @@ export default function LoginPage() {
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
                 )}
+                {!success && error?.toLowerCase().includes('verify your email') && (
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      disabled={isLoading || !email}
+                      onClick={async () => {
+                        setSuccess('')
+                        try {
+                          const res = await fetch('/api/auth/verify-email/resend', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email }),
+                          })
+                          if (res.ok) {
+                            setSuccess('Verification email sent. Please check your inbox.')
+                            setError('')
+                          } else {
+                            const data = await res.json().catch(() => ({}))
+                            setError(data.error || 'Failed to send verification email')
+                          }
+                        } catch {
+                          setError('Failed to send verification email')
+                        }
+                      }}
+                    >
+                      Resend verification email
+                    </Button>
+                  </div>
+                )}
                 {success && (
                   <Alert>
                     <AlertDescription>{success}</AlertDescription>

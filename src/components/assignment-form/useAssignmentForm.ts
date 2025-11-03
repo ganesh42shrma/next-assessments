@@ -46,14 +46,22 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
         console.error('Failed to fetch users:', error)
       }
     })()
-    if (assignment) {
-      const questionIds = assignment.questions?.map((q: any) => (typeof q === 'string' ? q : q._id)) || []
-      const userIds = assignment.assignedTo?.map((u: any) => (typeof u === 'string' ? u : u._id)) || []
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSelectedQuestions(questionIds)
-      setSelectedUsers(userIds)
-    }
-  }, [dispatch, assignment])
+  }, [dispatch])
+
+  useEffect(() => {
+    if (!assignment) return
+    // Reset form fields when editing an existing assignment
+    form.reset({
+      title: assignment.title || '',
+      description: assignment.description || '',
+      duration: assignment.duration || 60,
+      expiresAt: assignment.expiresAt ? new Date(assignment.expiresAt) : undefined,
+    })
+    const questionIds = assignment.questions?.map((q: any) => (typeof q === 'string' ? q : q._id)) || []
+    const userIds = assignment.assignedTo?.map((u: any) => (typeof u === 'string' ? u : u._id)) || []
+    setSelectedQuestions(questionIds)
+    setSelectedUsers(userIds)
+  }, [assignment, form])
 
   const filteredQuestions = questions.filter(q =>
     q.prompt.toLowerCase().includes(questionSearch.toLowerCase()) ||

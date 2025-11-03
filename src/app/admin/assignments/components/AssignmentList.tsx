@@ -20,6 +20,7 @@ interface Props {
 
 export default function AssignmentList({ assignments, fetching, getStatusColor, formatDuration, onActivate, onEdit, onDelete, emptyMessage }: Props) {
   const [confirmOpenId, setConfirmOpenId] = React.useState<string | null>(null)
+  const [activateOpenId, setActivateOpenId] = React.useState<string | null>(null)
   if (!fetching && assignments.length === 0) {
     return (
       <div className="rounded-md border hr-border bg-muted/40 p-6 text-center">
@@ -57,7 +58,7 @@ export default function AssignmentList({ assignments, fetching, getStatusColor, 
               </div>
               <div className="flex gap-2">
                 {assignment.status === 'draft' && (
-                  <Button className="hr-btn-secondary" size="sm" disabled={fetching} onClick={() => onActivate(assignment._id)}>
+                  <Button className="hr-btn-secondary" size="sm" disabled={fetching} onClick={() => setActivateOpenId(assignment._id)}>
                     <Play className="w-4 h-4 mr-1" />
                     Activate
                   </Button>
@@ -135,6 +136,27 @@ export default function AssignmentList({ assignments, fetching, getStatusColor, 
         onConfirm={async () => {
           if (confirmOpenId) {
             await onDelete(confirmOpenId)
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!activateOpenId}
+        onOpenChange={(open) => !open && setActivateOpenId(null)}
+        title="Activate assignment?"
+        description={(
+          <div className="space-y-2">
+            <p>Are you sure you want to activate this assignment?</p>
+            <p>This will send invitation emails to all assigned users.</p>
+          </div>
+        )}
+        confirmText="Activate"
+        confirmVariant="default"
+        loadingText="Activating..."
+        onConfirm={async () => {
+          if (activateOpenId) {
+            await onActivate(activateOpenId)
+            setActivateOpenId(null)
           }
         }}
       />

@@ -20,15 +20,15 @@ export default function QuestionCard({ question, index, value, onChange }: Props
   const content = (() => {
     switch (question.type) {
       case 'mcq':
-        return <MCQQuestion {...props} />
+        return <MCQQuestion key={question._id} {...props} />
       case 'short':
-        return <ShortAnswerQuestion {...props} />
+        return <ShortAnswerQuestion key={question._id} {...props} />
       case 'scenario':
-        return <ScenarioQuestion {...props} />
+        return <ScenarioQuestion key={question._id} {...props} />
       case 'code':
-        return <CodeQuestion {...props} />
+        return <CodeQuestion key={question._id} {...props} />
       case 'audio':
-        return <AudioQuestion {...props} />
+        return <AudioQuestion key={question._id} {...props} />
       default:
         return <div>Unsupported question type</div>
     }

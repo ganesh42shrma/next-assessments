@@ -4,6 +4,8 @@ import AssignmentsHeader from './components/AssignmentsHeader'
 import TypeTabs from './components/TypeTabs'
 import PaginationBar from './components/PaginationBar'
 import { useAdminAssignments } from './hooks/useAdminAssignments'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import AssignmentForm from '@/components/AssignmentForm'
 
 export default function AssignmentsPage() {
   const {
@@ -17,6 +19,10 @@ export default function AssignmentsPage() {
     goNext,
     formatDuration,
     getStatusColor,
+    isFormOpen,
+    setIsFormOpen,
+    editingAssignment,
+    refetchPage,
   } = useAdminAssignments()
 
   const currentTab = (state.filters.status as string | null) ?? 'all'
@@ -54,6 +60,19 @@ export default function AssignmentsPage() {
         onPrev={goPrev}
         onNext={goNext}
       />
+
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingAssignment ? 'Edit Assignment' : 'Create Assignment'}</DialogTitle>
+          </DialogHeader>
+          <AssignmentForm
+            assignment={editingAssignment || undefined}
+            onCancel={() => setIsFormOpen(false)}
+            onSuccess={() => { setIsFormOpen(false); refetchPage() }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

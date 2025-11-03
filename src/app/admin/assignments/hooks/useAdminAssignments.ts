@@ -26,14 +26,11 @@ export function useAdminAssignments() {
   }
 
   const handleActivate = async (assignmentId: string) => {
-    if (confirm('Are you sure you want to activate this assignment? This will send invitation emails to all assigned users.')) {
-      try {
-        await dispatch(activateAssignment(assignmentId)).unwrap()
-        refetchPage()
-      } catch (err) {
-         
-        console.error('Failed to activate assignment:', err)
-      }
+    try {
+      await dispatch(activateAssignment(assignmentId)).unwrap()
+      refetchPage()
+    } catch (err) {
+      console.error('Failed to activate assignment:', err)
     }
   }
 
