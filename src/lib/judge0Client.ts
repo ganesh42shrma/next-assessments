@@ -227,6 +227,15 @@ export function wrapCodeForExecution(
 
   if (lang === 'python') {
     const fnName = detectFnName(sourceCode, 'python')
+    
+    // Add typing imports if code uses type hints but doesn't import them
+    let imports = ''
+    const needsTyping = /\b(List|Dict|Set|Tuple|Optional|Union|Any)\[/.test(sourceCode)
+    const hasTypingImport = /from typing import|import typing/.test(sourceCode)
+    if (needsTyping && !hasTypingImport) {
+      imports = 'from typing import List, Dict, Set, Tuple, Optional, Union, Any\n'
+    }
+    
     let harness = ''
     if (inputKind === 'nums_target') {
       harness = `\nif __name__ == "__main__":\n    import json\n    nums = ${JSON.stringify(nums)}\n    target = ${JSON.stringify(target)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(nums, target)\n        else:\n            res = ${fnName}(nums, target)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
@@ -238,7 +247,7 @@ export function wrapCodeForExecution(
     } else {
       harness = `\nif __name__ == "__main__":\n    import json\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')()\n        else:\n            res = ${fnName}()\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
     }
-    return { wrappedCode: `${sourceCode}\n${harness}`, processedStdin: '' }
+    return { wrappedCode: `${imports}${sourceCode}\n${harness}`, processedStdin: '' }
   }
 
   // Default: no wrapping for other languages

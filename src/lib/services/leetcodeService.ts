@@ -81,46 +81,41 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     // Extract examples from HTML content - improved parsing
     const examples: Array<{ input: string; output: string; explanation?: string }> = []
     
-    // Try to find example testcases if provided directly
-    // Format varies by problem:
-    // Two Sum: "[2,7,11,15]\n9\n[3,2,4]\n6" (nums line, target line, nums line, target line, ...)
-    // So it's: input1_param1, input1_param2, output1, input2_param1, input2_param2, output2, etc.
+    // Parse inputs from exampleTestcases (contains ONLY inputs, not outputs)
+    let inputsFromTestcases: string[] = []
     if (question.exampleTestcases) {
       const lines = question.exampleTestcases.trim().split('\n').filter((l: string) => l.trim())
-
+      
+      // Detect if this is a 2-parameter problem
+      // For 2-param problems, exampleTestcases contains: param1, param2, param1, param2, ...
+      // For 1-param problems, it contains: param1, param1, param1, ...
       const isLikelyTwoParam = (arr: string[]) => {
-        if (arr.length < 3 || arr.length % 3 !== 0) return false
+        if (arr.length < 2 || arr.length % 2 !== 0) return false
         let indicators = 0
-        for (let i = 1; i < arr.length; i += 3) {
+        // Check every odd index (potential second parameters)
+        for (let i = 1; i < arr.length; i += 2) {
           const s = arr[i].trim().toLowerCase()
+          // Second params are often simple numbers or contain keywords
           if (/^[-+]?\d+$/.test(s) || s.includes('target') || s.includes('k =') || s.includes('rows') || s.includes('cols')) {
             indicators++
           }
         }
-        // If most middle lines look like second parameters, treat as 2-param pattern
-        return indicators >= Math.floor(arr.length / 3)
+        // If at least half of odd-index lines look like second parameters, treat as 2-param
+        return indicators >= Math.floor(arr.length / 2) * 0.5
       }
 
       if (isLikelyTwoParam(lines)) {
-        // Pattern: param1, param2, output, param1, param2, output, ...
-        for (let i = 0; i <= lines.length - 3; i += 3) {
+        // Pattern: param1, param2, param1, param2, ...
+        for (let i = 0; i < lines.length - 1; i += 2) {
           const param1 = lines[i]?.trim()
           const param2 = lines[i + 1]?.trim()
-          const output = lines[i + 2]?.trim()
-          if (param1 && typeof output === 'string') {
-            const inputStr = param2 ? `${param1}, ${param2}` : param1
-            examples.push({ input: inputStr, output: output })
+          if (param1 && param2) {
+            inputsFromTestcases.push(`${param1}, ${param2}`)
           }
         }
-      } else if (lines.length >= 2) {
-        // Pattern: input, output, input, output, ...
-        for (let i = 0; i <= lines.length - 2; i += 2) {
-          const input = lines[i]?.trim()
-          const output = lines[i + 1]?.trim()
-          if (input && typeof output === 'string') {
-            examples.push({ input, output })
-          }
-        }
+      } else {
+        // Pattern: single param per test case
+        inputsFromTestcases = lines.map((l: string) => l.trim())
       }
     }
     
@@ -137,42 +132,60 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
         .replace(/&nbsp;/gi, ' ')
     }
 
-    // Also try to extract from HTML content as fallback or to validate
+    // Extract outputs from HTML content
     if (content) {
       // Look for example blocks in HTML - more robust pattern
-      const htmlExamples: Array<{ input: string; output: string }> = []
+      const htmlOutputs: string[] = []
       
-      // Try multiple patterns
+      // Try multiple patterns to extract outputs
       const patterns = [
         // Pattern 1: <pre> blocks with plain text (LeetCode's actual format)
-        /<pre>\s*<strong>Input:<\/strong>\s*[^=]*=\s*([^\n]+)\s*\n\s*<strong>Output:<\/strong>\s*([^\n<]+)/gi,
-        // Pattern 2: <strong>Input:</strong> ... <code>...</code>
-        /<strong>\s*Input:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>[\s\S]*?<strong>\s*Output:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>/gi,
-        // Pattern 3: Input: <code>...</code>
-        /Input:\s*<code>([^<]+)<\/code>[\s\S]*?Output:\s*<code>([^<]+)<\/code>/gi,
-        // Pattern 4: Within pre blocks with code
-        /<pre>[\s\S]*?Input:[^<]*<code>([^<]+)<\/code>[\s\S]*?Output:[^<]*<code>([^<]+)<\/code>[\s\S]*?<\/pre>/gi,
+        /<pre>\s*<strong>Input:<\/strong>\s*[^\n]+\n\s*<strong>Output:<\/strong>\s*([^\n<]+)/gi,
+        // Pattern 2: <strong>Output:</strong> ... <code>...</code>
+        /<strong>\s*Output:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>/gi,
+        // Pattern 3: Output: <code>...</code>
+        /Output:\s*<code>([^<]+)<\/code>/gi,
       ]
       
       for (const pattern of patterns) {
         let match
         while ((match = pattern.exec(content)) !== null) {
-          const rawInput = match[1]?.trim()
-          const rawOutput = match[2]?.trim()
-          if (rawInput && rawOutput) {
-            htmlExamples.push({ 
-              input: decodeHtmlEntities(rawInput), 
-              output: decodeHtmlEntities(rawOutput) 
-            })
+          const rawOutput = match[1]?.trim()
+          if (rawOutput) {
+            htmlOutputs.push(decodeHtmlEntities(rawOutput))
           }
         }
-        if (htmlExamples.length > 0) break
+        if (htmlOutputs.length > 0) break
       }
       
-      // If we have no examples yet, or HTML has more examples, prefer HTML
-      if (examples.length === 0 || htmlExamples.length > examples.length) {
-        examples.length = 0 // Clear existing
-        examples.push(...htmlExamples)
+      // Match inputs from testcases with outputs from HTML
+      if (inputsFromTestcases.length > 0 && htmlOutputs.length > 0) {
+        const count = Math.min(inputsFromTestcases.length, htmlOutputs.length)
+        for (let i = 0; i < count; i++) {
+          examples.push({
+            input: inputsFromTestcases[i],
+            output: htmlOutputs[i]
+          })
+        }
+      } else if (htmlOutputs.length > 0) {
+        // Fallback: try to extract inputs from HTML too
+        const htmlInputs: string[] = []
+        const inputPattern = /<pre>\s*<strong>Input:<\/strong>\s*([^\n]+)/gi
+        let match
+        while ((match = inputPattern.exec(content)) !== null) {
+          const rawInput = match[1]?.trim()
+          if (rawInput) {
+            htmlInputs.push(decodeHtmlEntities(rawInput))
+          }
+        }
+        
+        const count = Math.min(htmlInputs.length, htmlOutputs.length)
+        for (let i = 0; i < count; i++) {
+          examples.push({
+            input: htmlInputs[i],
+            output: htmlOutputs[i]
+          })
+        }
       }
     }
     
