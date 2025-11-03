@@ -2,11 +2,11 @@
 
 import { useSession, signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import { FileText, BarChart3, LogOut, Loader2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { FileText, BarChart3, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import UserSidebar from '@/components/UserSidebar'
  
 
 export default function UserLayout({
@@ -17,6 +17,7 @@ export default function UserLayout({
   const { data: session, status } = useSession()
   const router = useRouter()
   const pathname = usePathname()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -51,11 +52,16 @@ export default function UserLayout({
   ]
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="bg-card border-b">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
+    <div className="h-screen overflow-hidden bg-background text-foreground">
+      {/* Sidebar */}
+      <UserSidebar onToggle={setSidebarCollapsed} />
+
+      {/* Main content */}
+      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} h-full overflow-hidden`}>
+        {/* Header */}
+        <header className="sticky top-0 z-50 bg-card border-b">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
                 <FileText className="w-5 h-5 text-foreground" />
@@ -81,38 +87,29 @@ export default function UserLayout({
               })}
             </nav>
 
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted">
-                  <span className="text-sm font-medium">
-                    {session?.user?.name?.charAt(0)}
-                  </span>
-                </div>
-                <div className="hidden sm:block">
-                  <p className="text-sm font-medium">
-                    {session?.user?.name}
-                  </p>
-                </div>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted">
+                <span className="text-sm font-medium">
+                  {session?.user?.name?.charAt(0)}
+                </span>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => signOut({ callbackUrl: '/login' })}
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Sign Out
-              </Button>
+              <div className="hidden sm:block">
+                <p className="text-sm font-medium">
+                  {session?.user?.name}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main content */}
-      <main className="py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <main className="py-6 h-[calc(100vh-4rem)] overflow-auto">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-full overflow-auto">
           {children}
         </div>
       </main>
     </div>
+  </div>
   )
 }

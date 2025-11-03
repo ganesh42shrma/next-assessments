@@ -7,7 +7,7 @@ import { fetchAssignments } from '@/store/slices/assignmentSlice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Clock, FileText, Users, Play, CheckCircle, AlertCircle } from 'lucide-react'
+import { Clock, FileText, Play, CheckCircle, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 
 export default function UserDashboard() {
@@ -134,7 +134,7 @@ export default function UserDashboard() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <Clock className="w-4 h-4" />
                       <span>{formatDuration(assignment.duration)}</span>
@@ -142,10 +142,6 @@ export default function UserDashboard() {
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <FileText className="w-4 h-4" />
                       <span>{assignment.questions.length} questions</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Users className="w-4 h-4" />
-                      <span>{assignment.assignedTo.length} assigned</span>
                     </div>
                   </div>
 

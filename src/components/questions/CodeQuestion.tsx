@@ -138,8 +138,10 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-4">
+      {/* Two-pane layout with fixed height, page scroll removed for code questions */}
+      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 h-[70vh] md:h-[75vh] overflow-hidden">
+        {/* Left pane scrolls */}
+        <div className="space-y-4 pr-2 overflow-auto">
           <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
           <div>
             {languageConfigs.map((cfg) => (
@@ -163,7 +165,8 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
           <div className="text-sm text-gray-500">Max Score: {question.maxScore} points</div>
         </div>
 
-        <div className="space-y-2">
+        {/* Right pane: editor fills the available height */}
+        <div className="space-y-2 flex flex-col h-full">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
@@ -178,16 +181,38 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
               ))}
             </select>
           </div>
-          <div className="border rounded">
+          <div className="border rounded overflow-hidden h-[50vh]">
             <MonacoEditor
-              height="400px"
+              height="100%"
               language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
               value={code}
               onChange={handleCodeChange}
-              options={{ minimap: { enabled: false }, fontSize: 14 }}
+              beforeMount={(monaco) => {
+                try {
+                  monaco.editor.defineTheme('ocean-blue', {
+                    base: 'vs-dark',
+                    inherit: true,
+                    rules: [],
+                    colors: {
+                      'editor.background': '#1f2a37', // blue-gray background
+                      'editor.foreground': '#e5e7eb',
+                      'editorLineNumber.foreground': '#94a3b8',
+                      'editorLineNumber.activeForeground': '#cbd5e1',
+                      'editor.selectionBackground': '#33415599',
+                      'editor.inactiveSelectionBackground': '#33415555',
+                      'editor.cursorForeground': '#f8fafc',
+                      'editor.lineHighlightBackground': '#0f172a55',
+                      'editorIndentGuide.background': '#47556966',
+                      'editorIndentGuide.activeBackground': '#94a3b8aa',
+                    },
+                  })
+                } catch {}
+              }}
+              theme="ocean-blue"
+              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true }}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 mt-2">
             <Button onClick={runCode} disabled={isRunning || !code.trim()}>
               {isRunning ? (
                 <>
@@ -203,7 +228,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
             </Button>
           </div>
           {testResults.length > 0 && (
-            <Card>
+            <Card className="mt-2">
               <CardHeader>
                 <CardTitle className="text-sm">Test Results</CardTitle>
               </CardHeader>
