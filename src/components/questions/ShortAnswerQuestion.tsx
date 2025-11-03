@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { formatPrompt } from '@/utils/promptFormatter'
 
 interface ShortAnswerQuestionProps {
   question: {
@@ -25,7 +26,7 @@ export default function ShortAnswerQuestion({ question, value, onChange }: Short
 
   return (
     <div className="space-y-4">
-      <div className="text-lg font-medium">{question.prompt}</div>
+      <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
       
       <div className="space-y-2">
         <Label htmlFor={`answer-${question._id}`}>Your Answer</Label>

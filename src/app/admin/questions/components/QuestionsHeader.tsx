@@ -16,12 +16,12 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
 
   return (
     <>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold hr-text-primary">Questions Management</h1>
-          <p className="hr-text-secondary">Create and manage assessment questions</p>
-        </div>
-        <div className="flex gap-2">
+    <div className="flex justify-between items-center mb-6">
+      <div>
+        <h1 className="text-3xl font-bold hr-text-primary">Questions Management</h1>
+        <p className="hr-text-secondary">Create and manage assessment questions</p>
+      </div>
+      <div className="flex gap-2">
           <Button 
             variant="outline" 
             disabled={fetching} 
@@ -31,20 +31,20 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
             <Code className="w-4 h-4 mr-2" />
             Import from LeetCode
           </Button>
-          <Button asChild variant="outline" disabled={fetching} aria-disabled={fetching}>
-            <Link href="/admin/questions/ai-generation/new">
-              <Sparkles className="w-4 h-4 mr-2" />
-              AI Generate
-            </Link>
-          </Button>
-          <Button asChild className="hr-btn-primary" disabled={fetching} aria-disabled={fetching}>
-            <Link href="/admin/questions/new">
-              <Plus className="w-4 h-4 mr-2" />
-              Create Question
-            </Link>
-          </Button>
-        </div>
+        <Button asChild variant="outline" disabled={fetching} aria-disabled={fetching}>
+          <Link href="/admin/questions/ai-generation/new">
+            <Sparkles className="w-4 h-4 mr-2" />
+            AI Generate
+          </Link>
+        </Button>
+        <Button asChild className="hr-btn-primary" disabled={fetching} aria-disabled={fetching}>
+          <Link href="/admin/questions/new">
+            <Plus className="w-4 h-4 mr-2" />
+            Create Question
+          </Link>
+        </Button>
       </div>
+    </div>
       <LeetCodeImportDialog
         open={leetcodeDialogOpen}
         onOpenChange={setLeetcodeDialogOpen}

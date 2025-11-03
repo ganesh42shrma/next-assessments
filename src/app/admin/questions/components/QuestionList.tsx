@@ -3,9 +3,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Edit, Copy, Trash2, Sparkles } from 'lucide-react'
+import { Edit, Copy, Trash2, Sparkles, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { formatPromptPreview } from '@/utils/promptFormatter'
+import CodeQuestionViewDialog from './CodeQuestionViewDialog'
 
 function getTypeBadgeStyle(type?: string): React.CSSProperties {
   const t = (type || '').toLowerCase()
@@ -28,6 +30,8 @@ interface Props {
 export default function QuestionList({ questions, onEdit, onDuplicate, onDelete }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toDelete, setToDelete] = useState<any>(null)
+  const [viewDialogOpen, setViewDialogOpen] = useState(false)
+  const [questionToView, setQuestionToView] = useState<any>(null)
   function getCorrectOptionIndices(question: any): Set<number> {
     const options: string[] = Array.isArray(question.options) ? question.options : []
     const indices = new Set<number>()
@@ -93,7 +97,7 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
           <CardHeader className="hr-card-header">
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <CardTitle className="text-lg hr-text-primary line-clamp-2">{question.prompt}</CardTitle>
+                <CardTitle className="text-lg hr-text-primary line-clamp-2">{formatPromptPreview(question.prompt, 150)}</CardTitle>
                 <CardDescription className="mt-2 hr-text-secondary">
                   <div className="flex items-center gap-2">
                     <Badge style={getTypeBadgeStyle(question.type)}>
@@ -118,10 +122,21 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
                 </CardDescription>
               </div>
               <div className="flex gap-2">
+                {question.type === 'code' && (
+                  <Button
+                    size="sm"
+                    style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
+                    onClick={() => { setQuestionToView(question); setViewDialogOpen(true) }}
+                    title="View Question Details"
+                  >
+                    <Eye className="w-4 h-4 text-white" />
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
                   onClick={() => onEdit(question)}
+                  title="Edit Question"
                 >
                   <Edit className="w-4 h-4 text-white" />
                 </Button>
@@ -129,6 +144,7 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
                   size="sm"
                   style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
                   onClick={() => onDuplicate(question)}
+                  title="Duplicate Question"
                 >
                   <Copy className="w-4 h-4 text-white" />
                 </Button>
@@ -136,6 +152,7 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
                   size="sm"
                   style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
                   onClick={() => { setToDelete(question); setConfirmOpen(true) }}
+                  title="Delete Question"
                 >
                   <Trash2 className="w-4 h-4 text-white" />
                 </Button>
@@ -190,6 +207,13 @@ export default function QuestionList({ questions, onEdit, onDuplicate, onDelete 
           }
         }}
       />
+      {questionToView && (
+        <CodeQuestionViewDialog
+          open={viewDialogOpen}
+          onOpenChange={setViewDialogOpen}
+          question={questionToView}
+        />
+      )}
     </div>
   )
 }

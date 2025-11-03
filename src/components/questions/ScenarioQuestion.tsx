@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
+import { formatPrompt } from '@/utils/promptFormatter'
 
 interface ScenarioQuestionProps {
   question: {

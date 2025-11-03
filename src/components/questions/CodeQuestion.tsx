@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Play, CheckCircle, XCircle, Clock } from 'lucide-react'
+import { formatPrompt } from '@/utils/promptFormatter'
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false })
 
@@ -123,7 +124,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-4">
-          <div className="text-lg font-medium">{question.prompt}</div>
+          <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
           <div>
             {languageConfigs.map((cfg) => (
               cfg.exampleInput || cfg.exampleOutput ? (

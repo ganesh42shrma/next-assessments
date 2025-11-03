@@ -2,8 +2,90 @@ import { LeetCodeProblem } from './leetcodeService'
 import { JUDGE0_LANGUAGES } from '@/utils/constants'
 
 /**
+ * Strip HTML tags and convert HTML entities to plain text
+ * Server-side compatible version
+ */
+function stripHtml(html: string): string {
+  if (!html) return ''
+  
+  let decoded = html
+
+  // First, decode HTML entities (common ones)
+  const entityMap: Record<string, string> = {
+    '&nbsp;': ' ',
+    '&quot;': '"',
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&apos;': "'",
+    '&#39;': "'",
+    '&#x27;': "'",
+    '&#x2F;': '/',
+    '&#x60;': '`',
+    '&#x3D;': '=',
+  }
+
+  // Replace HTML entities
+  for (const [entity, replacement] of Object.entries(entityMap)) {
+    decoded = decoded.replace(new RegExp(entity, 'gi'), replacement)
+  }
+
+  // Replace common HTML tags with newlines or remove them
+  // Handle <pre> blocks specially to preserve formatting
+  decoded = decoded
+    .replace(/<pre[^>]*>/gi, '\n')
+    .replace(/<\/pre>/gi, '\n')
+    // Handle paragraphs - add spacing
+    .replace(/<p[^>]*>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    // Remove formatting tags but keep content
+    .replace(/<strong[^>]*>/gi, '')
+    .replace(/<\/strong>/gi, '')
+    .replace(/<b[^>]*>/gi, '')
+    .replace(/<\/b>/gi, '')
+    .replace(/<em[^>]*>/gi, '')
+    .replace(/<\/em>/gi, '')
+    .replace(/<i[^>]*>/gi, '')
+    .replace(/<\/i>/gi, '')
+    // Convert code tags to backticks
+    .replace(/<code[^>]*>/gi, '`')
+    .replace(/<\/code>/gi, '`')
+    // Handle lists
+    .replace(/<ul[^>]*>/gi, '\n')
+    .replace(/<\/ul>/gi, '\n')
+    .replace(/<ol[^>]*>/gi, '\n')
+    .replace(/<\/ol>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '  • ')
+    .replace(/<\/li>/gi, '\n')
+    // Handle breaks and divs
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<div[^>]*>/gi, '\n')
+    .replace(/<\/div>/gi, '')
+    .replace(/<span[^>]*>/gi, '')
+    .replace(/<\/span>/gi, '')
+    // Handle headings
+    .replace(/<h[1-6][^>]*>/gi, '\n\n')
+    .replace(/<\/h[1-6]>/gi, '\n')
+    // Remove any remaining HTML tags
+    .replace(/<[^>]+>/g, '')
+  
+  // Decode numeric HTML entities (&#123; or &#x7B;)
+  decoded = decoded.replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+  decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+  
+  // Clean up excessive newlines and whitespace
+  decoded = decoded
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]+/g, ' ') // Multiple spaces to single space
+    .replace(/ +/g, ' ') // Extra spaces
+    .trim()
+
+  return decoded
+}
+
+/**
  * Convert LeetCode problem to our Question model format
- * Keeps the problem exactly as-is from LeetCode
+ * Strips HTML and formats content as plain text
  */
 export function convertLeetCodeToQuestion(
   leetcodeProblem: LeetCodeProblem,
@@ -29,10 +111,23 @@ export function convertLeetCodeToQuestion(
     ? `Constraints:\n${leetcodeProblem.constraints.map((c) => `- ${c}`).join('\n')}`
     : ''
 
-  // Build prompt from LeetCode content
-  const prompt = `${
-    leetcodeProblem.content || leetcodeProblem.title
-  }\n\n${exampleText}\n\n${constraintsText}`
+  // Strip HTML from LeetCode content
+  const contentText = leetcodeProblem.content 
+    ? stripHtml(leetcodeProblem.content)
+    : leetcodeProblem.title
+  
+  // Build formatted prompt with proper sections
+  const sections = [contentText]
+  
+  if (exampleText) {
+    sections.push(exampleText)
+  }
+  
+  if (constraintsText) {
+    sections.push(constraintsText)
+  }
+  
+  const prompt = sections.filter(Boolean).join('\n\n').trim()
 
   // Extract code snippets for preferred languages
   const codeConfigs = languagePreference

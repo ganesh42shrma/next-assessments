@@ -28,7 +28,7 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
   const [importing, setImporting] = useState(false)
   const [problems, setProblems] = useState<LeetCodeProblem[]>([])
   const [selectedProblem, setSelectedProblem] = useState<LeetCodeProblem | null>(null)
-  const [difficulty, setDifficulty] = useState<string>('')
+  const [difficulty, setDifficulty] = useState<string | undefined>(undefined)
   const [tags, setTags] = useState<string>('')
 
   const handleSearch = async () => {
@@ -103,23 +103,22 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[95vw] max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>Import from LeetCode</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-lg sm:text-xl">Import from LeetCode</DialogTitle>
+          <DialogDescription className="text-sm">
             Search and import LeetCode coding problems directly into your question bank
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Search Form */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <Select value={difficulty} onValueChange={setDifficulty}>
-              <SelectTrigger>
+          <div className="flex flex-col sm:grid sm:grid-cols-3 gap-3">
+            <Select value={difficulty || undefined} onValueChange={(val) => setDifficulty(val || undefined)}>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Difficulty (optional)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Difficulties</SelectItem>
                 <SelectItem value="EASY">Easy</SelectItem>
                 <SelectItem value="MEDIUM">Medium</SelectItem>
                 <SelectItem value="HARD">Hard</SelectItem>
@@ -127,16 +126,18 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
             </Select>
 
             <Input
-              placeholder="Tags (comma-separated, e.g., array, dynamic-programming)"
+              placeholder="Tags (comma-separated)"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
+              className="w-full"
             />
 
-            <Button onClick={handleSearch} disabled={searching}>
+            <Button onClick={handleSearch} disabled={searching} className="w-full sm:w-auto">
               {searching ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Searching...
+                  <span className="hidden sm:inline">Searching...</span>
+                  <span className="sm:hidden">Search...</span>
                 </>
               ) : (
                 <>
@@ -149,15 +150,15 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
 
           {/* Problems List */}
           {problems.length > 0 && (
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="space-y-3 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto">
               <h3 className="text-sm font-medium">Found {problems.length} problems:</h3>
               {problems.map((problem) => (
                 <Card key={problem.titleSlug} className="cursor-pointer hover:shadow-md transition-shadow">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <CardTitle className="text-lg">{problem.title}</CardTitle>
-                        <CardDescription className="mt-1">
+                  <CardHeader className="p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-4">
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base sm:text-lg break-words">{problem.title}</CardTitle>
+                        <CardDescription className="mt-1 text-xs sm:text-sm break-all">
                           Slug: {problem.titleSlug}
                         </CardDescription>
                         {problem.tags && problem.tags.length > 0 && (
@@ -170,7 +171,7 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
                           </div>
                         )}
                       </div>
-                      <div className="flex flex-col gap-2 items-end">
+                      <div className="flex flex-row sm:flex-col gap-2 sm:items-end sm:gap-2">
                         <Badge className={getDifficultyColor(problem.difficulty)}>
                           {problem.difficulty}
                         </Badge>
@@ -179,23 +180,26 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
                             size="sm"
                             variant="outline"
                             onClick={() => window.open(`https://leetcode.com/problems/${problem.titleSlug}`, '_blank')}
+                            className="text-xs px-2 sm:px-3"
                           >
-                            <ExternalLink className="w-3 h-3 mr-1" />
-                            View
+                            <ExternalLink className="w-3 h-3 sm:mr-1" />
+                            <span className="hidden sm:inline">View</span>
                           </Button>
                           <Button
                             size="sm"
                             onClick={() => handleImport(problem)}
                             disabled={importing}
+                            className="text-xs px-2 sm:px-3"
                           >
                             {importing && selectedProblem?.titleSlug === problem.titleSlug ? (
                               <>
-                                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                Importing...
+                                <Loader2 className="w-3 h-3 sm:mr-1 animate-spin" />
+                                <span className="hidden sm:inline">Importing...</span>
+                                <span className="sm:hidden">...</span>
                               </>
                             ) : (
                               <>
-                                <Download className="w-3 h-3 mr-1" />
+                                <Download className="w-3 h-3 sm:mr-1" />
                                 Import
                               </>
                             )}
@@ -210,9 +214,9 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
           )}
 
           {problems.length === 0 && !searching && (
-            <div className="text-center py-8 text-gray-500">
-              <p>Enter search criteria and click "Search" to find LeetCode problems</p>
-              <p className="text-sm mt-2">Tip: Leave fields empty to see popular problems</p>
+            <div className="text-center py-6 sm:py-8 text-gray-500 px-2">
+              <p className="text-sm sm:text-base">Enter search criteria and click "Search" to find LeetCode problems</p>
+              <p className="text-xs sm:text-sm mt-2">Tip: Leave fields empty to see popular problems</p>
             </div>
           )}
         </div>

@@ -259,8 +259,8 @@ export default function Fields(p: Props) {
                   <div className="space-y-3">
                     {cfg.testCases.map((tc, tIdx) => (
                       <div key={`tc-${tIdx}`} className="border rounded p-3 space-y-2">
-                        <div>
-                          <label className="text-xs font-medium">Expected Output</label>
+                          <div>
+                            <label className="text-xs font-medium">Expected Output</label>
                           <Textarea 
                             value={tc.expectedOutput || ''} 
                             onChange={(e) => {

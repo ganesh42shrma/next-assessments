@@ -112,7 +112,7 @@ export async function submitCode(submission: Judge0Submission): Promise<string> 
 export async function getSubmission(token: string): Promise<Judge0Result> {
   // Not used anymore, compiler service executes synchronously
   throw new AppError('Use submitCodeAndWait instead', 400)
-}
+  }
 
 /**
  * Main execution function - routes to appropriate compiler service endpoint

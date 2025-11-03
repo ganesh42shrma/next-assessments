@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Mic, MicOff, Play, Pause, Square, Upload } from 'lucide-react'
 import { uploadAudio } from '@/lib/s3Client'
+import { formatPrompt } from '@/utils/promptFormatter'
 
 interface AudioQuestionProps {
   question: {
@@ -134,7 +135,7 @@ export default function AudioQuestion({ question, value, onChange }: AudioQuesti
 
   return (
     <div className="space-y-4">
-      <div className="text-lg font-medium">{question.prompt}</div>
+      <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
       
       <div className="flex items-center gap-2 mb-4">
         <Badge variant="outline">AUDIO RESPONSE</Badge>
