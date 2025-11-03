@@ -25,11 +25,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ jobId: string 
   }
 
   return NextResponse.json({
-    jobId: job.jobId,
-    status: job.status,
-    progress: job.progress,
-    questions: job.generatedQuestions,
-    errors: job.errors || [],
+    jobId: (job as any).jobId,
+    status: (job as any).status,
+    progress: (job as any).progress,
+    questions: (job as any).generatedQuestions,
+    errors: (job as any).errors || [],
   })
 }
 
@@ -41,7 +41,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
   }
 
   const { jobId } = await ctx.params
-  const job = await GenerationJob.findOne({ jobId }).lean()
+  const job = await GenerationJob.findOne({ jobId }).lean() as any
   if (!job) {
     return NextResponse.json({ error: 'Job not found' }, { status: 404 })
   }
@@ -98,7 +98,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
   }
 
   // Re-read current progress to compute capped totals (avoid overshoot under concurrency)
-  const fresh = await GenerationJob.findOne({ jobId }, { progress: 1 }).lean()
+  const fresh = await GenerationJob.findOne({ jobId }, { progress: 1 }).lean() as any
   const total = fresh?.progress?.total || job.progress?.total || 0
   const currentCompleted = fresh?.progress?.completed || 0
   const currentFailed = fresh?.progress?.failed || 0

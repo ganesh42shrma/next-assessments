@@ -194,7 +194,7 @@ export function useQuestionForm({ question, onSuccess }: Params) {
 
       onSuccess()
     } catch (error) {
-      // eslint-disable-next-line no-console
+       
       console.error('Failed to save question:', error)
     }
   }

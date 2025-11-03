@@ -25,10 +25,13 @@ export default function AIGenerationReviewPage() {
     if (jobId) dispatch(pollGenerationStatus(jobId))
     // load local approvals for this job
     if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(`aiGenApproved:${jobId}`)
-        if (raw) setApprovedMap(JSON.parse(raw))
-      } catch {}
+      const loadApproved = () => {
+        try {
+          const raw = localStorage.getItem(`aiGenApproved:${jobId}`)
+          if (raw) setApprovedMap(JSON.parse(raw))
+        } catch {}
+      }
+      loadApproved()
     }
   }, [dispatch, searchParams, activeJob?.jobId])
 

@@ -88,7 +88,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
           body: JSON.stringify({
             sourceCode: code,
             language: selectedLang,
-            stdin: selectedLang === 'python' ? (tc.input || '') : undefined, // Only send stdin for Python
+            stdin: tc.input || '', // Send stdin for all languages - the wrapper will handle it
             expectedOutput: tc.expectedOutput || undefined,
           }),
         })

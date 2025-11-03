@@ -86,57 +86,98 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
     // Two Sum: "[2,7,11,15]\n9\n[3,2,4]\n6" (nums line, target line, nums line, target line, ...)
     // So it's: input1_param1, input1_param2, output1, input2_param1, input2_param2, output2, etc.
     if (question.exampleTestcases) {
-      const testcases = question.exampleTestcases.trim().split('\n').filter(l => l.trim())
-      
-      // For Two Sum specifically: each example has 2 inputs (nums, target) and 1 output
-      // So pattern is: [nums], [target], [output], [nums2], [target2], [output2], ...
-      // For other problems, it might be different - need to detect pattern
-      
-      // Try to detect if it's multiple params per example
-      // If we have 3+ lines, likely pattern is: param1, param2, output, param1, param2, output...
-      if (testcases.length >= 3) {
-        // Assume 3 lines per example (could be 2 params + 1 output)
-        for (let i = 0; i < testcases.length - 2; i += 3) {
-          const param1 = testcases[i]?.trim()
-          const param2 = testcases[i + 1]?.trim()
-          const output = testcases[i + 2]?.trim()
-          
-          if (param1 && output) {
-            // Combine multiple params into one input string
-            const inputStr = param2 ? `${param1}, ${param2}` : param1
-            examples.push({ 
-              input: inputStr, 
-              output: output || ''
-            })
+      const lines = question.exampleTestcases.trim().split('\n').filter((l: string) => l.trim())
+
+      const isLikelyTwoParam = (arr: string[]) => {
+        if (arr.length < 3 || arr.length % 3 !== 0) return false
+        let indicators = 0
+        for (let i = 1; i < arr.length; i += 3) {
+          const s = arr[i].trim().toLowerCase()
+          if (/^[-+]?\d+$/.test(s) || s.includes('target') || s.includes('k =') || s.includes('rows') || s.includes('cols')) {
+            indicators++
           }
         }
-      } else if (testcases.length >= 2) {
-        // Simple case: input, output pairs
-        for (let i = 0; i < testcases.length - 1; i += 2) {
-          const input = testcases[i]?.trim()
-          const output = testcases[i + 1]?.trim()
-          if (input && output) {
+        // If most middle lines look like second parameters, treat as 2-param pattern
+        return indicators >= Math.floor(arr.length / 3)
+      }
+
+      if (isLikelyTwoParam(lines)) {
+        // Pattern: param1, param2, output, param1, param2, output, ...
+        for (let i = 0; i <= lines.length - 3; i += 3) {
+          const param1 = lines[i]?.trim()
+          const param2 = lines[i + 1]?.trim()
+          const output = lines[i + 2]?.trim()
+          if (param1 && typeof output === 'string') {
+            const inputStr = param2 ? `${param1}, ${param2}` : param1
+            examples.push({ input: inputStr, output: output })
+          }
+        }
+      } else if (lines.length >= 2) {
+        // Pattern: input, output, input, output, ...
+        for (let i = 0; i <= lines.length - 2; i += 2) {
+          const input = lines[i]?.trim()
+          const output = lines[i + 1]?.trim()
+          if (input && typeof output === 'string') {
             examples.push({ input, output })
           }
         }
       }
     }
     
-    // Also try to extract from HTML content as fallback
-    if (examples.length === 0 && content) {
-      // Look for example blocks in HTML
-      const exampleBlockRegex = /Example \d+:[^<]*<pre>[\s\S]*?Input:[^<]*<code>([^<]+)<\/code>[\s\S]*?Output:[^<]*<code>([^<]+)<\/code>/gi
-      let match
-      while ((match = exampleBlockRegex.exec(content)) !== null) {
-        examples.push({
-          input: match[1]?.trim() || '',
-          output: match[2]?.trim() || '',
-        })
+    // Helper to decode HTML entities
+    const decodeHtmlEntities = (str: string): string => {
+      return str
+        .replace(/&quot;/gi, '"')
+        .replace(/&apos;/gi, "'")
+        .replace(/&#39;/gi, "'")
+        .replace(/&#x27;/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&nbsp;/gi, ' ')
+    }
+
+    // Also try to extract from HTML content as fallback or to validate
+    if (content) {
+      // Look for example blocks in HTML - more robust pattern
+      const htmlExamples: Array<{ input: string; output: string }> = []
+      
+      // Try multiple patterns
+      const patterns = [
+        // Pattern 1: <pre> blocks with plain text (LeetCode's actual format)
+        /<pre>\s*<strong>Input:<\/strong>\s*[^=]*=\s*([^\n]+)\s*\n\s*<strong>Output:<\/strong>\s*([^\n<]+)/gi,
+        // Pattern 2: <strong>Input:</strong> ... <code>...</code>
+        /<strong>\s*Input:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>[\s\S]*?<strong>\s*Output:\s*<\/strong>\s*[^<]*<code>([^<]+)<\/code>/gi,
+        // Pattern 3: Input: <code>...</code>
+        /Input:\s*<code>([^<]+)<\/code>[\s\S]*?Output:\s*<code>([^<]+)<\/code>/gi,
+        // Pattern 4: Within pre blocks with code
+        /<pre>[\s\S]*?Input:[^<]*<code>([^<]+)<\/code>[\s\S]*?Output:[^<]*<code>([^<]+)<\/code>[\s\S]*?<\/pre>/gi,
+      ]
+      
+      for (const pattern of patterns) {
+        let match
+        while ((match = pattern.exec(content)) !== null) {
+          const rawInput = match[1]?.trim()
+          const rawOutput = match[2]?.trim()
+          if (rawInput && rawOutput) {
+            htmlExamples.push({ 
+              input: decodeHtmlEntities(rawInput), 
+              output: decodeHtmlEntities(rawOutput) 
+            })
+          }
+        }
+        if (htmlExamples.length > 0) break
+      }
+      
+      // If we have no examples yet, or HTML has more examples, prefer HTML
+      if (examples.length === 0 || htmlExamples.length > examples.length) {
+        examples.length = 0 // Clear existing
+        examples.push(...htmlExamples)
       }
     }
     
     // Extract constraints from HTML
-    const constraintsMatch = content.match(/<p><strong>Constraints:<\/strong><\/p>\s*<ul>(.*?)<\/ul>/is)
+    const constraintsMatch = content.match(/<p><strong>Constraints:<\/strong><\/p>\s*<ul>(.*?)<\/ul>/i)
     const constraints: string[] = []
     if (constraintsMatch) {
       const constraintsHtml = constraintsMatch[1]

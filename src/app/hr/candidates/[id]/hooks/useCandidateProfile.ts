@@ -66,7 +66,7 @@ export function useCandidateProfile() {
         recentActivity: submissionsData.submissions.slice(0, 5).map((s: Submission) => `Submitted ${s.assignment.title} on ${new Date(s.submittedAt || s.startedAt).toLocaleDateString()}`),
       })
     } catch (err) {
-      // eslint-disable-next-line no-console
+       
       console.error('Error fetching candidate data:', err)
       setError('Failed to load candidate data')
     } finally {

@@ -215,7 +215,7 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
 
           {problems.length === 0 && !searching && (
             <div className="text-center py-6 sm:py-8 text-gray-500 px-2">
-              <p className="text-sm sm:text-base">Enter search criteria and click "Search" to find LeetCode problems</p>
+              <p className="text-sm sm:text-base">Enter search criteria and click &quot;Search&quot; to find LeetCode problems</p>
               <p className="text-xs sm:text-sm mt-2">Tip: Leave fields empty to see popular problems</p>
             </div>
           )}

@@ -36,7 +36,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
   const { activeJob } = useAppSelector((s) => s.aiGeneration)
 
   const form = useForm<z.infer<typeof configSchema>>({
-    resolver: zodResolver(configSchema),
+    resolver: zodResolver(configSchema) as any,
     defaultValues: {
       jdText: '',
       mcqCount: 3,

@@ -31,7 +31,7 @@ export function useAdminAssignments() {
         await dispatch(activateAssignment(assignmentId)).unwrap()
         refetchPage()
       } catch (err) {
-        // eslint-disable-next-line no-console
+         
         console.error('Failed to activate assignment:', err)
       }
     }
@@ -42,7 +42,7 @@ export function useAdminAssignments() {
       await dispatch(deleteAssignment(assignmentId)).unwrap()
       refetchPage()
     } catch (err) {
-      // eslint-disable-next-line no-console
+       
       console.error('Failed to delete assignment:', err)
     }
   }

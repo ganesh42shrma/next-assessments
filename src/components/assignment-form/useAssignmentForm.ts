@@ -42,7 +42,7 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
           setAvailableUsers(data.users || [])
         }
       } catch (error) {
-        // eslint-disable-next-line no-console
+         
         console.error('Failed to fetch users:', error)
       }
     })()
@@ -81,12 +81,12 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
   const onSubmit = async (data: AssignmentFormData) => {
     try {
       if (selectedQuestions.length === 0) {
-        // eslint-disable-next-line no-alert
+         
         alert('Please select at least one question')
         return
       }
       if (selectedUsers.length === 0) {
-        // eslint-disable-next-line no-alert
+         
         alert('Please select at least one user')
         return
       }
@@ -100,9 +100,9 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
       }
       onSuccess()
     } catch (error: any) {
-      // eslint-disable-next-line no-console
+       
       console.error('Failed to save assignment:', error)
-      // eslint-disable-next-line no-alert
+       
       alert(`Error: ${error.message || 'Failed to save assignment'}`)
     }
   }
