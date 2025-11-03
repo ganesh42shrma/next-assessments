@@ -1,0 +1,369 @@
+'use client'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { X, Plus } from 'lucide-react'
+import { UseFormReturn } from 'react-hook-form'
+import type { QuestionFormData } from './schema'
+
+interface Props {
+  form: UseFormReturn<QuestionFormData>
+  question?: any
+  questionType: string
+  options: string[]
+  mcqAllowMultiple: boolean
+  correctOptionIndices: Set<number>
+  setMcqAllowMultiple: (v: boolean) => void
+  addOption: () => void
+  removeOption: (i: number) => void
+  updateOption: (i: number, v: string) => void
+  toggleCorrectIndex: (i: number) => void
+  bulkMcqMode: boolean
+  setBulkMcqMode: (v: boolean) => void
+  bulkMcqs: Array<{ prompt: string; options: string[]; allowMultiple: boolean; correct: Set<number> }>
+  addBulkMcq: () => void
+  removeBulkMcq: (idx: number) => void
+  setBulkPrompt: (idx: number, v: string) => void
+  addBulkOption: (qIdx: number) => void
+  removeBulkOption: (qIdx: number, optIdx: number) => void
+  setBulkOption: (qIdx: number, optIdx: number, v: string) => void
+  toggleBulkAllowMultiple: (qIdx: number, allow: boolean) => void
+  toggleBulkCorrect: (qIdx: number, optIdx: number) => void
+  keywords: string[]
+  setKeywords: (v: string[]) => void
+  mustInclude: string[]
+  setMustInclude: (v: string[]) => void
+  misconceptions: string[]
+  setMisconceptions: (v: string[]) => void
+  keywordInput: string
+  setKeywordInput: (v: string) => void
+  mustIncludeInput: string
+  setMustIncludeInput: (v: string) => void
+  misconceptionInput: string
+  setMisconceptionInput: (v: string) => void
+  codeConfigs: Array<{ language: string; preCode?: string; exampleInput?: string; exampleOutput?: string; testCases: Array<{ input?: string; expectedOutput?: string; isHidden?: boolean }> }>
+  setCodeConfigs: (v: any) => void
+  newLang: string
+  setNewLang: (v: string) => void
+  judgeLanguages: Array<[string, any]>
+  onCancel: () => void
+  onSubmit: (d: QuestionFormData) => Promise<void>
+}
+
+export default function Fields(p: Props) {
+  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = p.form
+  return (
+    <form onSubmit={handleSubmit(p.onSubmit)} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Question Type</label>
+          <Select value={p.questionType} onValueChange={(value) => setValue('type', value as any)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="mcq">Multiple Choice</SelectItem>
+              <SelectItem value="short">Short Answer</SelectItem>
+              <SelectItem value="scenario">Scenario</SelectItem>
+              <SelectItem value="code">Code</SelectItem>
+              <SelectItem value="audio">Audio</SelectItem>
+            </SelectContent>
+          </Select>
+          {errors.type && <p className="text-red-500 text-sm mt-1">{errors.type.message}</p>}
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">Max Score</label>
+          <Input type="number" {...register('maxScore', { valueAsNumber: true })} min="0" />
+          {errors.maxScore && <p className="text-red-500 text-sm mt-1">{errors.maxScore.message}</p>}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Question Prompt</label>
+        <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt..." />
+        {errors.prompt && <p className="text-red-500 text-sm mt-1">{errors.prompt.message}</p>}
+      </div>
+
+      {p.questionType === 'code' && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Title</label>
+          <Input {...register('title')} placeholder="Enter a short title for the coding problem" />
+          {errors.title && <p className="text-red-500 text-sm mt-1">{String(errors.title.message)}</p>}
+        </div>
+      )}
+
+      {p.questionType === 'mcq' && !p.bulkMcqMode && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Multiple Choice Options</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 mb-2">
+                <input id="mcq-multi" type="checkbox" checked={p.mcqAllowMultiple} onChange={(e) => p.setMcqAllowMultiple(e.target.checked)} />
+                <label htmlFor="mcq-multi" className="text-sm">Allow multiple correct answers</label>
+              </div>
+              {p.options.map((option, index) => (
+                <div key={index} className="flex gap-2 items-center">
+                  {p.mcqAllowMultiple ? (
+                    <input type="checkbox" checked={p.correctOptionIndices.has(index)} onChange={() => p.toggleCorrectIndex(index)} />
+                  ) : (
+                    <input type="radio" name="mcq-correct" checked={p.correctOptionIndices.has(index)} onChange={() => p.toggleCorrectIndex(index)} />
+                  )}
+                  <Input value={option} onChange={(e) => p.updateOption(index, e.target.value)} placeholder={`Option ${index + 1}`} />
+                  {p.options.length > 1 && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => p.removeOption(index)}>
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={p.addOption}>
+                <Plus className="w-4 h-4 mr-2" />
+                Add Option
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {p.questionType === 'mcq' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Bulk MCQ Creator</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2 mb-4">
+              <input id="bulk-toggle" type="checkbox" checked={p.bulkMcqMode} onChange={(e) => p.setBulkMcqMode(e.target.checked)} />
+              <label htmlFor="bulk-toggle" className="text-sm">Create multiple MCQs</label>
+            </div>
+            {p.bulkMcqMode && (
+              <div className="space-y-6">
+                {p.bulkMcqs.map((mcq, qIdx) => (
+                  <div key={`bulk-${qIdx}`} className="border rounded-md p-3 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <label className="block text-sm font-medium mb-2">Prompt</label>
+                        <Textarea value={mcq.prompt} onChange={(e) => p.setBulkPrompt(qIdx, e.target.value)} rows={2} />
+                      </div>
+                      {p.bulkMcqs.length > 1 && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => p.removeBulkMcq(qIdx)}>Remove</Button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <input id={`bulk-multi-${qIdx}`} type="checkbox" checked={mcq.allowMultiple} onChange={(e) => p.toggleBulkAllowMultiple(qIdx, e.target.checked)} />
+                      <label htmlFor={`bulk-multi-${qIdx}`} className="text-sm">Allow multiple correct answers</label>
+                    </div>
+                    <div className="space-y-2">
+                      {mcq.options.map((opt, optIdx) => (
+                        <div key={`opt-${qIdx}-${optIdx}`} className="flex items-center gap-2">
+                          {mcq.allowMultiple ? (
+                            <input type="checkbox" checked={mcq.correct.has(optIdx)} onChange={() => p.toggleBulkCorrect(qIdx, optIdx)} />
+                          ) : (
+                            <input type="radio" name={`bulk-correct-${qIdx}`} checked={mcq.correct.has(optIdx)} onChange={() => p.toggleBulkCorrect(qIdx, optIdx)} />
+                          )}
+                          <Input value={opt} onChange={(e) => p.setBulkOption(qIdx, optIdx, e.target.value)} placeholder={`Option ${optIdx + 1}`} />
+                          {mcq.options.length > 1 && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => p.removeBulkOption(qIdx, optIdx)}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                      <Button type="button" variant="outline" onClick={() => p.addBulkOption(qIdx)}>
+                        <Plus className="w-4 h-4 mr-2" /> Add Option
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                <Button type="button" onClick={p.addBulkMcq}>
+                  <Plus className="w-4 h-4 mr-2" /> Add another MCQ
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {p.questionType === 'code' && (
+        <div className="space-y-4">
+          <div className="flex gap-2 items-end">
+            <div className="w-64">
+              <label className="block text-sm font-medium mb-2">Add Language</label>
+              <Select onValueChange={(v) => p.setNewLang(v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {p.judgeLanguages.map(([name, id]) => (
+                    <SelectItem key={String(id)} value={name.toLowerCase()}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button type="button" onClick={() => {
+              if (!p.newLang) return
+              if (p.codeConfigs.find(c => c.language === p.newLang)) return
+              p.setCodeConfigs([...p.codeConfigs, { language: p.newLang, preCode: '', exampleInput: '', exampleOutput: '', testCases: [] }])
+              p.setNewLang('')
+            }}>Add</Button>
+          </div>
+          {p.codeConfigs.map((cfg, idx) => (
+            <Card key={`${cfg.language}-${idx}`}>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>{cfg.language.toUpperCase()}</span>
+                  <Button type="button" variant="outline" onClick={() => p.setCodeConfigs(p.codeConfigs.filter((_: any, i: number) => i !== idx))}>Remove</Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Preloaded Code</label>
+                  <Textarea value={cfg.preCode || ''} onChange={(e) => {
+                    const next = [...p.codeConfigs]
+                    next[idx] = { ...cfg, preCode: e.target.value }
+                    p.setCodeConfigs(next)
+                  }} placeholder={`Starter code for ${cfg.language}`} />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Example Input</label>
+                    <Textarea value={cfg.exampleInput || ''} onChange={(e) => {
+                      const next = [...p.codeConfigs]
+                      next[idx] = { ...cfg, exampleInput: e.target.value }
+                      p.setCodeConfigs(next)
+                    }} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Example Output</label>
+                    <Textarea value={cfg.exampleOutput || ''} onChange={(e) => {
+                      const next = [...p.codeConfigs]
+                      next[idx] = { ...cfg, exampleOutput: e.target.value }
+                      p.setCodeConfigs(next)
+                    }} />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-medium">Test Cases</label>
+                    <Button type="button" size="sm" onClick={() => {
+                      const next = [...p.codeConfigs]
+                      next[idx] = { ...cfg, testCases: [...cfg.testCases, { input: '', expectedOutput: '', isHidden: true }] }
+                      p.setCodeConfigs(next)
+                    }}>Add Test</Button>
+                  </div>
+                  <div className="space-y-3">
+                    {cfg.testCases.map((tc, tIdx) => (
+                      <div key={`tc-${tIdx}`} className="border rounded p-3 space-y-2">
+                        <div>
+                          <label className="text-xs font-medium">Expected Output</label>
+                          <Textarea 
+                            value={tc.expectedOutput || ''} 
+                            onChange={(e) => {
+                              const next = [...p.codeConfigs]
+                              const cases = [...cfg.testCases]
+                              cases[tIdx] = { ...tc, expectedOutput: e.target.value }
+                              next[idx] = { ...cfg, testCases: cases }
+                              p.setCodeConfigs(next)
+                            }} 
+                            placeholder="Expected output for this test case (e.g., [0, 1] or true)"
+                            rows={2}
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs">Hidden</label>
+                          <input type="checkbox" checked={!!tc.isHidden} onChange={(e) => {
+                            const next = [...p.codeConfigs]
+                            const cases = [...cfg.testCases]
+                            cases[tIdx] = { ...tc, isHidden: e.target.checked }
+                            next[idx] = { ...cfg, testCases: cases }
+                            p.setCodeConfigs(next)
+                          }} />
+                          <Button type="button" variant="outline" size="sm" onClick={() => {
+                            const next = [...p.codeConfigs]
+                            next[idx] = { ...cfg, testCases: cfg.testCases.filter((_, i) => i !== tIdx) }
+                            p.setCodeConfigs(next)
+                          }}>Remove</Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Grading Rubric</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Keywords to Look For</label>
+            <div className="flex gap-2 mb-2">
+              <Input value={p.keywordInput} onChange={(e) => p.setKeywordInput(e.target.value)} placeholder="Enter keyword" onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), p.setKeywords([...p.keywords, p.keywordInput.trim()]), p.setKeywordInput(''))} />
+              <Button type="button" onClick={() => { if (p.keywordInput.trim()) { p.setKeywords([...p.keywords, p.keywordInput.trim()]); p.setKeywordInput('') } }}>
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {p.keywords.map((keyword, index) => (
+                <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                  {keyword}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => p.setKeywords(p.keywords.filter((_, i) => i !== index))} />
+                </Badge>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Must Include Phrases</label>
+            <div className="flex gap-2 mb-2">
+              <Input value={p.mustIncludeInput} onChange={(e) => p.setMustIncludeInput(e.target.value)} placeholder="Enter phrase that must be included" onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), p.setMustInclude([...p.mustInclude, p.mustIncludeInput.trim()]), p.setMustIncludeInput(''))} />
+              <Button type="button" onClick={() => { if (p.mustIncludeInput.trim()) { p.setMustInclude([...p.mustInclude, p.mustIncludeInput.trim()]); p.setMustIncludeInput('') } }}>
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {p.mustInclude.map((phrase, index) => (
+                <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                  {phrase}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => p.setMustInclude(p.mustInclude.filter((_, i) => i !== index))} />
+                </Badge>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Common Misconceptions</label>
+            <div className="flex gap-2 mb-2">
+              <Input value={p.misconceptionInput} onChange={(e) => p.setMisconceptionInput(e.target.value)} placeholder="Enter common misconception" onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), p.setMisconceptions([...p.misconceptions, p.misconceptionInput.trim()]), p.setMisconceptionInput(''))} />
+              <Button type="button" onClick={() => { if (p.misconceptionInput.trim()) { p.setMisconceptions([...p.misconceptions, p.misconceptionInput.trim()]); p.setMisconceptionInput('') } }}>
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {p.misconceptions.map((misconception, index) => (
+                <Badge key={index} variant="destructive" className="flex items-center gap-1">
+                  {misconception}
+                  <X className="w-3 h-3 cursor-pointer" onClick={() => p.setMisconceptions(p.misconceptions.filter((_, i) => i !== index))} />
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end gap-3">
+        <Button className="text-[var(--black)]" type="button" variant="outline" onClick={p.onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Saving...' : p.question ? 'Update Question' : 'Create Question'}</Button>
+      </div>
+    </form>
+  )
+}
+
+

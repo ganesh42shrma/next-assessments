@@ -1,0 +1,251 @@
+---
+alwaysApply: false
+---
+
+## 📐 `shadcn-theme.md` — UI Rules & Theme Guide
+
+### 🎨 **Design Tokens**
+
+We are using a **minimal yellow & black theme**.
+
+```css
+:root {
+  --primary: #FFEC00;
+  --primary-dark: #E5D100;
+  --primary-foreground: #111111;
+
+  --black: #1D1D1F;
+  --black-dark: #111111;
+  --black-foreground: #FFEC00;
+
+  --background: #FFFFFF;
+  --foreground: #1D1D1F;
+
+  --card: #FDFDFD;
+  --card-foreground: #1D1D1F;
+
+  --muted: #F7F7F7;
+  --muted-foreground: #6B7280;
+
+  --border: #E5E7EB;
+  --input: #E5E7EB;
+  --ring: #1D1D1F;
+  
+  --popover: #FFFFFF;
+  --popover-foreground: #1D1D1F;
+
+  --destructive: #DC2626;
+  --success: #16A34A;
+  --warning: #F59E0B;
+}
+```
+
+> Use only these variables for ShadCN UI — **no hex or tailwind utility colors unless explicitly needed.**  
+> Use `--primary`/`--primary-foreground` for yellow, and `--black`/`--black-foreground` for black accents.
+
+---
+
+### ✅ **General UI Rules**
+
+* Always prefer **ShadCN components** over raw HTML for forms, buttons, cards, tabs.
+* Use **ShadCN variants** (`variant="default" | "secondary" | "outline" etc.`)
+* Avoid `text-yellow-500`, `bg-yellow-400`, or `text-black`, `bg-black`, etc.
+  Use `bg-primary`, `text-primary-foreground`, **or** `bg-[var(--black)]`, `text-[var(--black-foreground)]` (via class or style).
+
+❌ Bad
+
+```tsx
+<button className="bg-yellow-400 text-black">Start</button>
+<button className="bg-black text-yellow-400">Launch</button>
+```
+
+✅ Good
+
+```tsx
+<Button variant="default">Start</Button>
+<Button style={{ background: "var(--black)", color: "var(--black-foreground)" }}>Launch</Button>
+```
+
+---
+
+### 🧱 **Component Style Rules**
+
+#### Buttons
+
+Use these variants:
+
+| Variant       | Usage                        | Example color        |
+| ------------- | ---------------------------- |---------------------|
+| `default`     | Primary actions — **yellow** | `bg-primary`        |
+| `secondary`   | Subtle UI                    | ...                 |
+| `outline`     | Secondary / filters          | ...                 |
+| `ghost`       | Toolbar / nav                | ...                 |
+| `destructive` | Delete, danger               | ...                 |
+| —             | Black (custom) actions       | `bg-[var(--black)]`, custom text |
+
+Examples:
+
+```tsx
+<Button variant="default">Continue</Button>
+<Button variant="outline">Filter</Button>
+<Button variant="destructive">Remove</Button>
+<Button style={{ background: "var(--black)", color: "var(--black-foreground)" }}>
+  Black Action
+</Button>
+```
+
+---
+
+#### Cards
+
+Use for all containers.
+
+```tsx
+<Card>
+  <CardHeader>
+    <CardTitle>Dashboard</CardTitle>
+    <CardDescription>Overview</CardDescription>
+  </CardHeader>
+  <CardContent>...</CardContent>
+</Card>
+```
+
+No raw div styling for card-like blocks.
+
+---
+
+#### Inputs / Forms
+
+```tsx
+<Input placeholder="Enter name" />
+<Label>Name</Label>
+<Select>...</Select>
+<Checkbox />
+<RadioGroup />
+<Textarea />
+```
+
+Use built-in focus & border — **never add custom rings unless needed.**
+Use only theme tokens — for example, for black text on input:  
+`className="text-[var(--black)]"` if custom color is necessary.
+
+---
+
+#### Tabs
+
+Tabs represent filtered content sections.
+
+```tsx
+<Tabs defaultValue="active">
+  <TabsList>
+    <TabsTrigger value="active">Active</TabsTrigger>
+    <TabsTrigger value="archived">Archived</TabsTrigger>
+  </TabsList>
+  <TabsContent value="active">...</TabsContent>
+</Tabs>
+```
+
+---
+
+#### Badges
+
+Use tokens, not arbitrary colors.
+
+| Label type     | Badge                                           |
+| -------------- | ----------------------------------------------- |
+| Primary metric | `<Badge>` default                               |
+| Status success | ✅ ShadCN success badge (custom class if needed) |
+| Destructive    | `variant="destructive"`                         |
+| Black badge    | custom with `style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}` |
+
+---
+
+#### Progress Bars
+
+Always use theme:
+
+```tsx
+<Progress value={60} />
+<Progress style={{ background: 'var(--black)' }} value={30} />  {/* For black progress bar */}
+```
+
+---
+
+### ⚠️ **Forbidden Patterns**
+
+Do **not**:
+
+* Use arbitrary colors (`bg-yellow-300` or `bg-black`)
+* Apply gradients without approval
+* Mix DaisyUI / MUI / Chakra with ShadCN
+* Hardcode hex unless creating new tokens
+
+---
+
+### 🌙 **Dark Mode Rules**
+
+* Rely on ShadCN dark system
+* No manual dark classes unless needed for layout
+
+---
+
+### 📊 **Charts**
+
+Use CSS vars for chart libs:
+
+```js
+stroke="var(--primary)"
+fill="var(--primary)"
+stroke="var(--black)"   // For black accents
+```
+
+---
+
+### 🧠 AI Guidance for Cursor
+
+When generating UI:
+
+* Prefer ShadCN components always
+* Use Tailwind only for **layout**, not colors
+* Use `bg-primary`, `text-muted-foreground`, etc.
+* Use `bg-[var(--black)]` or `text-[var(--black-foreground)]` if black UI needed
+* Avoid inline colors — use design tokens
+* Respect `variant` API on buttons, badges, alerts
+
+---
+
+## ✅ Example Component (Correct)
+
+```tsx
+<Card className="p-4">
+  <div className="flex items-center justify-between mb-2">
+    <h2 className="text-lg font-semibold">Active Users</h2>
+    <Badge>+14%</Badge>
+    <Badge style={{ background: "var(--black)", color: "var(--black-foreground)" }}>Top Black</Badge>
+  </div>
+  <Progress value={72} />
+  <Progress style={{ background: "var(--black)" }} value={20} />
+  <Button className="mt-4 w-full" variant="default">View Details</Button>
+  <Button className="mt-2 w-full" style={{ background: "var(--black)", color: "var(--black-foreground)" }}>
+    Black Button
+  </Button>
+</Card>
+```
+
+---
+
+## 🚀 Summary
+
+| Rule                       | Description                 |
+| -------------------------- | -------------------------- |
+| Primary color              | `#FFEC00`                  |
+| Black color                | `#1D1D1F`                  |
+| Use ShadCN tokens          | ✅                          |
+| Use black tokens for black | ✅                          |
+| Avoid raw Tailwind colors  | ✅                          |
+| Buttons                    | Use variants or custom      |
+| Cards                      | Always via `<Card>`         |
+| Focus styles               | ShadCN defaults             |
+| Charts                     | CSS var colors              |
+
+---

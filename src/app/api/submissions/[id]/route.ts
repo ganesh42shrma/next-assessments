@@ -1,0 +1,89 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+import connectDB from '@/lib/db'
+import Submission from '@/models/Submission'
+import Question from '@/models/Question'
+import { AppError, handleError } from '@/utils/errorHandler'
+import { ROLES } from '@/utils/constants'
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const { id } = await context.params
+    
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    await connectDB()
+
+    const submission = await Submission.findById(id)
+      .populate('assignment', 'title duration')
+      .populate('user', 'name email')
+      .lean()
+
+    if (!submission) {
+      throw new AppError('Submission not found', 404)
+    }
+
+    // Check if user owns this submission or is admin/hr
+    const submissionData = submission as any
+    const submissionUser = submissionData.user
+    if (
+      submissionUser?._id?.toString() !== token.sub &&
+      token.role !== ROLES.ADMIN &&
+      token.role !== ROLES.HR
+    ) {
+      throw new AppError('Unauthorized', 403)
+    }
+
+    // Get questions for this submission
+    const questionIds = submissionData.responses.map((r: any) => r.questionId)
+    const questions = await Question.find({ _id: { $in: questionIds } }).lean()
+
+    // Role-based projection: users shouldn't see final scores or AI insights
+    if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR) {
+      const masked = JSON.parse(JSON.stringify(submissionData))
+      // Remove aggregate score
+      delete masked.totalScore
+
+      // For each response, hide numeric score but expose correctness
+      if (Array.isArray(masked.responses)) {
+        masked.responses = masked.responses.map((r: any) => {
+          const copy = { ...r }
+          // Keep correctness as boolean/label, hide score number
+          if (copy.aiFeedback) {
+            copy.aiFeedback = {
+              correctness: copy.aiFeedback.correctness,
+              rationale: copy.aiFeedback.rationale,
+              suggestions: copy.aiFeedback.suggestions,
+              flaggedIssues: copy.aiFeedback.flaggedIssues,
+            }
+          }
+          delete copy.score
+          // Hide AI prompt/model, insights
+          delete copy.aiInput
+          if (copy.aiFeedback && copy.aiFeedback.insights) delete copy.aiFeedback.insights
+          return copy
+        })
+      }
+
+      return NextResponse.json({
+        submission: masked,
+        questions,
+      })
+    }
+
+    // HR/Admin full view
+    return NextResponse.json({ submission: submissionData, questions })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json(
+      { error: message },
+      { status: statusCode }
+    )
+  }
+}

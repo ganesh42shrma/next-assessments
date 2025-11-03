@@ -1,0 +1,58 @@
+'use client'
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import QuestionList from './QuestionList'
+
+interface Props {
+  currentTab: string
+  questions: any[]
+  loading: boolean
+  isFetching: boolean
+  allTotal: number
+  pagination: { total: number }
+  onTabChange: (val: string | null) => void
+  onEdit: (q: any) => void
+  onDuplicate: (q: any) => void
+}
+
+export default function TypeTabs({ currentTab, questions, loading, isFetching, allTotal, pagination, onTabChange, onEdit, onDuplicate }: Props) {
+  return (
+    <Tabs value={currentTab} onValueChange={(val) => onTabChange(val === 'all' ? null : val)} className="w-full">
+      <TabsList className="grid w-full grid-cols-6 hr-header rounded-lg h-9 p-[3px]">
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="all">
+          All ({allTotal || pagination.total})
+        </TabsTrigger>
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="mcq">MCQ</TabsTrigger>
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="short">Short Answer</TabsTrigger>
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="scenario">Scenario</TabsTrigger>
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="code">Code</TabsTrigger>
+        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="audio">Audio</TabsTrigger>
+      </TabsList>
+
+      <div className="mt-6 max-h-[calc(100vh-16rem)] overflow-y-auto pr-1 pb-24">
+        {loading && questions.length === 0 && (
+          <div className="space-y-3">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="animate-pulse h-16 rounded-md bg-gray-100" />
+            ))}
+          </div>
+        )}
+        {isFetching && questions.length > 0 && (
+          <div className="space-y-3 mb-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="animate-pulse h-12 rounded-md bg-gray-100" />
+            ))}
+          </div>
+        )}
+
+        {['all', 'mcq', 'short', 'scenario', 'code', 'audio'].map((tab) => (
+          <TabsContent key={tab} value={tab} className="mt-0">
+            <QuestionList questions={questions} onEdit={onEdit} onDuplicate={onDuplicate} />
+          </TabsContent>
+        ))}
+      </div>
+    </Tabs>
+  )
+}
+
+

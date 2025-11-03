@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+import connectDB from '@/lib/db'
+import Assignment from '@/models/Assignment'
+import Submission from '@/models/Submission'
+import { AppError, handleError } from '@/utils/errorHandler'
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ assignmentId: string }> }
+) {
+  try {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const { assignmentId } = await context.params
+    
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    await connectDB()
+
+    // Get assignment details
+    const assignment = await Assignment.findById(assignmentId)
+      .populate('questions', 'prompt type maxScore options answerKey rubric language codeConfigs')
+      .populate('assignedTo', 'name email')
+
+    if (!assignment) {
+      throw new AppError('Assignment not found', 404)
+    }
+
+    // Check if user is assigned to this assignment
+    const isAssigned = assignment.assignedTo.some((user: any) => user._id.toString() === token?.sub)
+    if (!isAssigned) {
+      throw new AppError('You are not assigned to this assessment', 403)
+    }
+
+    // Check if assignment is active
+    if (assignment.status !== 'active') {
+      throw new AppError('Assessment is not currently active', 400)
+    }
+
+    // Check if assignment has expired
+    if (assignment.expiresAt && new Date() > assignment.expiresAt) {
+      throw new AppError('Assessment has expired', 400)
+    }
+
+    // Get or create submission
+    let submission = await Submission.findOne({
+      user: token?.sub,
+      assignment: assignmentId,
+    }).populate('assignment', 'title duration')
+
+    if (!submission) {
+      // Create new submission
+      const maxTotalScore = assignment.questions.reduce((sum: number, q: any) => sum + q.maxScore, 0)
+      
+      submission = new Submission({
+        user: token?.sub,
+        assignment: assignmentId,
+        responses: assignment.questions.map((question: any) => ({
+          questionId: question._id,
+          answer: '',
+          score: 0,
+        })),
+        totalScore: 0,
+        maxTotalScore,
+        feedbackGenerated: false,
+        startedAt: new Date(),
+      })
+
+      await submission.save()
+    }
+
+    return NextResponse.json({
+      submission,
+      assignment,
+    })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json(
+      { error: message },
+      { status: statusCode }
+    )
+  }
+}

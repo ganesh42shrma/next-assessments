@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+import connectDB from '@/lib/db'
+import User from '@/models/User'
+import { AppError, handleError } from '@/utils/errorHandler'
+import { ROLES } from '@/utils/constants'
+
+export async function GET(request: NextRequest) {
+  try {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    // Only admin and HR can view users
+    if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR) {
+      throw new AppError('Insufficient permissions', 403)
+    }
+
+    await connectDB()
+
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
+    const role = searchParams.get('role')
+    const page = parseInt(searchParams.get('page') || '1')
+    const limit = parseInt(searchParams.get('limit') || '100')
+
+    const query: any = {}
+    if (id) {
+      const user = await User.findById(id)
+        .select('-password -resetToken -resetExpires')
+        .lean()
+      if (!user) {
+        throw new AppError('User not found', 404)
+      }
+      return NextResponse.json({ user })
+    }
+    if (role) {
+      query.role = role
+    }
+
+    const users = await User.find(query)
+      .select('-password -resetToken -resetExpires')
+      .sort({ name: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+
+    const total = await User.countDocuments(query)
+
+    return NextResponse.json({
+      users,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
+    })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json(
+      { error: message },
+      { status: statusCode }
+    )
+  }
+}

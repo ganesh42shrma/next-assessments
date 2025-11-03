@@ -1,0 +1,149 @@
+'use client'
+
+import { useState } from 'react'
+import { useSession, signOut } from 'next-auth/react'
+import { Button } from '@/components/ui/button'
+import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+ 
+
+interface AdminSidebarProps {
+  className?: string
+  onToggle?: (collapsed: boolean) => void
+}
+
+export default function AdminSidebar({ className = '', onToggle }: AdminSidebarProps) {
+  const { data: session } = useSession()
+  const pathname = usePathname()
+  const [isCollapsed, setIsCollapsed] = useState(false)
+
+  const toggleSidebar = () => {
+    const newState = !isCollapsed
+    setIsCollapsed(newState)
+    onToggle?.(newState)
+  }
+
+  const navigation = [
+    {
+      name: 'Quick Actions',
+      href: '/admin/quick-actions',
+      icon: Zap,
+      current: pathname?.startsWith('/admin/quick-actions') || false,
+    },
+    {
+      name: 'Questions',
+      href: '/admin/questions',
+      icon: FileText,
+      current: pathname === '/admin/questions' || pathname?.startsWith('/admin/questions/') || false,
+    },
+    {
+      name: 'Assignments',
+      href: '/admin/assignments',
+      icon: Users,
+      current: pathname === '/admin/assignments' || pathname?.startsWith('/admin/assignments') || false,
+    },
+    {
+      name: 'Settings',
+      href: '/admin/settings',
+      icon: Settings,
+      current: pathname === '/admin/settings',
+    },
+  ]
+
+  return (
+    <div 
+      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-background`}
+    >
+      <div className="flex h-full flex-col">
+        {/* Header with toggle button */}
+        <div className="flex h-16 items-center px-4 border-b border-border">
+          {isCollapsed ? (
+            <div className="flex justify-center w-full">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleSidebar}
+                className="p-2 hover:bg-muted"
+                title="Expand sidebar"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 flex-1">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
+                  <FileText className="w-5 h-5 text-foreground" />
+                </div>
+                <span className="text-xl font-bold">Admin Panel</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleSidebar}
+                className="p-1 hover:bg-muted"
+                title="Collapse sidebar"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 px-3 py-6 space-y-2">
+          {navigation.map((item) => {
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  item.current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'
+                }`}
+                title={isCollapsed ? item.name : undefined}
+              >
+                <Icon className="w-5 h-5 shrink-0" />
+                {!isCollapsed && <span>{item.name}</span>}
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* User info */}
+        <div className="border-t border-border p-3">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-muted">
+              <span className="text-sm font-medium text-foreground">
+                {session?.user?.name?.charAt(0)}
+              </span>
+            </div>
+            {!isCollapsed && (
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">
+                  {session?.user?.name}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {session?.user?.email}
+                </p>
+              </div>
+            )}
+          </div>
+          <Button
+            className="w-full"
+            variant="outline"
+            size="sm"
+            onClick={() => signOut({ callbackUrl: '/login' })}
+            title={isCollapsed ? 'Sign Out' : undefined}
+          >
+            <LogOut className="w-4 h-4" />
+            {!isCollapsed && <span className="ml-2">Sign Out</span>}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+

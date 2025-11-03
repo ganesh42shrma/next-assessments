@@ -1,0 +1,48 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { gradeResponse, createGradingPrompt } from '@/lib/aiEvaluator'
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json().catch(() => ({}))
+
+    const question = {
+      prompt: body?.prompt || 'Explain ACID properties in databases and why they matter.',
+      type: body?.type || 'short',
+      maxScore: typeof body?.maxScore === 'number' ? body.maxScore : 10,
+      rubric: body?.rubric || {
+        keywords: ['Atomicity', 'Consistency', 'Isolation', 'Durability'],
+        mustInclude: ['ACID'],
+        misconceptions: ['eventual consistency equals consistency'],
+        partialCreditRules: { mentions_two_properties: 4, provides_example: 2 },
+      },
+    }
+
+    const answer = body?.answer || 'ACID stands for Atomicity, Consistency, Isolation, Durability. It ensures reliable transactions.'
+
+    // Enable mock mode explicitly for this route unless caller disables
+    if (body?.useReal !== true) {
+      process.env.MOCK_AI_GRADING = 'true'
+    }
+
+    const prompt = createGradingPrompt(question, answer)
+    const startedAt = Date.now()
+    const aiFeedback = await gradeResponse(question as any, answer)
+    const durationMs = Date.now() - startedAt
+
+    const raw = (globalThis as any).__lastAIRaw
+
+    return NextResponse.json({
+      ok: true,
+      mode: process.env.MOCK_AI_GRADING === 'true' ? 'mock' : 'real',
+      durationMs,
+      prompt,
+      aiFeedback,
+      raw,
+    })
+  } catch (error) {
+    const message = (error as Error)?.message || 'Unknown error'
+    return NextResponse.json({ ok: false, error: message }, { status: 500 })
+  }
+}
+
+

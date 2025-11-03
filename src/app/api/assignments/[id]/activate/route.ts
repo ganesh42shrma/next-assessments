@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
+import connectDB from '@/lib/db'
+import Assignment from '@/models/Assignment'
+import User from '@/models/User'
+import { sendInviteEmail } from '@/lib/sesMailer'
+import { AppError, handleError } from '@/utils/errorHandler'
+import { ROLES } from '@/utils/constants'
+import crypto from 'crypto'
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const { id } = await context.params
+    
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    // Only admin can activate assignments
+    if (token.role !== ROLES.ADMIN) {
+      throw new AppError('Insufficient permissions', 403)
+    }
+
+    await connectDB()
+
+    const assignment = await Assignment.findById(id)
+      .populate('assignedTo', 'name email')
+      .populate('questions', 'prompt type maxScore')
+
+    if (!assignment) {
+      throw new AppError('Assignment not found', 404)
+    }
+
+    if (assignment.status !== 'draft') {
+      throw new AppError('Assignment is not in draft status', 400)
+    }
+
+    // Update assignment status
+    assignment.status = 'active'
+    assignment.emailsSent = []
+    await assignment.save()
+
+    // Send invitation emails to all assigned users
+    const emailPromises = assignment.assignedTo.map(async (user: any) => {
+      try {
+        // Generate reset token for first-time login
+        const resetToken = crypto.randomBytes(32).toString('hex')
+        const resetExpires = new Date(Date.now() + 7 * 24 * 3600000) // 7 days
+
+        // Update user with reset token
+        await User.findByIdAndUpdate(user._id, {
+          resetToken,
+          resetExpires,
+        })
+
+        // Generate login link
+        const loginLink = `${process.env.NEXTAUTH_URL}/login`
+
+        // Send invitation email
+        await sendInviteEmail(
+          user.email,
+          user.name,
+          assignment.title,
+          loginLink,
+          resetToken
+        )
+
+        // Track email sent
+        assignment.emailsSent.push(user._id)
+      } catch (error) {
+        console.error(`Failed to send email to ${user.email}:`, error)
+        // Continue with other emails even if one fails
+      }
+    })
+
+    // Wait for all emails to be sent
+    await Promise.allSettled(emailPromises)
+
+    // Update assignment with email status
+    await assignment.save()
+
+    return NextResponse.json({
+      message: 'Assignment activated and invitation emails sent',
+      assignment,
+    })
+  } catch (error) {
+    const { message, statusCode } = handleError(error)
+    return NextResponse.json(
+      { error: message },
+      { status: statusCode }
+    )
+  }
+}
