@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
+import Assignment from '@/models/Assignment'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import crypto from 'crypto'
@@ -23,9 +24,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Email already verified' }, { status: 200 })
     }
 
-    // Generate verification token
+    // Generate verification token with expiry aligned to the user's nearest active assignment expiry
     const token = crypto.randomBytes(32).toString('hex')
-    const expires = new Date(Date.now() + 24 * 3600 * 1000)
+
+    let expires = new Date(Date.now() + 24 * 3600 * 1000) // default 24h
+    try {
+      const nearestActiveAssignment: any = await Assignment.findOne({
+        assignedTo: user._id,
+        status: 'active',
+        expiresAt: { $gt: new Date() },
+      })
+        .sort({ expiresAt: 1 })
+        .select('expiresAt')
+        .lean()
+      if (nearestActiveAssignment && nearestActiveAssignment.expiresAt) {
+        expires = nearestActiveAssignment.expiresAt as Date
+      }
+    } catch {}
     user.emailVerificationToken = token
     user.emailVerificationExpires = expires
     await user.save()

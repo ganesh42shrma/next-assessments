@@ -49,7 +49,8 @@ export async function POST(
       try {
         // Generate reset token for first-time login
         const resetToken = crypto.randomBytes(32).toString('hex')
-        const resetExpires = new Date(Date.now() + 7 * 24 * 3600000) // 7 days
+        // Align invite expiry with assignment expiry (fallback: 7 days)
+        const resetExpires = assignment.expiresAt || new Date(Date.now() + 7 * 24 * 3600000)
 
         // Update user with reset token
         await User.findByIdAndUpdate(user._id, {
@@ -57,8 +58,9 @@ export async function POST(
           resetExpires,
         })
 
-        // Generate login link
-        const loginLink = `${process.env.NEXTAUTH_URL}/login`
+        // Generate preview link (pre-login assessment preview)
+        const exp = (resetExpires as Date).getTime()
+        const loginLink = `${process.env.NEXTAUTH_URL}/assessment-preview?assignmentId=${encodeURIComponent((await context.params).id)}&token=${resetToken}&exp=${exp}`
 
         // Send invitation email
         await sendInviteEmail(

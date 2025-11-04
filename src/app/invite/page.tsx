@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 function InviteAcceptForm() {
-  const router = useRouter()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const [token, setToken] = useState<string>('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -81,8 +81,8 @@ function InviteAcceptForm() {
         throw new Error(data?.error || 'Failed to accept invitation')
       }
 
-      setSuccess('Account created successfully! Please check your email to verify your account. Redirecting to login…')
-      setTimeout(() => router.push('/login?message=Check your email to verify your account'), 3000)
+      setSuccess('Account created and verified! Redirecting to login…')
+      setTimeout(() => router.push('/login'), 1500)
     } catch (err: any) {
       setError(err.message || 'Something went wrong')
     } finally {
@@ -94,7 +94,7 @@ function InviteAcceptForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Accept invitation</CardTitle>
+          <CardTitle>Set up your account</CardTitle>
         </CardHeader>
         <CardContent>
           {error && (
@@ -142,7 +142,7 @@ function InviteAcceptForm() {
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading || !token}>
-              {loading ? 'Creating account…' : 'Accept invitation & create account'}
+              {loading ? 'Creating account…' : 'Complete setup'}
             </Button>
           </form>
         </CardContent>

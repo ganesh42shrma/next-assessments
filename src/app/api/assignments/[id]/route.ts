@@ -113,13 +113,21 @@ export async function PATCH(
       await Promise.allSettled(addedUsers.map(async (user) => {
         try {
           const resetToken = crypto.randomBytes(32).toString('hex')
-          const resetExpires = new Date(Date.now() + 7 * 24 * 3600000)
+          // Align invite expiry with assignment expiry (fallback: 7 days)
+          const resetExpires = (updatedAssignment as any)?.expiresAt || new Date(Date.now() + 7 * 24 * 3600000)
           user.resetToken = resetToken
           user.resetExpires = resetExpires
           await user.save()
 
-          const loginLink = `${process.env.NEXTAUTH_URL}/login`
-          await sendInviteEmail(user.email, user.name, updatedAssignment!.title, loginLink, resetToken)
+          const exp = (resetExpires as Date).getTime()
+          const loginLink = `${process.env.NEXTAUTH_URL}/assessment-preview?assignmentId=${encodeURIComponent(id)}&token=${resetToken}&exp=${exp}`
+          await sendInviteEmail(
+            user.email,
+            user.name,
+            updatedAssignment!.title,
+            loginLink,
+            resetToken
+          )
         } catch (e) {
           console.error(`Failed to send invite to ${user.email}`, e)
         }
