@@ -15,38 +15,53 @@ export const authOptions: NextAuthConfig = {
       },
       async authorize(credentials) {
         try {
+          console.log('[NextAuth] Authorize attempt for:', credentials?.email)
+          
           if (!credentials?.email || !credentials?.password) {
+            console.log('[NextAuth] Missing credentials')
             return null
           }
 
           const parseResult = loginSchema.safeParse(credentials)
           if (!parseResult.success) {
+            console.log('[NextAuth] Validation failed:', parseResult.error)
             return null
           }
           const { email, password } = parseResult.data
 
+          console.log('[NextAuth] Attempting DB connection...')
           await connectDB()
+          console.log('[NextAuth] DB connected successfully')
 
+          console.log('[NextAuth] Looking up user:', email)
           const user = await User.findOne({ email })
           if (!user) {
+            console.log('[NextAuth] User not found')
             return null
           }
 
+          console.log('[NextAuth] User found:', user.email, 'role:', user.role)
+
           // Check if user has password set (for invited users who haven't registered yet)
           if (!user.password) {
+            console.log('[NextAuth] User has no password set')
             return null // Account not set up
           }
 
           // Check if email is verified (required for candidates only)
           if (!user.emailVerified && user.role === 'user') {
+            console.log('[NextAuth] Email not verified for user role')
             return null // Email not verified for candidate users
           }
 
+          console.log('[NextAuth] Comparing password...')
           const isPasswordValid = await user.comparePassword(password)
           if (!isPasswordValid) {
+            console.log('[NextAuth] Password invalid')
             return null
           }
 
+          console.log('[NextAuth] Login successful for:', user.email)
           return {
             id: user._id.toString(),
             name: user.name,
@@ -54,7 +69,7 @@ export const authOptions: NextAuthConfig = {
             role: user.role,
           }
         } catch (e) {
-          console.error('Authorize error:', e)
+          console.error('[NextAuth] Authorize error:', e)
           return null
         }
       }

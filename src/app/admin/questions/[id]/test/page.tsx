@@ -228,7 +228,7 @@ export default function AdminCodeTesterPage() {
               value={code}
               onChange={handleCodeChange}
               theme="vs-dark"
-              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true }}
+              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true, contextmenu: false }}
             />
           </div>
           <div className="flex gap-2 mt-2">

@@ -1,0 +1,99 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+
+type ProctoringOptions = {
+  requireFullscreen?: boolean
+  disableContextMenu?: boolean
+  disableClipboard?: boolean
+}
+
+type ProctoringEvent = {
+  type: string
+  timestamp: number
+  details?: Record<string, unknown>
+}
+
+export function useProctoring(options: ProctoringOptions = {}) {
+  const { requireFullscreen = true, disableContextMenu = true, disableClipboard = true } = options
+
+  const [violations, setViolations] = useState<number>(0)
+  const eventsRef = useRef<ProctoringEvent[]>([])
+  const increment = (evt: ProctoringEvent, message?: string) => {
+    eventsRef.current.push(evt)
+    setViolations(v => v + 1)
+    if (message) toast.warning(message)
+  }
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        increment({ type: 'tab_hidden', timestamp: Date.now() }, 'Tab change detected')
+      }
+    }
+
+    const onWindowBlur = () => {
+      increment({ type: 'window_blur', timestamp: Date.now() }, 'Window focus lost')
+    }
+
+    const onContextMenu = (e: MouseEvent) => {
+      if (disableContextMenu) {
+        e.preventDefault()
+        increment({ type: 'context_menu', timestamp: Date.now() })
+      }
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isCopy = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'
+      const isPaste = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v'
+      const isCut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x'
+      if (disableClipboard && (isCopy || isPaste || isCut)) {
+        e.preventDefault()
+        increment({ type: 'clipboard', timestamp: Date.now(), details: { key: e.key } }, 'Clipboard action blocked')
+      }
+    }
+
+    const onFullscreenChange = () => {
+      if (requireFullscreen) {
+        const inFs = !!(document.fullscreenElement || (document as any).webkitFullscreenElement)
+        if (!inFs) {
+          increment({ type: 'exit_fullscreen', timestamp: Date.now() }, 'Exited fullscreen')
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('blur', onWindowBlur)
+    if (disableContextMenu) document.addEventListener('contextmenu', onContextMenu)
+    if (disableClipboard) document.addEventListener('keydown', onKeyDown, { capture: true })
+    if (requireFullscreen) document.addEventListener('fullscreenchange', onFullscreenChange)
+    // Safari
+    if (requireFullscreen) document.addEventListener('webkitfullscreenchange', onFullscreenChange as any)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('blur', onWindowBlur)
+      if (disableContextMenu) document.removeEventListener('contextmenu', onContextMenu)
+      if (disableClipboard) document.removeEventListener('keydown', onKeyDown, { capture: true } as any)
+      if (requireFullscreen) document.removeEventListener('fullscreenchange', onFullscreenChange)
+      if (requireFullscreen) document.removeEventListener('webkitfullscreenchange', onFullscreenChange as any)
+    }
+  }, [requireFullscreen, disableContextMenu, disableClipboard])
+
+  const enterFullscreen = async () => {
+    try {
+      const el = document.documentElement as any
+      if (el.requestFullscreen) await el.requestFullscreen()
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen()
+    } catch {}
+  }
+
+  return {
+    violations,
+    events: eventsRef.current,
+    enterFullscreen,
+  }
+}
+
+
