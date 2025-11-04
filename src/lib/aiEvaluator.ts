@@ -102,6 +102,8 @@ async function generateTextWithHF(prompt: string): Promise<string> {
   }
 
   console.log('Calling Hugging Face chatCompletion with model:', HUGGINGFACE_MODEL)
+  console.log('📝 Prompt source: Database (if updated in admin UI, the updated prompt is used)')
+  console.log(`📝 Prompt length: ${prompt.length} characters`)
   
   try {
     const chatResponse = await hf.chatCompletion({
@@ -109,7 +111,7 @@ async function generateTextWithHF(prompt: string): Promise<string> {
       messages: [
         {
           role: 'user',
-          content: prompt,
+          content: prompt, // This prompt comes from DB (if available) or defaults
         },
       ],
       max_tokens: 500,
@@ -164,10 +166,10 @@ export async function createGradingPrompt(
 ): Promise<string> {
   const rubric = question.rubric || { keywords: [], mustInclude: [] }
   
-  // Try to get prompt from database
+  // Try to get prompt from database first (ensures updated prompts are used)
   try {
     const { getPrompt } = await import('@/lib/promptService')
-    return await getPrompt('grading_prompt', {
+    const prompt = await getPrompt('grading_prompt', {
       questionPrompt: question.prompt,
       questionType: question.type,
       maxScore: question.maxScore,
@@ -177,8 +179,10 @@ export async function createGradingPrompt(
       partialCreditRules: JSON.stringify(rubric.partialCreditRules || {}),
       answer,
     })
+    console.log('✅ Using grading prompt from database (updated prompts will be used)')
+    return prompt
   } catch (error) {
-    console.warn('Failed to load grading prompt from database, using default:', error)
+    console.warn('⚠️ Failed to load grading prompt from database, using default:', error)
     // Fallback to default prompt
     return `You are an expert assessment grader. Grade the following answer based on the provided rubric.
 
@@ -403,7 +407,7 @@ Score: ${score}/${maxScore}
 ${feedbackSummary}`
     }).join('\n\n')
 
-    // Try to get prompt from database
+    // Try to get prompt from database first (ensures updated prompts are used)
     let prompt: string
     try {
       const { getPrompt } = await import('@/lib/promptService')
@@ -414,8 +418,9 @@ ${feedbackSummary}`
         percentage: String(percentage),
         questionSummaries,
       })
+      console.log('✅ Using overall feedback prompt from database (updated prompts will be used)')
     } catch (error) {
-      console.warn('Failed to load overall feedback prompt from database, using default:', error)
+      console.warn('⚠️ Failed to load overall feedback prompt from database, using default:', error)
       prompt = `You are an expert assessment evaluator. Analyze the complete assessment submission and provide comprehensive overall feedback.
 
 ASSESSMENT: ${assignmentTitle}

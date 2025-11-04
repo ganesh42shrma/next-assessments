@@ -27,13 +27,17 @@ export async function getPrompt(
 ): Promise<string> {
   await connectDB()
   
+  // Always fetch fresh from DB (no caching) to ensure updated prompts are used
   const promptDoc = await Prompt.findOne({ type, isActive: true })
   
   if (!promptDoc) {
     // Return default prompts if not found in database
+    console.log(`📝 Prompt type "${type}": Using default (not found in DB)`)
     return getDefaultPrompt(type, variables)
   }
 
+  // Use prompt from database (this ensures updated prompts from admin UI are used)
+  console.log(`📝 Prompt type "${type}": Using from database (version ${promptDoc.version || 1})`)
   let promptText = promptDoc.prompt
 
   // Replace variables in the prompt
@@ -50,8 +54,9 @@ export async function getPrompt(
 
 /**
  * Get default prompts (fallback if not in database)
+ * Exported for use in seed scripts to ensure prompts in DB match code
  */
-function getDefaultPrompt(type: PromptType, variables?: PromptVariables): string {
+export function getDefaultPrompt(type: PromptType, variables?: PromptVariables): string {
   const vars = variables || {}
   
   switch (type) {

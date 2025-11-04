@@ -12,7 +12,9 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "seed": "tsx -r dotenv/config scripts/seed.ts",
-    "seed:coding": "tsx -r dotenv/config scripts/seed-coding-questions.ts"
+    "seed:coding": "tsx -r dotenv/config scripts/seed-coding-questions.ts",
+    "seed:prompts": "tsx -r dotenv/config scripts/seed-prompts.ts",
+    "verify:prompts": "tsx -r dotenv/config scripts/verify-prompts.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.919.0",

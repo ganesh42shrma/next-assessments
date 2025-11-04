@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { signIn, getSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,9 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FileText, Eye, EyeOff, Loader2 } from 'lucide-react'
 import Link from 'next/link'
- 
 
-export default function LoginPage() {
+function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -20,15 +19,18 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const router = useRouter()
+  const searchParams = useSearchParams()
 
-  // Check for URL parameters
+  // Check for URL parameters using Next.js useSearchParams (SSR-safe)
   const [nextUrl, setNextUrl] = useState<string | null>(null)
+  const [mounted, setMounted] = useState(false)
+  
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const verified = params.get('verified')
-    const message = params.get('message')
-    const errorParam = params.get('error')
-    const nextParam = params.get('next')
+    setMounted(true)
+    const verified = searchParams.get('verified')
+    const message = searchParams.get('message')
+    const errorParam = searchParams.get('error')
+    const nextParam = searchParams.get('next')
     if (nextParam) setNextUrl(nextParam)
     
     if (verified === 'true') {
@@ -38,7 +40,7 @@ export default function LoginPage() {
     } else if (errorParam) {
       setError(decodeURIComponent(errorParam))
     }
-  }, [])
+  }, [searchParams])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -140,12 +142,12 @@ export default function LoginPage() {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
-                {error && (
+                {mounted && error && (
                   <Alert variant="destructive">
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
                 )}
-                {!success && error?.toLowerCase().includes('verify your email') && (
+                {mounted && !success && error?.toLowerCase().includes('verify your email') && (
                   <div className="flex justify-end">
                     <Button
                       type="button"
@@ -177,7 +179,7 @@ export default function LoginPage() {
                     </Button>
                   </div>
                 )}
-                {success && (
+                {mounted && success && (
                   <Alert>
                     <AlertDescription>{success}</AlertDescription>
                   </Alert>
@@ -264,5 +266,17 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
+        <div className="text-white">Loading...</div>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
   )
 }
