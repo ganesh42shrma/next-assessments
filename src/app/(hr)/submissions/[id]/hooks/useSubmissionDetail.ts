@@ -10,6 +10,14 @@ export interface SubmissionData {
   maxTotalScore: number
   submittedAt: string
   startedAt: string
+  proctoringViolations?: number
+  violationDetails?: Array<{
+    type: string
+    timestamp: Date
+    details?: any
+  }>
+  submissionReason?: string
+  timeRemaining?: number
   user: {
     _id: string
     name: string

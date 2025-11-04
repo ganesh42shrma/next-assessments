@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap, LayoutDashboard, ClipboardList, MessageSquare } from 'lucide-react'
+import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap, LayoutDashboard, ClipboardList, FileCheck , MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
  
@@ -84,6 +84,12 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
       current: pathname === '/admin/prompts' || pathname?.startsWith('/admin/prompts') || false,
     },
     {
+      name: 'Submissions',
+      href: '/admin/submissions',
+      icon: FileCheck,
+      current: pathname === '/admin/submissions' || pathname?.startsWith('/admin/submissions') || false,
+    },
+    {
       name: 'Settings',
       href: '/admin/settings',
       icon: Settings,
@@ -116,7 +122,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
                   <LayoutDashboard className="w-5 h-5 text-foreground" />
                 </div>
-                <span className="text-xl font-bold">Admin Panel</span>
+                <span className="text-xl font-bold">AssessAI</span>
               </div>
               <Button
                 variant="ghost"

@@ -19,7 +19,7 @@ function PreviewContent() {
 
   const token = searchParams.get('token') || ''
   const assignmentId = searchParams.get('assignmentId') || ''
-  const nextUrl = useMemo(() => (assignmentId ? `/user/assessments/${assignmentId}` : '/user/dashboard'), [assignmentId])
+  const nextUrl = useMemo(() => (assignmentId ? `/assessments/${assignmentId}` : '/user/dashboard'), [assignmentId])
 
   // Ensure the preview URL includes next param so the embedded login honors it
   useEffect(() => {

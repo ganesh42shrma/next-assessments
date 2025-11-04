@@ -27,7 +27,7 @@ export function useQuestionForm({ question, onSuccess }: Params) {
       answerKey: question?.answerKey || '',
       codeConfigs: question?.codeConfigs || undefined,
       aiInterviewConfig: question?.aiInterviewConfig || undefined,
-    },
+    } as any,
   })
 
   const questionType = form.watch('type')

@@ -13,10 +13,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { submissionId, responses } = body
+    const { submissionId, responses, proctoringViolations, violationDetails } = body
 
-    if (!submissionId || !responses) {
-      throw new AppError('Submission ID and responses are required', 400)
+    if (!submissionId) {
+      throw new AppError('Submission ID is required', 400)
     }
 
     await connectDB()
@@ -36,17 +36,29 @@ export async function POST(request: NextRequest) {
       throw new AppError('Cannot save progress on submitted assessment', 400)
     }
 
-    // Update responses
-    submission.responses = submission.responses.map((response: any) => {
-      const updatedResponse = responses[response.questionId]
-      if (updatedResponse !== undefined) {
-        return {
-          ...response,
-          answer: updatedResponse,
+    // Update responses if provided
+    if (responses) {
+      submission.responses = submission.responses.map((response: any) => {
+        const updatedResponse = responses[response.questionId]
+        if (updatedResponse !== undefined) {
+          return {
+            ...response,
+            answer: updatedResponse,
+          }
         }
-      }
-      return response
-    })
+        return response
+      })
+    }
+
+    // Update proctoring violations if provided
+    if (typeof proctoringViolations === 'number') {
+      submission.proctoringViolations = proctoringViolations
+    }
+    
+    // Add new violation details if provided
+    if (violationDetails && Array.isArray(violationDetails)) {
+      submission.violationDetails = violationDetails
+    }
 
     await submission.save()
 

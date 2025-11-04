@@ -420,10 +420,10 @@ export default function Fields(p: Props) {
             <div>
               <label className="block text-sm font-medium mb-2">Interview Type</label>
               <Select 
-                value={p.form.getValues('aiInterviewConfig')?.interviewType || 'mixed'} 
+                value={(p.form.getValues as any)('aiInterviewConfig')?.interviewType || 'mixed'} 
                 onValueChange={(value) => {
-                  const current = p.form.getValues('aiInterviewConfig') || {}
-                  setValue('aiInterviewConfig', { ...current, interviewType: value as any })
+                  const current = (p.form.getValues as any)('aiInterviewConfig') || {}
+                  ;(setValue as any)('aiInterviewConfig', { ...current, interviewType: value })
                 }}
               >
                 <SelectTrigger>
@@ -436,18 +436,18 @@ export default function Fields(p: Props) {
                   <SelectItem value="custom">Custom</SelectItem>
                 </SelectContent>
               </Select>
-              {errors.aiInterviewConfig?.interviewType && (
-                <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.interviewType.message)}</p>
+              {(errors as any).aiInterviewConfig?.interviewType && (
+                <p className="text-red-500 text-sm mt-1">{String((errors as any).aiInterviewConfig.interviewType.message)}</p>
               )}
             </div>
 
             <div>
               <label className="block text-sm font-medium mb-2">Duration (minutes)</label>
               <Select 
-                value={String(p.form.getValues('aiInterviewConfig')?.durationMinutes || 5)} 
+                value={String((p.form.getValues as any)('aiInterviewConfig')?.durationMinutes || 5)} 
                 onValueChange={(value) => {
-                  const current = p.form.getValues('aiInterviewConfig') || {}
-                  setValue('aiInterviewConfig', { ...current, durationMinutes: parseInt(value) })
+                  const current = (p.form.getValues as any)('aiInterviewConfig') || {}
+                  ;(setValue as any)('aiInterviewConfig', { ...current, durationMinutes: parseInt(value) })
                 }}
               >
                 <SelectTrigger>
@@ -459,25 +459,25 @@ export default function Fields(p: Props) {
                   ))}
                 </SelectContent>
               </Select>
-              {errors.aiInterviewConfig?.durationMinutes && (
-                <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.durationMinutes.message)}</p>
+              {(errors as any).aiInterviewConfig?.durationMinutes && (
+                <p className="text-red-500 text-sm mt-1">{String((errors as any).aiInterviewConfig.durationMinutes.message)}</p>
               )}
             </div>
 
-            {p.form.getValues('aiInterviewConfig')?.interviewType === 'custom' && (
+            {(p.form.getValues as any)('aiInterviewConfig')?.interviewType === 'custom' && (
               <div>
                 <label className="block text-sm font-medium mb-2">Custom Prompt</label>
                 <Textarea 
-                  value={p.form.getValues('aiInterviewConfig')?.customPrompt || ''}
+                  value={(p.form.getValues as any)('aiInterviewConfig')?.customPrompt || ''}
                   onChange={(e) => {
-                    const current = p.form.getValues('aiInterviewConfig') || {}
-                    setValue('aiInterviewConfig', { ...current, customPrompt: e.target.value })
+                    const current = (p.form.getValues as any)('aiInterviewConfig') || {}
+                    ;(setValue as any)('aiInterviewConfig', { ...current, customPrompt: e.target.value })
                   }}
                   rows={4}
                   placeholder="Enter custom instructions for the AI interviewer..."
                 />
-                {errors.aiInterviewConfig?.customPrompt && (
-                  <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.customPrompt.message)}</p>
+                {(errors as any).aiInterviewConfig?.customPrompt && (
+                  <p className="text-red-500 text-sm mt-1">{String((errors as any).aiInterviewConfig.customPrompt.message)}</p>
                 )}
               </div>
             )}

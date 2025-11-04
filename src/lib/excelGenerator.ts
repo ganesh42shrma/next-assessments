@@ -25,7 +25,7 @@ export function generateExcelReport(submissions: SubmissionWithDetails[]): Buffe
   XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary')
 
   // Individual results sheet
-  const resultsData = [
+  const resultsData: any[][] = [
     ['Name', 'Email', 'Assessment', 'Score', 'Max Score', 'Percentage', 'Submitted Date', 'Status'],
   ]
 
@@ -54,7 +54,7 @@ export function generateExcelReport(submissions: SubmissionWithDetails[]): Buffe
   XLSX.utils.book_append_sheet(workbook, resultsSheet, 'Results')
 
   // Detailed breakdown sheet
-  const detailedData = [
+  const detailedData: any[][] = [
     ['Name', 'Email', 'Assessment', 'Question #', 'Question Type', 'Question Prompt', 'Answer', 'Score', 'Max Score', 'Correctness', 'Rationale'],
   ]
 

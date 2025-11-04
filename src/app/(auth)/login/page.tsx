@@ -108,7 +108,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
+    <div className="relative min-h-screen w-full overflow-hidden bg-yellow-50">
       
 
       {/* Content grid: image left (lg+), form right */}
@@ -118,9 +118,9 @@ function LoginForm() {
           <div className="hidden lg:block">
             <div className="relative h-[420px] rounded-xl overflow-hidden border border-white/20 bg-white/10 backdrop-blur-sm shadow-lg">
               <img
-                src="/globe.svg"
-                alt="Welcome illustration"
-                className="absolute inset-0 h-full w-full object-contain p-10 opacity-90"
+                src="/Gemini_Generated_Image_3ebtho3ebtho3ebt.png"
+                alt="AI-powered assessment platform"
+                className="absolute inset-0 h-full w-full object-cover opacity-90"
                 aria-hidden="true"
               />
             </div>
@@ -134,6 +134,9 @@ function LoginForm() {
                 <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
                   <FileText className="w-7 h-7 text-[var(--black)]" />
                 </div>
+              </div>
+              <div className="mb-2">
+                <h1 className="text-3xl font-bold text-white">AssessAI</h1>
               </div>
               <CardTitle className="text-2xl text-white">Welcome Back</CardTitle>
               <CardDescription className="text-white/80">
@@ -229,7 +232,7 @@ function LoginForm() {
                 <Button
                   type="submit"
                   className="w-full"
-                  style={{ background: "var(--black)", color: "var(--black-foreground)" }}
+                  style={{ background: "var(--black)", color: "white" }}
                   disabled={isLoading}
                 >
                   {isLoading ? (

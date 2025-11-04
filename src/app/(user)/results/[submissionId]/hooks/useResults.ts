@@ -10,6 +10,9 @@ export interface SubmissionData {
   maxTotalScore: number
   submittedAt: string
   startedAt?: string
+  proctoringViolations?: number
+  submissionReason?: string
+  timeRemaining?: number
   assignment: {
     _id: string
     title: string

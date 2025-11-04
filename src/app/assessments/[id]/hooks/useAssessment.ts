@@ -43,8 +43,31 @@ export function useAssessment() {
         dispatch(decrementTime())
       }, 1000)
       return () => clearInterval(timer)
+    } else if (state.timeRemaining === 0 && state.currentSubmission && !state.currentSubmission.submittedAt) {
+      // Time expired - auto submit
+      const autoSubmit = async () => {
+        try {
+          await dispatch(saveProgress({ submissionId: state.currentSubmission!._id, responses: state.responses })).unwrap()
+          
+          const response = await fetch(`/api/submissions/${state.currentSubmission!._id}/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              reason: 'time_expired',
+              timeRemaining: 0 
+            }),
+          })
+          
+          if (response.ok) {
+            router.push(`/results/${state.currentSubmission!._id}`)
+          }
+        } catch (error) {
+          console.error('Auto-submit on time expiry failed:', error)
+        }
+      }
+      autoSubmit()
     }
-  }, [dispatch, state.timeRemaining])
+  }, [dispatch, state.timeRemaining, state.currentSubmission, state.responses, router])
 
   useEffect(() => {
     if (state.currentSubmission && Object.keys(state.responses).length > 0 && !state.currentSubmission.submittedAt) {
@@ -76,10 +99,24 @@ export function useAssessment() {
     setIsSubmitting(true)
     try {
       await dispatch(saveProgress({ submissionId: state.currentSubmission._id, responses: state.responses })).unwrap()
-      await dispatch(submitAssessment(state.currentSubmission._id)).unwrap()
+      
+      // Submit with time remaining
+      const response = await fetch(`/api/submissions/${state.currentSubmission._id}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          reason: 'completed',
+          timeRemaining: state.timeRemaining 
+        }),
+      })
+      
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to submit assessment')
+      }
+      
       router.push(`/results/${state.currentSubmission._id}`)
     } catch (err) {
-       
       alert(`Error: ${String(err)}`)
     } finally {
       setIsSubmitting(false)

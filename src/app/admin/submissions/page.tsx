@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ArrowLeft, Eye, Filter, Download, FileSpreadsheet, FileText, CheckSquare, Square } from 'lucide-react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Download, Mail, Eye, Filter, ChevronDown, ChevronUp } from 'lucide-react'
 import Link from 'next/link'
 
 interface Submission {
@@ -37,17 +38,32 @@ interface Stats {
   submittedCount: number
 }
 
+interface Assignment {
+  _id: string
+  title: string
+}
+
+interface Candidate {
+  _id: string
+  name: string
+  email: string
+}
+
 export default function AdminSubmissionsPage() {
   const { status } = useSession()
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const assignmentId = searchParams.get('assignmentId')
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [candidates, setCandidates] = useState<Candidate[]>([])
+  const [loadingFilters, setLoadingFilters] = useState(true)
+  const [filtersOpen, setFiltersOpen] = useState(true)
   const [filters, setFilters] = useState({
     status: 'all',
+    assignmentId: '',
+    userId: '',
     minScore: '',
     maxScore: '',
     startDate: '',
@@ -59,29 +75,58 @@ export default function AdminSubmissionsPage() {
     total: 0,
     pages: 0,
   })
-  const [selectedSubmissions, setSelectedSubmissions] = useState<Set<string>>(new Set())
-  const [isExporting, setIsExporting] = useState(false)
 
   useEffect(() => {
     if (status === 'authenticated') {
+      fetchFilterOptions()
+    }
+  }, [status])
+
+  useEffect(() => {
+    if (status === 'authenticated' && !loadingFilters) {
       fetchSubmissions()
     }
-  }, [status, filters, pagination.page, assignmentId])
+  }, [status, filters, pagination.page, loadingFilters])
+
+  const fetchFilterOptions = async () => {
+    try {
+      setLoadingFilters(true)
+      const [assignmentsRes, candidatesRes] = await Promise.all([
+        fetch('/api/assignments?limit=1000'),
+        fetch('/api/users?role=user&limit=1000'),
+      ])
+
+      if (assignmentsRes.ok) {
+        const assignmentsData = await assignmentsRes.json()
+        setAssignments(assignmentsData.assignments || [])
+      }
+
+      if (candidatesRes.ok) {
+        const candidatesData = await candidatesRes.json()
+        setCandidates(candidatesData.users || [])
+      }
+    } catch (error) {
+      console.error('Error fetching filter options:', error)
+    } finally {
+      setLoadingFilters(false)
+    }
+  }
 
   const fetchSubmissions = async () => {
     try {
       setLoading(true)
       const searchParams = new URLSearchParams()
-      if (assignmentId) searchParams.set('assignmentId', assignmentId)
       Object.entries(filters).forEach(([key, value]) => {
         if (key === 'status') {
-          if (value !== 'all') searchParams.set('status', value)
-        } else if (value) searchParams.set(key, value as string)
+          if (value !== 'all') searchParams.set('status', value as string)
+        } else if (value && value !== '') {
+          searchParams.set(key, value as string)
+        }
       })
       searchParams.set('page', pagination.page.toString())
       searchParams.set('limit', pagination.limit.toString())
 
-      const response = await fetch(`/api/hr/submissions?${searchParams}`)
+      const response = await fetch(`/api/admin/submissions?${searchParams}`)
       if (!response.ok) throw new Error('Failed to fetch submissions')
       const data = await response.json()
       setSubmissions(data.submissions)
@@ -100,64 +145,6 @@ export default function AdminSubmissionsPage() {
     setPagination(prev => ({ ...prev, page: 1 }))
   }
 
-  const toggleSelection = (id: string) => {
-    setSelectedSubmissions(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
-  }
-
-  const toggleSelectAll = () => {
-    if (selectedSubmissions.size === submissions.length) {
-      setSelectedSubmissions(new Set())
-    } else {
-      setSelectedSubmissions(new Set(submissions.map(s => s._id)))
-    }
-  }
-
-  const handleExport = async (format: 'pdf' | 'excel') => {
-    setIsExporting(true)
-    try {
-      const submissionIds = selectedSubmissions.size > 0 
-        ? Array.from(selectedSubmissions) 
-        : undefined
-
-      const res = await fetch('/api/admin/submissions/export', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          submissionIds,
-          format,
-          assignmentId: assignmentId || undefined,
-        }),
-      })
-
-      if (!res.ok) {
-        const error = await res.json()
-        throw new Error(error.error || 'Export failed')
-      }
-
-      const blob = await res.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `assessment-results-${Date.now()}.${format === 'excel' ? 'xlsx' : 'pdf'}`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-    } catch (error: any) {
-      alert(`Export failed: ${error.message}`)
-    } finally {
-      setIsExporting(false)
-    }
-  }
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -171,7 +158,12 @@ export default function AdminSubmissionsPage() {
     return 'text-red-600'
   }
 
-  if (status === 'loading' || loading) {
+  const truncateText = (text: string, maxLength: number) => {
+    if (text.length <= maxLength) return text
+    return text.substring(0, maxLength) + '...'
+  }
+
+  if (status === 'loading' || loading || loadingFilters) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center h-64">
@@ -183,184 +175,215 @@ export default function AdminSubmissionsPage() {
 
   return (
     <div className="container mx-auto p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold mb-2">Submissions</h1>
+        <p className="text-sm text-muted-foreground">View and manage all candidate submissions</p>
+      </div>
+
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
           <p className="text-red-800">{error}</p>
         </div>
       )}
 
-      <div className="mb-6 flex items-center gap-4">
-        <Button variant="ghost" onClick={() => router.push('/admin/dashboard')}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Dashboard
-        </Button>
-        <h1 className="text-2xl font-bold">Submissions</h1>
-        {assignmentId && (
-          <Badge variant="outline">Filtered by Assignment</Badge>
-        )}
-      </div>
-
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            Filters
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <div>
-              <label className="text-sm font-medium mb-1 block">Status</label>
-              <Select
-                value={filters.status}
-                onValueChange={(value) => handleFilterChange('status', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="All statuses" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="submitted">Submitted</SelectItem>
-                  <SelectItem value="draft">Draft</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium mb-1 block">Min Score</label>
-              <Input 
-                type="number" 
-                placeholder="Min score" 
-                value={filters.minScore}
-                onChange={(e) => handleFilterChange('minScore', e.target.value)} 
-              />
-            </div>
-
-            <div>
-              <label className="text-sm font-medium mb-1 block">Max Score</label>
-              <Input 
-                type="number" 
-                placeholder="Max score" 
-                value={filters.maxScore}
-                onChange={(e) => handleFilterChange('maxScore', e.target.value)} 
-              />
-            </div>
-
-            <div>
-              <label className="text-sm font-medium mb-1 block">Start Date</label>
-              <Input 
-                type="date" 
-                value={filters.startDate}
-                onChange={(e) => handleFilterChange('startDate', e.target.value)} 
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total Submissions</CardDescription>
+              <CardTitle className="text-2xl">{stats.totalSubmissions}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.totalSubmissions}</div>
-            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Average Score</CardDescription>
+              <CardTitle className="text-2xl">{stats.averageScore.toFixed(1)}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.averageScore.toFixed(1)}</div>
-            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Max Score</CardDescription>
+              <CardTitle className="text-2xl">{stats.maxScore}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.maxScore}</div>
-            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Min Score</CardDescription>
+              <CardTitle className="text-2xl">{stats.minScore}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.minScore}</div>
-            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Submitted</CardDescription>
+              <CardTitle className="text-2xl">{stats.submittedCount}</CardTitle>
+            </CardHeader>
           </Card>
         </div>
       )}
+
+      <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="mb-6">
+        <Card>
+          <CardHeader>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="w-full justify-between p-0 hover:bg-transparent">
+                <CardTitle className="flex items-center gap-2">
+                  <Filter className="w-5 h-5" />
+                  Filters
+                </CardTitle>
+                {filtersOpen ? (
+                  <ChevronUp className="w-5 h-5" />
+                ) : (
+                  <ChevronDown className="w-5 h-5" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Status</label>
+                  <Select
+                    value={filters.status}
+                    onValueChange={(value) => handleFilterChange('status', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All statuses</SelectItem>
+                      <SelectItem value="submitted">Submitted</SelectItem>
+                      <SelectItem value="draft">Draft</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Assignment</label>
+                  <Select
+                    value={filters.assignmentId || 'all'}
+                    onValueChange={(value) => handleFilterChange('assignmentId', value === 'all' ? '' : value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="All assignments" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All assignments</SelectItem>
+                      {assignments.map((assignment) => (
+                        <SelectItem key={assignment._id} value={assignment._id}>
+                          {assignment.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Candidate</label>
+                  <Select
+                    value={filters.userId || 'all'}
+                    onValueChange={(value) => handleFilterChange('userId', value === 'all' ? '' : value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="All candidates" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All candidates</SelectItem>
+                      {candidates.map((candidate) => (
+                        <SelectItem key={candidate._id} value={candidate._id}>
+                          {candidate.name} ({candidate.email})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Min Score</label>
+                  <Input 
+                    type="number" 
+                    placeholder="Min score" 
+                    value={filters.minScore}
+                    onChange={(e) => handleFilterChange('minScore', e.target.value)} 
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Max Score</label>
+                  <Input 
+                    type="number" 
+                    placeholder="Max score" 
+                    value={filters.maxScore}
+                    onChange={(e) => handleFilterChange('maxScore', e.target.value)} 
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Start Date</label>
+                  <Input 
+                    type="date" 
+                    value={filters.startDate}
+                    onChange={(e) => handleFilterChange('startDate', e.target.value)} 
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1 block">End Date</label>
+                  <Input 
+                    type="date" 
+                    value={filters.endDate}
+                    onChange={(e) => handleFilterChange('endDate', e.target.value)} 
+                  />
+                </div>
+
+                <div className="flex items-end">
+                  <Button 
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setFilters({
+                        status: 'all',
+                        assignmentId: '',
+                        userId: '',
+                        minScore: '',
+                        maxScore: '',
+                        startDate: '',
+                        endDate: '',
+                      })
+                      setPagination(prev => ({ ...prev, page: 1 }))
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <CardTitle>Submissions</CardTitle>
-              <CardDescription>
-                {assignmentId ? 'Submissions for this assignment' : 'All submissions'}
-                {selectedSubmissions.size > 0 && ` (${selectedSubmissions.size} selected)`}
-              </CardDescription>
+              <CardTitle>All Submissions</CardTitle>
+              <CardDescription>Filtered submissions with pagination</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
-              {selectedSubmissions.size > 0 && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleExport('excel')}
-                    disabled={isExporting}
-                  >
-                    <FileSpreadsheet className="w-4 h-4 mr-2" />
-                    Export Excel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleExport('pdf')}
-                    disabled={isExporting}
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    Export PDF
-                  </Button>
-                </>
-              )}
-              {submissions.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleSelectAll}
-                >
-                  {selectedSubmissions.size === submissions.length ? (
-                    <>
-                      <CheckSquare className="w-4 h-4 mr-2" />
-                      Deselect All
-                    </>
-                  ) : (
-                    <>
-                      <Square className="w-4 h-4 mr-2" />
-                      Select All
-                    </>
-                  )}
-                </Button>
-              )}
-              {pagination.pages > 1 && (
+            {pagination.pages > 1 && (
               <div className="flex items-center gap-2">
                 <Button 
-                  variant="outline"
+                  type="button"
+                  variant="outline" 
                   disabled={pagination.page === 1}
                   onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
                 >
                   Previous
                 </Button>
-                <span className="px-2 text-sm whitespace-nowrap">
-                  Page {pagination.page} of {pagination.pages}
-                </span>
+                <span className="px-2 text-sm whitespace-nowrap">Page {pagination.page} of {pagination.pages}</span>
                 <Button 
-                  variant="outline"
+                  type="button"
+                  variant="outline" 
                   disabled={pagination.page === pagination.pages}
                   onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
                 >
@@ -375,27 +398,18 @@ export default function AdminSubmissionsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">
-                    <input
-                      type="checkbox"
-                      checked={selectedSubmissions.size === submissions.length && submissions.length > 0}
-                      onChange={toggleSelectAll}
-                      className="cursor-pointer"
-                    />
-                  </TableHead>
-                  <TableHead>Candidate</TableHead>
-                  <TableHead>Assignment</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Percentage</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="font-semibold">Candidate</TableHead>
+                  <TableHead className="font-semibold">Assignment</TableHead>
+                  <TableHead className="font-semibold">Score</TableHead>
+                  <TableHead className="font-semibold">Status</TableHead>
+                  <TableHead className="font-semibold">Submitted</TableHead>
+                  <TableHead className="font-semibold">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {submissions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       No submissions found
                     </TableCell>
                   </TableRow>
@@ -403,30 +417,28 @@ export default function AdminSubmissionsPage() {
                   submissions.map((submission) => (
                     <TableRow key={submission._id}>
                       <TableCell>
-                        <input
-                          type="checkbox"
-                          checked={selectedSubmissions.has(submission._id)}
-                          onChange={() => toggleSelection(submission._id)}
-                          className="cursor-pointer"
-                        />
-                      </TableCell>
-                      <TableCell>
                         <div>
                           <div className="font-medium">{submission.user.name}</div>
-                          <div className="text-sm text-muted-foreground">{submission.user.email}</div>
+                          <div className="text-sm text-muted-foreground" title={submission.user.email}>
+                            {truncateText(submission.user.email, 25)}
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell>{submission.assignment.title}</TableCell>
                       <TableCell>
-                        <span className={getScoreColor(submission.totalScore, submission.maxTotalScore)}>
+                        <div className="font-medium" title={submission.assignment.title}>
+                          {truncateText(submission.assignment.title, 20)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">{submission.assignment.duration} min</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className={`font-bold ${getScoreColor(submission.totalScore, submission.maxTotalScore)}`}>
                           {submission.totalScore}/{submission.maxTotalScore}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {Math.round((submission.totalScore / submission.maxTotalScore) * 100)}%
-                      </TableCell>
-                      <TableCell>
-                        {submission.submittedAt ? formatDate(submission.submittedAt) : 'Not submitted'}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {submission.maxTotalScore > 0
+                            ? Math.round((submission.totalScore / submission.maxTotalScore) * 100)
+                            : 0}%
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant={submission.submittedAt ? 'default' : 'secondary'}>
@@ -434,12 +446,68 @@ export default function AdminSubmissionsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Link href={`/hr/submissions/${submission._id}`}>
-                          <Button variant="ghost" size="sm">
-                            <Eye className="w-4 h-4 mr-1" />
-                            View
+                        {submission.submittedAt ? formatDate(submission.submittedAt) : '-'}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button 
+                            type="button"
+                            size="sm" 
+                            className="bg-black text-white hover:bg-black/90"
+                            asChild 
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Link href={`/admin/submissions/${submission._id}`}>
+                              <Eye className="w-4 h-4 mr-1" />
+                              View
+                            </Link>
                           </Button>
-                        </Link>
+                          <Button 
+                            type="button"
+                            size="sm" 
+                            className="bg-black text-white hover:bg-black/90"
+                            onClick={async (e) => { 
+                              e.stopPropagation()
+                              try {
+                                const response = await fetch(`/api/admin/submissions/${submission._id}/pdf`)
+                                if (!response.ok) {
+                                  const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+                                  throw new Error(errorData.error || 'Failed to generate PDF')
+                                }
+                                const blob = await response.blob()
+                                if (blob.size === 0) {
+                                  throw new Error('PDF file is empty')
+                                }
+                                const url = window.URL.createObjectURL(blob)
+                                const a = document.createElement('a')
+                                a.href = url
+                                a.download = `assessment-report-${submission._id}.pdf`
+                                document.body.appendChild(a)
+                                a.click()
+                                window.URL.revokeObjectURL(url)
+                                document.body.removeChild(a)
+                              } catch (err: any) {
+                                alert(`Failed to download PDF: ${err.message || 'Unknown error'}`)
+                                console.error('Error downloading PDF:', err)
+                              }
+                            }}
+                          >
+                            <Download className="w-4 h-4 mr-1" />
+                            PDF
+                          </Button>
+                          <Button 
+                            type="button"
+                            size="sm" 
+                            className="bg-black text-white hover:bg-black/90"
+                            onClick={(e) => { 
+                              e.stopPropagation()
+                              fetch(`/api/admin/submissions/${submission._id}/send-email`, { method: 'POST' }) 
+                            }}
+                          >
+                            <Mail className="w-4 h-4 mr-1" />
+                            Email
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -452,4 +520,5 @@ export default function AdminSubmissionsPage() {
     </div>
   )
 }
+
 

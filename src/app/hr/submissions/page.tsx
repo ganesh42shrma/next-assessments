@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Download, Mail, Eye, Filter } from 'lucide-react'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Download, Mail, Eye, Filter, ChevronDown, ChevronUp } from 'lucide-react'
 import Link from 'next/link'
  
 
@@ -38,6 +39,17 @@ interface Stats {
   submittedCount: number
 }
 
+interface Assignment {
+  _id: string
+  title: string
+}
+
+interface Candidate {
+  _id: string
+  name: string
+  email: string
+}
+
 export default function AllSubmissionsPage() {
   const { status } = useSession()
   const router = useRouter()
@@ -45,8 +57,14 @@ export default function AllSubmissionsPage() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [candidates, setCandidates] = useState<Candidate[]>([])
+  const [loadingFilters, setLoadingFilters] = useState(true)
+  const [filtersOpen, setFiltersOpen] = useState(true)
   const [filters, setFilters] = useState({
     status: 'all',
+    assignmentId: '',
+    userId: '',
     minScore: '',
     maxScore: '',
     startDate: '',
@@ -61,9 +79,39 @@ export default function AllSubmissionsPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
+      fetchFilterOptions()
+    }
+  }, [status])
+
+  useEffect(() => {
+    if (status === 'authenticated' && !loadingFilters) {
       fetchSubmissions()
     }
-  }, [status, filters, pagination.page])
+  }, [status, filters, pagination.page, loadingFilters])
+
+  const fetchFilterOptions = async () => {
+    try {
+      setLoadingFilters(true)
+      const [assignmentsRes, candidatesRes] = await Promise.all([
+        fetch('/api/assignments?limit=1000'),
+        fetch('/api/users?role=user&limit=1000'),
+      ])
+
+      if (assignmentsRes.ok) {
+        const assignmentsData = await assignmentsRes.json()
+        setAssignments(assignmentsData.assignments || [])
+      }
+
+      if (candidatesRes.ok) {
+        const candidatesData = await candidatesRes.json()
+        setCandidates(candidatesData.users || [])
+      }
+    } catch (error) {
+      console.error('Error fetching filter options:', error)
+    } finally {
+      setLoadingFilters(false)
+    }
+  }
 
   const fetchSubmissions = async () => {
     try {
@@ -72,7 +120,9 @@ export default function AllSubmissionsPage() {
       Object.entries(filters).forEach(([key, value]) => {
         if (key === 'status') {
           if (value !== 'all') searchParams.set('status', value)
-        } else if (value) searchParams.set(key, value as string)
+        } else if (value && value !== '') {
+          searchParams.set(key, value as string)
+        }
       })
       searchParams.set('page', pagination.page.toString())
       searchParams.set('limit', pagination.limit.toString())
@@ -114,7 +164,7 @@ export default function AllSubmissionsPage() {
     return text.substring(0, maxLength) + '...'
   }
 
-  if (status === 'loading' || loading) {
+  if (status === 'loading' || loading || loadingFilters) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center h-64">
@@ -133,15 +183,26 @@ export default function AllSubmissionsPage() {
         </div>
       )}
 
-      <Card className="hr-card mb-6">
-        <CardHeader className="hr-card-header">
-          <CardTitle className="flex items-center gap-2 hr-text-primary">
-            <Filter className="w-5 h-5" style={{ color: 'var(--hr-text-primary)' }} />
-            Filters
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen} className="mb-6">
+        <Card className="hr-card">
+          <CardHeader className="hr-card-header">
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="w-full justify-between p-0 hover:bg-transparent">
+                <CardTitle className="flex items-center gap-2 hr-text-primary">
+                  <Filter className="w-5 h-5" style={{ color: 'var(--hr-text-primary)' }} />
+                  Filters
+                </CardTitle>
+                {filtersOpen ? (
+                  <ChevronUp className="w-5 h-5 hr-text-primary" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 hr-text-primary" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="text-sm font-medium mb-1 block hr-text-primary">Status</label>
               <Select
@@ -160,25 +221,108 @@ export default function AllSubmissionsPage() {
             </div>
 
             <div>
+              <label className="text-sm font-medium mb-1 block hr-text-primary">Assignment</label>
+              <Select
+                value={filters.assignmentId || 'all'}
+                onValueChange={(value) => handleFilterChange('assignmentId', value === 'all' ? '' : value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="All assignments" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All assignments</SelectItem>
+                  {assignments.map((assignment) => (
+                    <SelectItem key={assignment._id} value={assignment._id}>
+                      {assignment.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-1 block hr-text-primary">Candidate</label>
+              <Select
+                value={filters.userId || 'all'}
+                onValueChange={(value) => handleFilterChange('userId', value === 'all' ? '' : value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="All candidates" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All candidates</SelectItem>
+                  {candidates.map((candidate) => (
+                    <SelectItem key={candidate._id} value={candidate._id}>
+                      {candidate.name} ({candidate.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
               <label className="text-sm font-medium mb-1 block hr-text-primary">Min Score</label>
-              <Input type="number" placeholder="Min score" value={filters.minScore}
-                onChange={(e) => handleFilterChange('minScore', e.target.value)} />
+              <Input 
+                type="number" 
+                placeholder="Min score" 
+                value={filters.minScore}
+                onChange={(e) => handleFilterChange('minScore', e.target.value)} 
+              />
             </div>
 
             <div>
               <label className="text-sm font-medium mb-1 block hr-text-primary">Max Score</label>
-              <Input type="number" placeholder="Max score" value={filters.maxScore}
-                onChange={(e) => handleFilterChange('maxScore', e.target.value)} />
+              <Input 
+                type="number" 
+                placeholder="Max score" 
+                value={filters.maxScore}
+                onChange={(e) => handleFilterChange('maxScore', e.target.value)} 
+              />
             </div>
 
             <div>
-              <label className="text-sm font-medium mb-1 block">Start Date</label>
-              <Input type="date" value={filters.startDate}
-                onChange={(e) => handleFilterChange('startDate', e.target.value)} />
+              <label className="text-sm font-medium mb-1 block hr-text-primary">Start Date</label>
+              <Input 
+                type="date" 
+                value={filters.startDate}
+                onChange={(e) => handleFilterChange('startDate', e.target.value)} 
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-1 block hr-text-primary">End Date</label>
+              <Input 
+                type="date" 
+                value={filters.endDate}
+                onChange={(e) => handleFilterChange('endDate', e.target.value)} 
+              />
+            </div>
+
+            <div className="flex items-end">
+              <Button 
+                type="button"
+                className="hr-btn-secondary w-full"
+                onClick={() => {
+                  setFilters({
+                    status: 'all',
+                    assignmentId: '',
+                    userId: '',
+                    minScore: '',
+                    maxScore: '',
+                    startDate: '',
+                    endDate: '',
+                  })
+                  setPagination(prev => ({ ...prev, page: 1 }))
+                }}
+              >
+                Clear Filters
+              </Button>
             </div>
           </div>
         </CardContent>
-      </Card>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
 
       <Card className="hr-card">
         <CardHeader className="hr-card-header">
@@ -212,9 +356,6 @@ export default function AllSubmissionsPage() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <div
-              className="overflow-auto pr-2 pb-40 h-[calc(100dvh-220px)] md:h-[calc(100dvh-300px)] lg:h-[78vh]"
-            >
             <Table>
               <TableHeader>
                 <TableRow className="hr-border-primary">
@@ -227,7 +368,14 @@ export default function AllSubmissionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {submissions.map((submission, idx) => (
+                {submissions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 hr-text-secondary">
+                      No submissions found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  submissions.map((submission, idx) => (
                   <TableRow
                     key={submission._id}
                     className="hr-border-subtle"
@@ -302,11 +450,10 @@ export default function AllSubmissionsPage() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))}
+                  ))
+                )}
               </TableBody>
             </Table>
-            <div className="h-12" />
-            </div>
           </div>
 
           {/* Pagination moved to header */}

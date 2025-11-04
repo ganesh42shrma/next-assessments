@@ -18,6 +18,9 @@ export async function POST(
       throw new AppError('Authentication required', 401)
     }
 
+    const body = await request.json().catch(() => ({}))
+    const { reason = 'completed', timeRemaining = 0 } = body
+
     await connectDB()
 
     const submission = await Submission.findById(id)
@@ -51,6 +54,8 @@ export async function POST(
 
     // Mark as submitted
     submission.submittedAt = new Date()
+    submission.submissionReason = reason
+    submission.timeRemaining = Math.max(0, timeRemaining)
     await submission.save()
 
     // Trigger grading pipeline (async, but wait for it to complete)

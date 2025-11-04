@@ -94,6 +94,9 @@ export default function ResultsPage() {
         numIncorrect={numIncorrect}
         minutes={minutes}
         seconds={seconds}
+        proctoringViolations={submission.proctoringViolations}
+        submissionReason={submission.submissionReason}
+        timeRemaining={submission.timeRemaining}
       />
       <Breakdown items={results} overallFeedback={submission.overallFeedback} />
       <div className="mt-8 text-sm text-gray-600">Detailed scores and AI insights are available to HR only.</div>

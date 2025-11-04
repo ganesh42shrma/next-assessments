@@ -111,18 +111,18 @@ export default function Proctoring({ enabled = true }: ProctoringProps) {
 
     // Disable text selection via CSS
     document.body.style.userSelect = 'none'
-    document.body.style.webkitUserSelect = 'none'
-    document.body.style.MozUserSelect = 'none'
-    document.body.style.msUserSelect = 'none'
+    ;(document.body.style as any).webkitUserSelect = 'none'
+    ;(document.body.style as any).MozUserSelect = 'none'
+    ;(document.body.style as any).msUserSelect = 'none'
 
     // Allow selection in input/textarea elements
     const allowSelection = (e: Event) => {
       const target = e.target as HTMLElement
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
         target.style.userSelect = 'text'
-        target.style.webkitUserSelect = 'text'
-        target.style.MozUserSelect = 'text'
-        target.style.msUserSelect = 'text'
+        ;(target.style as any).webkitUserSelect = 'text'
+        ;(target.style as any).MozUserSelect = 'text'
+        ;(target.style as any).msUserSelect = 'text'
       }
     }
 
@@ -141,9 +141,9 @@ export default function Proctoring({ enabled = true }: ProctoringProps) {
 
       // Restore text selection
       document.body.style.userSelect = ''
-      document.body.style.webkitUserSelect = ''
-      document.body.style.MozUserSelect = ''
-      document.body.style.msUserSelect = ''
+      ;(document.body.style as any).webkitUserSelect = ''
+      ;(document.body.style as any).MozUserSelect = ''
+      ;(document.body.style as any).msUserSelect = ''
     }
   }, [enabled])
 

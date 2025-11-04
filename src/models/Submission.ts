@@ -124,6 +124,26 @@ const submissionSchema = new Schema({
     default: Date.now,
   },
   submittedAt: Date,
+  timeRemaining: {
+    type: Number,
+    min: 0,
+    default: 0,
+  },
+  proctoringViolations: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  violationDetails: [{
+    type: { type: String },
+    timestamp: Date,
+    details: Schema.Types.Mixed,
+  }],
+  submissionReason: {
+    type: String,
+    enum: ['completed', 'time_expired', 'max_violations', 'manual'],
+    default: 'completed',
+  },
 }, {
   timestamps: true,
 })

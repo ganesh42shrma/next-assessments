@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     })
 
     const questions = await Question.find({ _id: { $in: Array.from(allQuestionIds) } }).lean()
-    const questionMap = new Map(questions.map(q => [q._id.toString(), q]))
+    const questionMap = new Map((questions as any[]).map((q: any) => [q._id.toString(), q]))
 
     // Enrich submissions with question details
     const submissionsWithDetails: SubmissionWithDetails[] = submissions.map((sub: any) => ({
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     // Generate export
     if (format === 'excel') {
       const buffer = generateExcelReport(submissionsWithDetails)
-      return new NextResponse(buffer, {
+      return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           'Content-Disposition': `attachment; filename="assessment-results-${Date.now()}.xlsx"`,
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     } else {
       // PDF - generate summary report for multiple submissions
       const buffer = await generateSummaryReport(submissionsWithDetails)
-      return new NextResponse(buffer, {
+      return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/pdf',
           'Content-Disposition': `attachment; filename="assessment-results-${Date.now()}.pdf"`,

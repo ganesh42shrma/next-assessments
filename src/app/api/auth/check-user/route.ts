@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
       role: user.role,
     })
   } catch (error) {
+    console.error('[check-user] Error:', error)
     const { message, statusCode } = handleError(error)
     return NextResponse.json(
       { error: message },
