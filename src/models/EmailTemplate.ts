@@ -40,3 +40,4 @@ export type EmailTemplateDoc = {
 export default models.EmailTemplate || model('EmailTemplate', emailTemplateSchema)
 
 
+

@@ -11,4 +11,3 @@ const notificationSchema = new Schema({
 
 export default models.Notification || model('Notification', notificationSchema)
 
-
