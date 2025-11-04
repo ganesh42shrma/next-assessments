@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import AnalyticsCharts from '@/components/AnalyticsCharts'
-import { useRouter } from 'next/navigation'
 import LoadingView from '@/app/hr/dashboard/components/LoadingView'
 import UnauthorizedView from '@/app/hr/dashboard/components/UnauthorizedView'
 import { useAdminDashboard } from './hooks/useAdminDashboard'
@@ -58,7 +57,6 @@ export default function AdminDashboard() {
           <p className="text-red-800">{error}</p>
         </div>
       )}
-
       {/* Assessments List Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
