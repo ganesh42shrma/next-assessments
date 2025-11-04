@@ -3,10 +3,11 @@ import { z } from 'zod'
 export const questionSchema = z.object({
   title: z.string().optional(),
   prompt: z.string().min(1, 'Prompt is required'),
-  type: z.enum(['mcq', 'short', 'scenario', 'code', 'audio']),
+  type: z.enum(['mcq', 'short', 'scenario', 'code', 'audio', 'ai-interview']),
   maxScore: z.number().min(0, 'Max score must be >= 0'),
   language: z.string().optional(),
   answerKey: z.string().optional(),
+  jdText: z.string().optional(),
   codeConfigs: z
     .array(
       z.object({

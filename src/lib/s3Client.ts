@@ -42,6 +42,46 @@ export async function getPresignedAudioUrl(s3Url: string): Promise<string> {
   return s3Url
 }
 
+/**
+ * Download audio file from S3
+ * @param s3Url S3 URL in format s3://bucket/key
+ * @returns Buffer containing the audio file
+ */
+export async function downloadAudioFromS3(s3Url: string): Promise<Buffer> {
+  try {
+    // Parse S3 URL: s3://bucket/key
+    const match = s3Url.match(/^s3:\/\/([^/]+)\/(.+)$/)
+    if (!match) {
+      throw new AppError(`Invalid S3 URL format: ${s3Url}`, 400)
+    }
+
+    const [, bucket, key] = match
+
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    })
+
+    const response = await s3Client.send(command)
+    
+    if (!response.Body) {
+      throw new AppError('No audio data returned from S3', 500)
+    }
+
+    // Convert stream to buffer
+    const chunks: Uint8Array[] = []
+    const stream = response.Body as AsyncIterable<Uint8Array>
+    
+    for await (const chunk of stream) {
+      chunks.push(chunk)
+    }
+    
+    return Buffer.concat(chunks)
+  } catch (error) {
+    throw new AppError(`Failed to download audio from S3: ${(error as Error).message}`, 500)
+  }
+}
+
 export async function uploadFile(
   buffer: Buffer,
   key: string,

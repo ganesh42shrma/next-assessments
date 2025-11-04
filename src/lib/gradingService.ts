@@ -4,6 +4,7 @@ import Question from '@/models/Question'
 import { gradeResponse, checkForToxicity, checkForPII, createGradingPrompt, generateOverallFeedback } from '@/lib/aiEvaluator'
 import { submitCodeAndWait, getLanguageId, getSubmissionScore, wrapCodeForExecution } from '@/lib/judge0Client'
 import { generateInterviewFeedback } from '@/lib/openaiRealtime'
+import { downloadAudioFromS3 } from '@/lib/s3Client'
 import { AppError } from '@/utils/errorHandler'
 
 export async function gradeSubmission(submissionId: string) {
@@ -508,16 +509,78 @@ async function gradeAudio(question: any, audioUrl: string): Promise<{ score: num
 
 async function transcribeAudio(audioUrl: string): Promise<string | null> {
   try {
-    // This is a placeholder implementation
-    // In a real app, you'd use a service like:
-    // - OpenAI Whisper API
-    // - Google Speech-to-Text
-    // - AWS Transcribe
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY
     
-    // For now, return a mock transcription
-    return "This is a mock transcription of the audio response. In a real implementation, this would be the actual transcribed text from the audio file."
+    if (!OPENAI_API_KEY) {
+      console.error('OPENAI_API_KEY is not configured. Cannot transcribe audio.')
+      throw new AppError('OpenAI API key is not configured. Audio transcription requires OPENAI_API_KEY.', 500)
+    }
+
+    // Download audio from S3
+    let audioBuffer: Buffer
+    try {
+      audioBuffer = await downloadAudioFromS3(audioUrl)
+    } catch (error) {
+      console.error('Error downloading audio from S3:', error)
+      throw new AppError(`Failed to download audio file: ${(error as Error).message}`, 500)
+    }
+
+    // Transcribe using OpenAI Whisper API
+    try {
+      // Construct multipart/form-data manually for Node.js compatibility
+      const boundary = `----formdata-${Date.now()}-${Math.random().toString(36).substring(2)}`
+      const formDataParts: Buffer[] = []
+      
+      // Add file field
+      formDataParts.push(Buffer.from(`--${boundary}\r\n`))
+      formDataParts.push(Buffer.from(`Content-Disposition: form-data; name="file"; filename="audio.webm"\r\n`))
+      formDataParts.push(Buffer.from(`Content-Type: audio/webm\r\n\r\n`))
+      formDataParts.push(audioBuffer)
+      formDataParts.push(Buffer.from(`\r\n`))
+      
+      // Add model field
+      formDataParts.push(Buffer.from(`--${boundary}\r\n`))
+      formDataParts.push(Buffer.from(`Content-Disposition: form-data; name="model"\r\n\r\n`))
+      formDataParts.push(Buffer.from(`whisper-1\r\n`))
+      
+      // Add language field
+      formDataParts.push(Buffer.from(`--${boundary}\r\n`))
+      formDataParts.push(Buffer.from(`Content-Disposition: form-data; name="language"\r\n\r\n`))
+      formDataParts.push(Buffer.from(`en\r\n`))
+      
+      // Close boundary
+      formDataParts.push(Buffer.from(`--${boundary}--\r\n`))
+      
+      const formDataBuffer = Buffer.concat(formDataParts)
+
+      const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${OPENAI_API_KEY}`,
+          'Content-Type': `multipart/form-data; boundary=${boundary}`,
+        },
+        body: formDataBuffer,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: { message: 'Unknown error' } }))
+        throw new AppError(`OpenAI Whisper API error: ${errorData.error?.message || 'Unknown error'}`, response.status)
+      }
+
+      const data = await response.json()
+      return data.text || null
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+      console.error('Error calling OpenAI Whisper API:', error)
+      throw new AppError(`Failed to transcribe audio: ${(error as Error).message}`, 500)
+    }
   } catch (error) {
     console.error('Error transcribing audio:', error)
+    if (error instanceof AppError) {
+      throw error
+    }
     return null
   }
 }

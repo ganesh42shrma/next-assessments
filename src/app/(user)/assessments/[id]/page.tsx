@@ -8,6 +8,7 @@ import QuestionNav from './components/QuestionNav'
 import QuestionCard from './components/QuestionCard'
 import NavButtons from './components/NavButtons'
 import SubmitDialog from './components/SubmitDialog'
+import Proctoring from '@/components/Proctoring'
 import { useAssessment } from './hooks/useAssessment'
 
 export default function AssessmentPage() {
@@ -96,6 +97,7 @@ export default function AssessmentPage() {
 
   return (
     <div className="container mx-auto p-6">
+      <Proctoring enabled={true} />
       <Header
         title={assignment.title}
         index={currentIndex}

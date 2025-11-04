@@ -78,13 +78,28 @@ export async function createRealtimeSession(config: RealtimeSessionConfig = {}):
 /**
  * Generate system prompt for AI Interview based on interview type and custom prompt
  */
-export function generateInterviewSystemPrompt(
+export async function generateInterviewSystemPrompt(
   interviewType: 'technical' | 'behavioral' | 'mixed' | 'custom',
   customPrompt?: string,
   questionPrompt?: string
-): string {
-  const basePrompts = {
-    technical: `You are a technical interviewer conducting a technical interview. Your role is to:
+): Promise<string> {
+  // For custom interviews, use the provided custom prompt
+  if (interviewType === 'custom' && customPrompt) {
+    return customPrompt + (questionPrompt ? `\n\nContext: ${questionPrompt}` : '')
+  }
+
+  // Try to get prompt from database
+  try {
+    const { getPrompt } = await import('@/lib/promptService')
+    const promptType = `ai_interview_${interviewType}` as any
+    return await getPrompt(promptType, {
+      questionPrompt: questionPrompt || '',
+    })
+  } catch (error) {
+    console.warn('Failed to load interview prompt from database, using default:', error)
+    // Fallback to default prompts
+    const basePrompts = {
+      technical: `You are a technical interviewer conducting a technical interview. Your role is to:
 - Ask relevant technical questions based on the candidate's background
 - Assess their technical knowledge and problem-solving skills
 - Provide constructive feedback
@@ -95,7 +110,7 @@ ${questionPrompt ? `Context: ${questionPrompt}` : ''}
 
 Keep responses concise and natural. Ask one question at a time and wait for the candidate's response before moving to the next question.`,
 
-    behavioral: `You are a behavioral interviewer conducting a behavioral interview. Your role is to:
+      behavioral: `You are a behavioral interviewer conducting a behavioral interview. Your role is to:
 - Ask questions about past experiences, challenges, and achievements
 - Assess communication skills, teamwork, leadership, and problem-solving abilities
 - Use STAR method (Situation, Task, Action, Result) to guide responses
@@ -106,7 +121,7 @@ ${questionPrompt ? `Context: ${questionPrompt}` : ''}
 
 Keep responses concise and natural. Ask one question at a time and wait for the candidate's response before moving to the next question.`,
 
-    mixed: `You are conducting a mixed interview covering both technical and behavioral aspects. Your role is to:
+      mixed: `You are conducting a mixed interview covering both technical and behavioral aspects. Your role is to:
 - Balance technical questions with behavioral questions
 - Assess both technical knowledge and soft skills
 - Keep the conversation professional and engaging
@@ -116,10 +131,11 @@ ${questionPrompt ? `Context: ${questionPrompt}` : ''}
 
 Keep responses concise and natural. Ask one question at a time and wait for the candidate's response before moving to the next question.`,
 
-    custom: customPrompt || `You are conducting a custom interview. ${questionPrompt ? `Context: ${questionPrompt}` : ''}`,
-  }
+      custom: customPrompt || `You are conducting a custom interview. ${questionPrompt ? `Context: ${questionPrompt}` : ''}`,
+    }
 
-  return basePrompts[interviewType] || basePrompts.mixed
+    return basePrompts[interviewType] || basePrompts.mixed
+  }
 }
 
 /**
@@ -144,7 +160,18 @@ export async function generateInterviewFeedback(
   }
 
   try {
-    const prompt = `You are an expert interviewer analyzing a candidate's interview transcript. Analyze the following interview transcript and provide feedback.
+    // Try to get prompt from database
+    let prompt: string
+    try {
+      const { getPrompt } = await import('@/lib/promptService')
+      prompt = await getPrompt('ai_interview_feedback', {
+        interviewType,
+        duration: String(Math.round(duration / 60)),
+        transcript,
+      })
+    } catch (error) {
+      console.warn('Failed to load interview feedback prompt from database, using default:', error)
+      prompt = `You are an expert interviewer analyzing a candidate's interview transcript. Analyze the following interview transcript and provide feedback.
 
 Interview Type: ${interviewType}
 Duration: ${Math.round(duration / 60)} minutes
@@ -171,6 +198,7 @@ Return your response as a JSON object with this exact structure:
     "overallScore": 7
   }
 }`
+    }
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',

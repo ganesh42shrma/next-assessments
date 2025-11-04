@@ -24,7 +24,7 @@ export async function gradeResponse(
 ): Promise<AIFeedback> {
   try {
     console.log('Starting AI grading for question type:', question.type)
-    const prompt = createGradingPrompt(question, answer)
+    const prompt = await createGradingPrompt(question, answer)
     console.log(`AI prompt chars: ${prompt.length}`)
     const t0 = Date.now()
     const generatedText = await generateTextWithHF(prompt)
@@ -47,7 +47,9 @@ export async function gradeResponse(
 
 async function generateTextWithHF(prompt: string): Promise<string> {
   // Mock mode for local/testing without external calls
-  if (process.env.MOCK_AI_GRADING === 'true') {
+  // CRITICAL: Never allow mock mode in production
+  const isProduction = process.env.NODE_ENV === 'production'
+  if (process.env.MOCK_AI_GRADING === 'true' && !isProduction) {
     try {
       // Try to infer max score and some rubric bits from the prompt string
       const maxMatch = prompt.match(/MAX SCORE:\s*(\d+)/)
@@ -94,7 +96,7 @@ async function generateTextWithHF(prompt: string): Promise<string> {
       }
 
       return JSON.stringify(mock)
-    } catch (_) {
+    } catch {
       // Fall through to normal flow if mock construction fails
     }
   }
@@ -146,7 +148,7 @@ async function generateTextWithHF(prompt: string): Promise<string> {
   }
 }
 
-export function createGradingPrompt(
+export async function createGradingPrompt(
   question: {
     prompt: string
     type: string
@@ -159,10 +161,26 @@ export function createGradingPrompt(
     maxScore: number
   },
   answer: string
-): string {
+): Promise<string> {
   const rubric = question.rubric || { keywords: [], mustInclude: [] }
   
-  return `You are an expert assessment grader. Grade the following answer based on the provided rubric.
+  // Try to get prompt from database
+  try {
+    const { getPrompt } = await import('@/lib/promptService')
+    return await getPrompt('grading_prompt', {
+      questionPrompt: question.prompt,
+      questionType: question.type,
+      maxScore: question.maxScore,
+      keywords: rubric.keywords?.join(', ') || 'None specified',
+      mustInclude: rubric.mustInclude?.join(', ') || 'None specified',
+      misconceptions: rubric.misconceptions?.join(', ') || 'None specified',
+      partialCreditRules: JSON.stringify(rubric.partialCreditRules || {}),
+      answer,
+    })
+  } catch (error) {
+    console.warn('Failed to load grading prompt from database, using default:', error)
+    // Fallback to default prompt
+    return `You are an expert assessment grader. Grade the following answer based on the provided rubric.
 
 QUESTION: ${question.prompt}
 QUESTION TYPE: ${question.type}
@@ -201,6 +219,7 @@ Please respond with ONLY a JSON object in this exact format (no additional text)
 }
 
 JSON Response:`
+  }
 }
 
 function parseAIResponse(generatedText: string, maxScore: number): AIFeedback {
@@ -384,7 +403,20 @@ Score: ${score}/${maxScore}
 ${feedbackSummary}`
     }).join('\n\n')
 
-    const prompt = `You are an expert assessment evaluator. Analyze the complete assessment submission and provide comprehensive overall feedback.
+    // Try to get prompt from database
+    let prompt: string
+    try {
+      const { getPrompt } = await import('@/lib/promptService')
+      prompt = await getPrompt('overall_feedback_prompt', {
+        assignmentTitle,
+        totalScore: String(totalScore),
+        maxTotalScore: String(maxTotalScore),
+        percentage: String(percentage),
+        questionSummaries,
+      })
+    } catch (error) {
+      console.warn('Failed to load overall feedback prompt from database, using default:', error)
+      prompt = `You are an expert assessment evaluator. Analyze the complete assessment submission and provide comprehensive overall feedback.
 
 ASSESSMENT: ${assignmentTitle}
 TOTAL SCORE: ${totalScore}/${maxTotalScore} (${percentage}%)
@@ -403,6 +435,7 @@ Please provide overall assessment feedback in the following JSON format (no addi
 }
 
 JSON Response:`
+    }
 
     console.log('Generating overall assessment feedback...')
     const t0 = Date.now()

@@ -10,26 +10,27 @@ describe('OpenAI Realtime API Integration', () => {
   })
 
   describe('generateInterviewSystemPrompt', () => {
-    it('generates technical interview prompt', () => {
-      const prompt = generateInterviewSystemPrompt('technical', undefined, 'Test context')
+    // Note: These tests may need async/await handling if prompts are loaded from DB
+    it('generates technical interview prompt', async () => {
+      const prompt = await generateInterviewSystemPrompt('technical', undefined, 'Test context')
       expect(prompt).toContain('technical interviewer')
       expect(prompt).toContain('Test context')
     })
 
-    it('generates behavioral interview prompt', () => {
-      const prompt = generateInterviewSystemPrompt('behavioral')
+    it('generates behavioral interview prompt', async () => {
+      const prompt = await generateInterviewSystemPrompt('behavioral')
       expect(prompt).toContain('behavioral interviewer')
       expect(prompt).toContain('STAR method')
     })
 
-    it('generates mixed interview prompt', () => {
-      const prompt = generateInterviewSystemPrompt('mixed')
+    it('generates mixed interview prompt', async () => {
+      const prompt = await generateInterviewSystemPrompt('mixed')
       expect(prompt).toContain('mixed interview')
     })
 
-    it('generates custom interview prompt', () => {
+    it('generates custom interview prompt', async () => {
       const customPrompt = 'Custom interview instructions'
-      const prompt = generateInterviewSystemPrompt('custom', customPrompt)
+      const prompt = await generateInterviewSystemPrompt('custom', customPrompt)
       expect(prompt).toBe(customPrompt)
     })
   })

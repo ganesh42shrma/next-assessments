@@ -1,8 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getToken } from 'next-auth/jwt'
 import { gradeResponse, createGradingPrompt } from '@/lib/aiEvaluator'
+import { ROLES } from '@/utils/constants'
+import { AppError } from '@/utils/errorHandler'
 
 export async function POST(request: NextRequest) {
+  // CRITICAL: Disable this route in production
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json(
+      { error: 'This endpoint is not available in production' },
+      { status: 403 }
+    )
+  }
+
   try {
+    // Require admin authentication
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    
+    if (!token) {
+      throw new AppError('Authentication required', 401)
+    }
+
+    if (token.role !== ROLES.ADMIN) {
+      throw new AppError('Admin access required', 403)
+    }
+
     const body = await request.json().catch(() => ({}))
 
     const question = {

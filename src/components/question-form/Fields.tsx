@@ -6,7 +6,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { X, Plus } from 'lucide-react'
+import { X, Plus, Sparkles, Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import type { QuestionFormData } from './schema'
 
@@ -55,7 +56,83 @@ interface Props {
 }
 
 export default function Fields(p: Props) {
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = p.form
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = p.form
+  const [isGenerating, setIsGenerating] = useState(false)
+  const questionType = watch('type')
+  const jdText = watch('jdText') || ''
+
+  const handleAIGenerate = async () => {
+    if (!questionType) {
+      alert('Please select a question type first')
+      return
+    }
+
+    setIsGenerating(true)
+    try {
+      const res = await fetch('/api/admin/questions/ai-generate-single', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: questionType,
+          jdText: jdText || 'General technical assessment question',
+          difficulty: 'medium',
+          techStack: [],
+          codeLanguages: ['javascript', 'python'],
+        }),
+      })
+
+      if (!res.ok) {
+        const error = await res.json()
+        throw new Error(error.error || 'Failed to generate question')
+      }
+
+      const data = await res.json()
+      const generated = data.question
+
+      // Populate form with generated question
+      if (generated.prompt) setValue('prompt', generated.prompt)
+      if (generated.title) setValue('title', generated.title)
+      if (generated.maxScore) setValue('maxScore', generated.maxScore)
+      
+      if (generated.options && questionType === 'mcq' && generated.options.length > 0) {
+        // Set first option
+        p.updateOption(0, generated.options[0])
+        // Add remaining options
+        for (let i = 1; i < generated.options.length; i++) {
+          if (i < p.options.length) {
+            p.updateOption(i, generated.options[i])
+          } else {
+            p.addOption()
+            p.updateOption(p.options.length - 1, generated.options[i])
+          }
+        }
+        // Remove extra options if we have fewer than before
+        while (p.options.length > generated.options.length) {
+          p.removeOption(p.options.length - 1)
+        }
+        // Set correct answer
+        if (generated.answerKey) {
+          const answerIdx = generated.options.findIndex((opt: string) => opt === generated.answerKey)
+          if (answerIdx >= 0) p.toggleCorrectIndex(answerIdx)
+        }
+      }
+
+      if (generated.rubric) {
+        if (generated.rubric.keywords) p.setKeywords(generated.rubric.keywords)
+        if (generated.rubric.mustInclude) p.setMustInclude(generated.rubric.mustInclude)
+        if (generated.rubric.misconceptions) p.setMisconceptions(generated.rubric.misconceptions)
+      }
+
+      if (generated.codeConfigs && questionType === 'code') {
+        p.setCodeConfigs(generated.codeConfigs)
+      }
+    } catch (error: any) {
+      alert(`Failed to generate question: ${error.message}`)
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit(p.onSubmit)} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -84,9 +161,43 @@ export default function Fields(p: Props) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium mb-2">Question Prompt</label>
-        <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt..." />
+        <div className="flex items-center justify-between mb-2">
+          <label className="block text-sm font-medium">Question Prompt</label>
+          {questionType && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAIGenerate}
+              disabled={isGenerating}
+              className="flex items-center gap-2"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  Generate with AI
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+        <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
         {errors.prompt && <p className="text-red-500 text-sm mt-1">{errors.prompt.message}</p>}
+        {questionType && (
+          <div className="mt-2">
+            <label className="block text-sm font-medium mb-1">Job Description (Optional - for AI generation)</label>
+            <Textarea 
+              {...register('jdText')} 
+              rows={2} 
+              placeholder="Optional: Provide job description or context for better AI-generated questions..." 
+            />
+          </div>
+        )}
       </div>
 
       {p.questionType === 'code' && (

@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate system prompt based on interview type
-    const systemPrompt = generateInterviewSystemPrompt(
+    const systemPrompt = await generateInterviewSystemPrompt(
       question.aiInterviewConfig.interviewType,
       question.aiInterviewConfig.customPrompt,
       question.prompt

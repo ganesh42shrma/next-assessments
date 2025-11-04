@@ -33,7 +33,26 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
     }
   }
   
-  const prompt = buildPrompt(type, jdText, difficulty, techStack, codeLanguages, leetcodeExamples)
+  // Try to get prompt from database, fallback to built-in
+  let prompt: string
+  try {
+    const { getPrompt } = await import('@/lib/promptService')
+    const promptType = `question_generation_${type}` as any
+    prompt = await getPrompt(promptType, {
+      jdText,
+      difficulty,
+      techStack,
+      codeLanguages: codeLanguages || [],
+    })
+    // If no LeetCode examples, append them if provided
+    if (leetcodeExamples.length > 0 && type === 'code') {
+      const leetCodeSection = buildLeetCodeSection(leetcodeExamples)
+      prompt = prompt + '\n\n' + leetCodeSection
+    }
+  } catch (error) {
+    console.warn('Failed to load prompt from database, using default:', error)
+    prompt = buildPrompt(type, jdText, difficulty, techStack, codeLanguages, leetcodeExamples)
+  }
 
   const text = await generateText(prompt)
   const data = parseAIResponse(text, type)
@@ -63,6 +82,23 @@ async function generateText(prompt: string): Promise<string> {
   }
 }
 
+function buildLeetCodeSection(leetcodeExamples: any[]): string {
+  let section = `\nHere are some real LeetCode problems as reference examples (use these as inspiration but create an original problem):\n\n`
+  leetcodeExamples.forEach((example, idx) => {
+    section += `Example ${idx + 1}: ${example.title}\n`
+    if (example.content) {
+      const contentPreview = example.content.substring(0, 300)
+      section += `Problem: ${contentPreview}...\n`
+    }
+    if (example.examples && example.examples.length > 0) {
+      section += `Example I/O: ${example.examples[0].input} -> ${example.examples[0].output}\n`
+    }
+    section += `\n`
+  })
+  section += `\nCreate an ORIGINAL problem inspired by these examples but tailored to the job description above. Do NOT copy these problems directly.\n\n`
+  return section
+}
+
 function buildPrompt(
   type: QuestionType,
   jdText: string,
@@ -75,19 +111,7 @@ function buildPrompt(
   
   // Add LeetCode examples as reference if provided
   if (leetcodeExamples.length > 0 && type === 'code') {
-    base += `\nHere are some real LeetCode problems as reference examples (use these as inspiration but create an original problem):\n\n`
-    leetcodeExamples.forEach((example, idx) => {
-      base += `Example ${idx + 1}: ${example.title}\n`
-      if (example.content) {
-        const contentPreview = example.content.substring(0, 300)
-        base += `Problem: ${contentPreview}...\n`
-      }
-      if (example.examples && example.examples.length > 0) {
-        base += `Example I/O: ${example.examples[0].input} -> ${example.examples[0].output}\n`
-      }
-      base += `\n`
-    })
-    base += `\nCreate an ORIGINAL problem inspired by these examples but tailored to the job description above. Do NOT copy these problems directly.\n\n`
+    base += buildLeetCodeSection(leetcodeExamples)
   }
   switch (type) {
     case 'mcq':
