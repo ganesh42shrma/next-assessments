@@ -22,6 +22,12 @@ export interface SubmissionData {
     aiFeedback?: any
     judge0Result?: any
   }>
+  overallFeedback?: {
+    userFeedback?: string
+    strengths?: string[]
+    weaknesses?: string[]
+    recommendations?: string[]
+  }
 }
 
 export function useResults() {

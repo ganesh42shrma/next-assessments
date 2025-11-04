@@ -74,7 +74,11 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
 
   useEffect(() => {
     // ensure parent stores combined value
-    onChange(JSON.stringify({ language: selectedLang, code }))
+    const valueToStore = JSON.stringify({ language: selectedLang, code })
+    if (value !== valueToStore) {
+      onChange(valueToStore)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedLang, code])
 
   const handleCodeChange = (newCode: string | undefined) => {

@@ -55,7 +55,7 @@ export async function GET(
       },
     }
 
-    const pdfBuffer = generateAssessmentReport(submissionWithDetails)
+    const pdfBuffer = await generateAssessmentReport(submissionWithDetails)
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
       headers: {

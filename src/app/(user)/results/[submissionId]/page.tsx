@@ -95,7 +95,7 @@ export default function ResultsPage() {
         minutes={minutes}
         seconds={seconds}
       />
-      <Breakdown items={results} />
+      <Breakdown items={results} overallFeedback={submission.overallFeedback} />
       <div className="mt-8 text-sm text-gray-600">Detailed scores and AI insights are available to HR only.</div>
     </div>
   )

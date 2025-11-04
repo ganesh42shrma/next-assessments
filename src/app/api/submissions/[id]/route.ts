@@ -61,6 +61,7 @@ export async function GET(
               rationale: copy.aiFeedback.rationale,
               suggestions: copy.aiFeedback.suggestions,
               flaggedIssues: copy.aiFeedback.flaggedIssues,
+              userImprovementTips: copy.aiFeedback.userImprovementTips,
             }
           }
           delete copy.score
@@ -69,6 +70,16 @@ export async function GET(
           if (copy.aiFeedback && copy.aiFeedback.insights) delete copy.aiFeedback.insights
           return copy
         })
+      }
+      
+      // Include overallFeedback for candidates but hide HR summary
+      if (masked.overallFeedback) {
+        masked.overallFeedback = {
+          userFeedback: masked.overallFeedback.userFeedback,
+          strengths: masked.overallFeedback.strengths,
+          weaknesses: masked.overallFeedback.weaknesses,
+          recommendations: masked.overallFeedback.recommendations,
+        }
       }
 
       return NextResponse.json({

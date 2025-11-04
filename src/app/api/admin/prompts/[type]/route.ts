@@ -45,22 +45,34 @@ export async function PUT(
     const body = await req.json()
     const { title, description, prompt, variables, isActive } = body
 
-    const existing = await Prompt.findOne({ type })
-    if (!existing) {
-      return NextResponse.json({ error: 'Prompt not found' }, { status: 404 })
+    if (!prompt || !title) {
+      return NextResponse.json({ error: 'Prompt and title are required' }, { status: 400 })
     }
 
-    existing.title = title ?? existing.title
-    existing.description = description ?? existing.description
-    existing.prompt = prompt ?? existing.prompt
-    existing.variables = variables ?? existing.variables
-    existing.isActive = isActive !== undefined ? isActive : existing.isActive
-    existing.version = (existing.version || 1) + 1
-    existing.updatedBy = (session as any).user.id
-
-    await existing.save()
-
-    return NextResponse.json({ prompt: existing })
+    const existing = await Prompt.findOne({ type })
+    if (existing) {
+      existing.title = title ?? existing.title
+      existing.description = description ?? existing.description
+      existing.prompt = prompt ?? existing.prompt
+      existing.variables = variables ?? existing.variables
+      existing.isActive = isActive !== undefined ? isActive : existing.isActive
+      existing.version = (existing.version || 1) + 1
+      existing.updatedBy = (session as any).user.id
+      await existing.save()
+      return NextResponse.json({ prompt: existing })
+    } else {
+      // Create new prompt if it doesn't exist
+      const newPrompt = await Prompt.create({
+        type,
+        title,
+        description: description || '',
+        prompt,
+        variables: variables || [],
+        isActive: isActive !== undefined ? isActive : true,
+        updatedBy: (session as any).user.id,
+      })
+      return NextResponse.json({ prompt: newPrompt }, { status: 201 })
+    }
   } catch (error: any) {
     console.error('Error updating prompt:', error)
     return NextResponse.json({ error: error.message || 'Failed to update prompt' }, { status: 500 })

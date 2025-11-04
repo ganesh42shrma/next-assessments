@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       })
     } else {
       // PDF - generate summary report for multiple submissions
-      const buffer = generateSummaryReport(submissionsWithDetails)
+      const buffer = await generateSummaryReport(submissionsWithDetails)
       return new NextResponse(buffer, {
         headers: {
           'Content-Type': 'application/pdf',

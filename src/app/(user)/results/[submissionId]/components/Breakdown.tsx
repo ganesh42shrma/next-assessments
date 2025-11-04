@@ -10,6 +10,12 @@ interface Props {
     response: any
     status: 'Correct' | 'Incorrect' | 'Partially Correct'
   }>
+  overallFeedback?: {
+    userFeedback?: string
+    strengths?: string[]
+    weaknesses?: string[]
+    recommendations?: string[]
+  }
 }
 
 function StatusIcon({ status }: { status: Props['items'][number]['status'] }) {
@@ -18,9 +24,47 @@ function StatusIcon({ status }: { status: Props['items'][number]['status'] }) {
   return <XCircle className="w-5 h-5 text-red-600" />
 }
 
-export default function Breakdown({ items }: Props) {
+export default function Breakdown({ items, overallFeedback }: Props) {
   return (
     <div className="space-y-4">
+      {overallFeedback?.userFeedback && (
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="py-4">
+            <h3 className="text-lg font-semibold mb-2">Overall Feedback</h3>
+            <p className="text-sm text-gray-700 mb-4">{overallFeedback.userFeedback}</p>
+            {overallFeedback.strengths && overallFeedback.strengths.length > 0 && (
+              <div className="mb-3">
+                <h4 className="text-sm font-medium mb-1">Strengths:</h4>
+                <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                  {overallFeedback.strengths.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {overallFeedback.weaknesses && overallFeedback.weaknesses.length > 0 && (
+              <div className="mb-3">
+                <h4 className="text-sm font-medium mb-1">Areas for Improvement:</h4>
+                <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                  {overallFeedback.weaknesses.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {overallFeedback.recommendations && overallFeedback.recommendations.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-1">Recommendations:</h4>
+                <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                  {overallFeedback.recommendations.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
       <h2 className="text-2xl font-bold">Question Breakdown</h2>
       {items.map((item, index) => (
         <Card key={item.response.questionId}>
@@ -64,16 +108,32 @@ export default function Breakdown({ items }: Props) {
             )}
 
             {item.response?.aiFeedback && (
-              <div className="mt-2">
-                <div className="text-sm font-medium mb-1">AI Suggestions</div>
-                {Array.isArray(item.response.aiFeedback.suggestions) && item.response.aiFeedback.suggestions.length > 0 ? (
-                  <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
-                    {item.response.aiFeedback.suggestions.map((s: string, i: number) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="text-sm text-gray-600">No suggestions available.</div>
+              <div className="mt-2 bg-blue-50 p-3 rounded-md space-y-2">
+                {item.response.aiFeedback.rationale && (
+                  <div>
+                    <div className="text-sm font-medium mb-1">Feedback:</div>
+                    <p className="text-sm text-gray-700">{item.response.aiFeedback.rationale}</p>
+                  </div>
+                )}
+                {Array.isArray(item.response.aiFeedback.suggestions) && item.response.aiFeedback.suggestions.length > 0 && (
+                  <div>
+                    <div className="text-sm font-medium mb-1">Suggestions:</div>
+                    <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                      {item.response.aiFeedback.suggestions.map((s: string, i: number) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {Array.isArray(item.response.aiFeedback.userImprovementTips) && item.response.aiFeedback.userImprovementTips.length > 0 && (
+                  <div>
+                    <div className="text-sm font-medium mb-1">Improvement Tips:</div>
+                    <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                      {item.response.aiFeedback.userImprovementTips.map((tip: string, i: number) => (
+                        <li key={i}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             )}
