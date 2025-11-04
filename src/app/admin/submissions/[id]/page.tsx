@@ -7,7 +7,8 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Download, Mail, Loader2 } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ArrowLeft, Download, Mail, Loader2, AlertTriangle, XCircle, Clock, Timer } from 'lucide-react'
 
 export interface SubmissionData {
   _id: string
@@ -15,6 +16,14 @@ export interface SubmissionData {
   maxTotalScore: number
   submittedAt: string
   startedAt: string
+  proctoringViolations?: number
+  violationDetails?: Array<{
+    type: string
+    timestamp: Date
+    details?: any
+  }>
+  submissionReason?: string
+  timeRemaining?: number
   user: {
     _id: string
     name: string
@@ -160,6 +169,45 @@ export default function AdminSubmissionDetailPage() {
   }
 
   const questionMap = new Map(questions.map(q => [q._id, q]))
+  
+  const formatTimeRemaining = (secs: number) => {
+    const hours = Math.floor(secs / 3600)
+    const mins = Math.floor((secs % 3600) / 60)
+    const sec = secs % 60
+    if (hours > 0) return `${hours}h ${mins}m ${sec}s`
+    if (mins > 0) return `${mins}m ${sec}s`
+    return `${sec}s`
+  }
+  
+  const getSubmissionReasonBadge = (reason: string) => {
+    switch (reason) {
+      case 'max_violations':
+        return <Badge variant="destructive" className="text-xs">Max Violations</Badge>
+      case 'time_expired':
+        return <Badge variant="secondary" className="text-xs">Time Expired</Badge>
+      case 'manual':
+        return <Badge variant="outline" className="text-xs">Manual</Badge>
+      default:
+        return <Badge variant="default" className="text-xs">Completed</Badge>
+    }
+  }
+  
+  const getSubmissionReasonText = (reason: string) => {
+    switch (reason) {
+      case 'max_violations':
+        return 'Assessment ended due to maximum proctoring violations'
+      case 'time_expired':
+        return 'Assessment ended due to time expiration'
+      case 'manual':
+        return 'Assessment manually ended'
+      default:
+        return null
+    }
+  }
+  
+  const timeMs = new Date(submission.submittedAt).getTime() - new Date(submission.startedAt).getTime()
+  const timeTakenMinutes = Math.floor(timeMs / 60000)
+  const timeTakenSeconds = Math.floor((timeMs % 60000) / 1000)
 
   return (
     <div className="container mx-auto p-6">
@@ -208,6 +256,82 @@ export default function AdminSubmissionDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Violation Alerts */}
+      {submission.submissionReason && submission.submissionReason !== 'completed' && (
+        <Alert variant="destructive" className="mb-6">
+          <XCircle className="h-4 w-4" />
+          <AlertDescription className="font-semibold">
+            {getSubmissionReasonText(submission.submissionReason)}
+          </AlertDescription>
+        </Alert>
+      )}
+      
+      {submission.proctoringViolations && submission.proctoringViolations > 0 && (
+        <Alert className="mb-6 border-orange-500 bg-orange-50">
+          <AlertTriangle className="h-4 w-4 text-orange-600" />
+          <AlertDescription className="text-orange-800">
+            <span className="font-semibold">Proctoring Violations Detected: {submission.proctoringViolations}</span>
+            <br />
+            <span className="text-sm">Assessment activity monitoring detected {submission.proctoringViolations} violations during this submission.</span>
+            {submission.violationDetails && submission.violationDetails.length > 0 && (
+              <details className="mt-2">
+                <summary className="cursor-pointer font-medium text-sm">View violation details</summary>
+                <div className="mt-2 space-y-1 text-xs">
+                  {submission.violationDetails.map((v, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">{v.type}</Badge>
+                      <span>{new Date(v.timestamp).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Assessment Timing Card */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Assessment Timing & Status</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="flex items-center gap-3">
+              <Clock className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <div className="text-sm text-muted-foreground">Time Taken</div>
+                <div className="font-semibold">{timeTakenMinutes}m {timeTakenSeconds}s</div>
+              </div>
+            </div>
+            
+            {submission.timeRemaining !== undefined && (
+              <div className="flex items-center gap-3">
+                <Timer className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm text-muted-foreground">Time Remaining</div>
+                  <div className={`font-semibold ${submission.timeRemaining > 0 ? 'text-blue-600' : 'text-gray-400'}`}>
+                    {formatTimeRemaining(submission.timeRemaining)}
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {submission.submissionReason && (
+              <div className="flex items-center gap-3">
+                <XCircle className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm text-muted-foreground">Submission Status</div>
+                  <div className="font-semibold">
+                    {getSubmissionReasonBadge(submission.submissionReason)}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Overall Score */}
       <Card className="mb-6">
