@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { pollGenerationStatus } from '@/store/thunks/aiGenerationThunks'
 import { Progress } from '@/components/ui/progress'
@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function AIGenerationProgressPage() {
   const router = useRouter()
   const dispatch = useAppDispatch()
-  const { activeJob, generatedQuestions } = useAppSelector((s) => s.aiGeneration)
+  const { activeJob, generatedQuestions, errors } = useAppSelector((s) => s.aiGeneration)
   const searchParams = useSearchParams()
 
   // Rehydrate jobId from URL or localStorage if missing
@@ -26,25 +26,39 @@ export default function AIGenerationProgressPage() {
     }
   }, [activeJob?.jobId, dispatch, searchParams])
 
+  const advancingRef = useRef(false)
   useEffect(() => {
-    let timer: any
-    async function tick() {
+    let cancelled = false
+    async function loop() {
+      if (cancelled) return
       if (!activeJob?.jobId) return
-      // advance serverless-safe by POST then poll GET
+      if (activeJob.status === 'completed' || activeJob.status === 'failed') return
+      if (advancingRef.current) return
+      advancingRef.current = true
       try {
-        await fetch(`/api/admin/questions/ai-generate/${activeJob.jobId}/status`, { method: 'POST' })
-      } catch {}
+        try { await fetch(`/api/admin/questions/ai-generate/${activeJob.jobId}/status`, { method: 'POST' }) } catch {}
       await dispatch(pollGenerationStatus(activeJob.jobId))
+      } finally {
+        advancingRef.current = false
     }
-    if (activeJob?.jobId && activeJob.status !== 'completed' && activeJob.status !== 'failed') {
-      tick()
-      timer = setInterval(tick, 3000)
+      if (!cancelled) setTimeout(loop, 3000)
     }
-    return () => timer && clearInterval(timer)
+    setTimeout(loop, 0)
+    return () => { cancelled = true }
   }, [activeJob?.jobId, activeJob?.status, dispatch])
 
   if (!activeJob) {
-    return <div className="p-6">No active generation job</div>
+    return (
+      <div className="p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold">AI Question Generation</h1>
+          <Button variant="secondary" onClick={() => router.back()}>Back</Button>
+        </div>
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-5/6" />
+      </div>
+    )
   }
 
   const cappedCompleted = Math.min(activeJob.progress.completed, activeJob.progress.total)
@@ -54,8 +68,9 @@ export default function AIGenerationProgressPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
+      <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">AI Question Generation</h1>
+        <Button variant="secondary" onClick={() => router.back()}>Back</Button>
       </div>
       <div>
         <div className="flex justify-between mb-2 text-sm text-muted-foreground">
@@ -69,6 +84,15 @@ export default function AIGenerationProgressPage() {
           <p className="mt-2 text-red-600">{activeJob.progress.failed} questions failed</p>
         )}
       </div>
+
+      {activeJob?.config?.jdText && (
+        <div className="border rounded p-4 bg-[var(--card)]">
+          <div className="font-medium mb-2">Job Description</div>
+          <div className="text-sm whitespace-pre-wrap text-muted-foreground max-h-52 overflow-y-auto">
+            {activeJob.config.jdText}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {generatedQuestions.length === 0 && activeJob.status !== 'completed'
@@ -88,6 +112,17 @@ export default function AIGenerationProgressPage() {
               </div>
             ))}
       </div>
+
+      {errors && errors.length > 0 && (
+        <div className="border rounded p-4 bg-[var(--card)]">
+          <div className="font-medium mb-2">Errors</div>
+          <ul className="list-disc list-inside text-sm text-red-600">
+            {errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {activeJob.status === 'completed' && (
         <div className="pt-2">

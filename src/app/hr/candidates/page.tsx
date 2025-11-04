@@ -231,7 +231,7 @@ export default function HRCandidatesPage() {
                     <TableCell className="hr-text-primary">{u.name}</TableCell>
                     <TableCell className="hr-text-secondary">{u.email}</TableCell>
                     <TableCell>
-                      <Badge className="hr-badge-secondary capitalize">{u.role}</Badge>
+                      <Badge className={u.role === 'user' ? 'bg-blue-100 text-blue-800 capitalize' : 'hr-badge-secondary capitalize'}>{u.role}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge 

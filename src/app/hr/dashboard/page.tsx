@@ -18,6 +18,10 @@ export default function HRDashboard() {
 
   return (
     <div className="hr-theme">
+      <div className="px-6 pt-6 pb-4">
+        <h1 className="text-2xl font-semibold hr-text-primary">Analytics</h1>
+        <p className="text-sm hr-text-secondary mt-1">Track pipeline health, submissions, and outcomes across roles.</p>
+      </div>
       {error && (
         <div className="mb-6 p-4 rounded-md" style={{ backgroundColor: 'var(--hr-peach-light)', borderColor: 'var(--hr-peach-dark)' }}>
           <p className="hr-text-primary">{error}</p>

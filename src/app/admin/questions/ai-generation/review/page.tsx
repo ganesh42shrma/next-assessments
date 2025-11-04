@@ -8,6 +8,9 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useSearchParams } from 'next/navigation'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { updateQuestionField } from '@/store/slices/aiGenerationSlice'
 
 export default function AIGenerationReviewPage() {
   const dispatch = useAppDispatch()
@@ -65,6 +68,7 @@ export default function AIGenerationReviewPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Review Generated Questions</h1>
         <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => history.back()}>Back</Button>
           <Button onClick={onApprove} disabled={approveList.length === 0}>Approve Selected</Button>
         </div>
       </div>
@@ -117,8 +121,39 @@ export default function AIGenerationReviewPage() {
                     disabled={isApproved}
                   />
                 </div>
-                <div className="font-medium mb-1">{q.title || 'Untitled'}</div>
-                <div className="text-sm text-muted-foreground mb-2">{q.prompt}</div>
+                <div className="mb-2">
+                  <label className="text-sm text-muted-foreground">Title</label>
+                  <Input
+                    className="mt-1"
+                    value={q.title || ''}
+                    placeholder="Enter title"
+                    onChange={(e) => dispatch(updateQuestionField({ tempId: q.tempId, field: 'title', value: e.target.value }))}
+                    disabled={isApproved}
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="text-sm text-muted-foreground">Prompt</label>
+                  <Textarea
+                    className="mt-1"
+                    value={q.prompt}
+                    onChange={(e) => dispatch(updateQuestionField({ tempId: q.tempId, field: 'prompt', value: e.target.value }))}
+                    disabled={isApproved}
+                  />
+                </div>
+                {q.type === 'mcq' && (
+                  <div className="mb-2">
+                    <label className="text-sm text-muted-foreground">Options (one per line)</label>
+                    <Textarea
+                      className="mt-1"
+                      value={(q.options || []).join('\n')}
+                      onChange={(e) => {
+                        const lines = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean)
+                        dispatch(updateQuestionField({ tempId: q.tempId, field: 'options', value: lines }))
+                      }}
+                      disabled={isApproved}
+                    />
+                  </div>
+                )}
                 {q.type === 'mcq' && Array.isArray(q.options) && (
                   <ul className="list-disc list-inside text-sm text-muted-foreground">
                     {q.options.map((opt, idx) => (

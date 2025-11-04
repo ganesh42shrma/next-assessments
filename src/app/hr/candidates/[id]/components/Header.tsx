@@ -23,7 +23,7 @@ export default function Header({ candidate, stats }: Props) {
             <h1 className="text-3xl font-bold hr-text-primary">{candidate.name}</h1>
             <p className="text-lg hr-text-secondary">{candidate.email}</p>
             <div className="flex items-center gap-2 mt-2">
-              <Badge className="hr-badge-secondary capitalize">{candidate.role}</Badge>
+              <Badge className={candidate.role === 'user' ? 'bg-blue-100 text-blue-800 capitalize' : 'hr-badge-secondary capitalize'}>{candidate.role}</Badge>
               <span className="text-sm hr-text-muted">Joined {new Date(candidate.createdAt).toLocaleDateString()}</span>
             </div>
           </div>

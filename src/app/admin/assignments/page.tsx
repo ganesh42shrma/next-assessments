@@ -28,8 +28,10 @@ export default function AssignmentsPage() {
   const currentTab = (state.filters.status as string | null) ?? 'all'
 
   return (
-    <div className="container mx-auto p-6">
-      <AssignmentsHeader fetching={fetching} />
+    <div>
+      <div className="bg-card pb-3">
+        <AssignmentsHeader fetching={fetching} />
+      </div>
 
       {state.error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
@@ -51,6 +53,7 @@ export default function AssignmentsPage() {
         onActivate={handleActivate}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        stickyTabs
       />
 
       <PaginationBar

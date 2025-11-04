@@ -17,7 +17,7 @@ function generateDicebearThumb(seed: string, size = 160) {
 }
 
 export default function ProfilePage() {
-  const { status } = useSession()
+  const { status, update } = useSession()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('')
@@ -63,6 +63,10 @@ export default function ProfilePage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error || 'Failed to save profile')
       toast.success('Profile updated')
+      // update next-auth session so sidebar and header reflect new name immediately
+      try {
+        await update?.({ name })
+      } catch {}
     } catch (e: any) {
       toast.error(e.message || 'Failed to save profile')
     } finally {

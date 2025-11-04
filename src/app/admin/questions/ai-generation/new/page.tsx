@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { initiateAIGeneration } from '@/store/thunks/aiGenerationThunks'
 import { startGeneration } from '@/store/slices/aiGenerationSlice'
@@ -39,8 +40,8 @@ export default function AIGenerationNewPage() {
     resolver: zodResolver(configSchema),
     defaultValues: {
       jdText: '',
-      mcqCount: 3,
-      shortCount: 2,
+      mcqCount: 0,
+      shortCount: 0,
       scenarioCount: 0,
       codeCount: 2,
       audioCount: 0,
@@ -49,6 +50,12 @@ export default function AIGenerationNewPage() {
       codeLanguages: ['javascript', 'python'],
     },
   })
+
+  // Ensure array fields are registered so validation messages render
+  useEffect(() => {
+    form.register('techStack')
+    form.register('codeLanguages')
+  }, [])
 
   const onSubmit = async (data: z.infer<typeof configSchema>) => {
     const config = {
@@ -70,6 +77,29 @@ export default function AIGenerationNewPage() {
     router.push(`/admin/questions/ai-generation/progress?jobId=${encodeURIComponent(res.jobId)}`)
   }
 
+  const clamp = (val: number) => Math.max(0, Math.min(5, val))
+  const step = (field: 'mcqCount' | 'shortCount' | 'scenarioCount' | 'codeCount' | 'audioCount', delta: 1 | -1) => {
+    const next = clamp((form.getValues(field) as number) + delta)
+    form.setValue(field, next as any, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
+  }
+
+  const Counter = ({ label, field }: { label: string; field: 'mcqCount' | 'shortCount' | 'scenarioCount' | 'codeCount' | 'audioCount' }) => {
+    const value = form.watch(field) as number
+    return (
+      <div>
+        <Label>{label}</Label>
+        <div className="mt-2 inline-flex items-center gap-2">
+          <Button type="button" variant="secondary" onClick={() => step(field, -1)} disabled={(value as number) <= 0}>-</Button>
+          <Input className="w-16 text-center" value={value ?? 0} readOnly />
+          <Button type="button" onClick={() => step(field, 1)} disabled={(value as number) >= 5}>+</Button>
+        </div>
+        {(form.formState.errors as any)[field] && (
+          <p className="text-red-600 mt-1">{(form.formState.errors as any)[field].message as string}</p>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -88,26 +118,11 @@ export default function AIGenerationNewPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="mcq">MCQ Questions</Label>
-            <Input id="mcq" type="number" {...form.register('mcqCount', { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="short">Short Answer</Label>
-            <Input id="short" type="number" {...form.register('shortCount', { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="scenario">Scenario</Label>
-            <Input id="scenario" type="number" {...form.register('scenarioCount', { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="code">Coding</Label>
-            <Input id="code" type="number" {...form.register('codeCount', { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="audio">Audio</Label>
-            <Input id="audio" type="number" {...form.register('audioCount', { valueAsNumber: true })} />
-          </div>
+          <Counter label="MCQ Questions" field="mcqCount" />
+          <Counter label="Short Answer" field="shortCount" />
+          <Counter label="Scenario" field="scenarioCount" />
+          <Counter label="Coding" field="codeCount" />
+          <Counter label="Audio" field="audioCount" />
         </div>
 
         <div>
@@ -129,9 +144,12 @@ export default function AIGenerationNewPage() {
                 .split(',')
                 .map((s) => s.trim())
                 .filter(Boolean)
-              form.setValue('techStack', arr)
+              form.setValue('techStack', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
             }}
           />
+          {form.formState.errors.techStack && (
+            <p className="text-red-600 mt-1">{form.formState.errors.techStack.message as string}</p>
+          )}
         </div>
 
         <div>

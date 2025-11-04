@@ -17,22 +17,23 @@ interface Props {
   onActivate: (id: string) => void
   onEdit: (a: any) => void
   onDelete: (id: string) => void
+  stickyTabs?: boolean
 }
 
-export default function TypeTabs({ currentTab, assignments, loading, isFetching, allTotal, pagination, onTabChange, fetching, getStatusColor, formatDuration, onActivate, onEdit, onDelete }: Props) {
+export default function TypeTabs({ currentTab, assignments, loading, isFetching, allTotal, pagination, onTabChange, fetching, getStatusColor, formatDuration, onActivate, onEdit, onDelete, stickyTabs = true }: Props) {
   const tabs = ['all', 'draft', 'active', 'completed']
   return (
     <Tabs value={currentTab} onValueChange={(val) => onTabChange(val === 'all' ? null : val)} className="w-full">
-      <TabsList className="grid w-full grid-cols-4 hr-header rounded-lg h-9 p-[3px]">
-        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="all">
+      <TabsList className={`grid w-full grid-cols-4 hr-header rounded-lg h-9 p-[3px] ${stickyTabs ? 'sticky top-0 z-40 bg-(--black) text-white' : ''}`}>
+        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="all">
           All ({allTotal || pagination.total})
         </TabsTrigger>
-        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="draft">Draft</TabsTrigger>
-        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="active">Active</TabsTrigger>
-        <TabsTrigger className="text-[var(--black)]/80 data-[state=active]:bg-white data-[state=active]:text-[var(--black)] data-[state=active]:shadow-sm" value="completed">Completed</TabsTrigger>
+        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="draft">Draft</TabsTrigger>
+        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="active">Active</TabsTrigger>
+        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="completed">Completed</TabsTrigger>
       </TabsList>
 
-      <div className="mt-6 max-h-[calc(100vh-16rem)] overflow-y-auto pr-1 pb-24">
+      <div className="mt-6 pr-1 pb-6">
         {loading && assignments.length === 0 && (
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => (

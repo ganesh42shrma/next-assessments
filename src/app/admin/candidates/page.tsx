@@ -230,7 +230,7 @@ export default function AdminCandidatesPage() {
                     <TableCell>{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell>
-                      <Badge className="capitalize">{u.role}</Badge>
+                      <Badge className={u.role === 'user' ? 'bg-blue-100 text-blue-800 capitalize' : 'capitalize'}>{u.role}</Badge>
                     </TableCell>
                     <TableCell>
                       <Badge className={u.emailVerified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
@@ -239,15 +239,15 @@ export default function AdminCandidatesPage() {
                     </TableCell>
                     <TableCell className="text-muted-foreground">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</TableCell>
                     <TableCell className="flex gap-2">
-                      <Link href={`/hr/candidates/${u._id}`}>
-                        <Button size="sm">
+                      <Link href={`/admin/candidates/${u._id}`}>
+                        <Button size="sm" style={{ background: 'var(--black)' }} className="text-white">
                           <Eye className="w-4 h-4 mr-1" />
                           View
                         </Button>
                       </Link>
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="destructive"
                         onClick={() => openDeleteConfirm(u._id, `${u.name} (${u.email})`)}
                         title="Delete candidate"
                       >

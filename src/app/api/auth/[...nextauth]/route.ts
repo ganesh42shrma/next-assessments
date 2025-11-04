@@ -64,9 +64,15 @@ export const authOptions: NextAuthConfig = {
     strategy: 'jwt',
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      // On initial sign in, persist role and name on the token
       if (user) {
-        token.role = user.role
+        token.role = (user as any).role
+        if ((user as any).name) token.name = (user as any).name
+      }
+      // When client calls session.update({ name }), update token name
+      if (trigger === 'update' && session?.name) {
+        token.name = session.name as string
       }
       return token
     },
@@ -74,6 +80,7 @@ export const authOptions: NextAuthConfig = {
       if (token && session.user) {
         session.user.id = token.sub as string
         session.user.role = token.role as string
+        if (token.name) session.user.name = token.name as string
       }
       return session
     },

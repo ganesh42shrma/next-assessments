@@ -26,8 +26,10 @@ export default function QuestionsPage() {
   const currentTab = (state.filters.type as string | null) ?? 'all'
 
   return (
-    <div className="container mx-auto p-6">
-      <QuestionsHeader fetching={fetching} onRefresh={refetchPage} />
+    <div>
+      <div className="bg-card pb-3">
+        <QuestionsHeader fetching={fetching} onRefresh={refetchPage} />
+      </div>
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -66,6 +68,7 @@ export default function QuestionsPage() {
         onTabChange={handleFilterChange}
         onEdit={handleEdit}
         onDuplicate={handleDuplicate}
+        stickyTabs
       />
 
       <PaginationBar

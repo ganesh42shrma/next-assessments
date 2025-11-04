@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { initiateAIGeneration } from '@/store/thunks/aiGenerationThunks'
 import { startGeneration } from '@/store/slices/aiGenerationSlice'
@@ -23,7 +24,7 @@ const configSchema = z
     audioCount: z.coerce.number().int('Must be an integer').min(0, 'Cannot be negative').max(5, 'Max 5'),
     difficulty: z.enum(['easy', 'medium', 'hard']),
     techStack: z.array(z.string()).min(1, 'Select at least one tech'),
-    codeLanguages: z.array(z.string()).optional(),
+    codeLanguages: z.array(z.string()).min(1, 'Select at least one language'),
   })
   .refine((data) => {
     const total = data.mcqCount + data.shortCount + data.scenarioCount + data.codeCount + data.audioCount
@@ -39,6 +40,8 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
 
   const form = useForm<ConfigSchema>({
     resolver: zodResolver(configSchema) as any,
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
       jdText: '',
       mcqCount: 3,
@@ -48,11 +51,36 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
       audioCount: 0,
       difficulty: 'medium',
       techStack: [],
-      codeLanguages: ['javascript', 'python'],
+      codeLanguages: [],
     },
   })
 
+  // Ensure array fields are registered and initial validation runs so errors show upfront
+  useEffect(() => {
+    form.register('techStack')
+    form.register('codeLanguages')
+    form.trigger(['techStack', 'codeLanguages'])
+    // Debug: initial errors/state
+    // eslint-disable-next-line no-console
+    console.log('AIQG:init', {
+      defaultValues: form.getValues(),
+      errors: form.formState.errors,
+      isValid: form.formState.isValid,
+    })
+  }, [])
+
+  const techStackInputValue = (form.watch('techStack') || []).join(', ')
+  const codeLanguagesInputValue = (form.watch('codeLanguages') || []).join(', ')
+
+  // Debug: log error changes
+  useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.log('AIQG:errors', form.formState.errors, 'isValid', form.formState.isValid)
+  }, [form.formState.errors, form.formState.isValid])
+
   const onSubmit = async (data: ConfigSchema) => {
+    // eslint-disable-next-line no-console
+    console.log('AIQG:onSubmit payload', data)
     const config = {
       jdText: data.jdText,
       questionCounts: {
@@ -73,13 +101,18 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
     router.push(`/admin/questions/ai-generation/progress?jobId=${encodeURIComponent(res.jobId)}`)
   }
 
+  const onInvalid = (errors: any) => {
+    // eslint-disable-next-line no-console
+    console.log('AIQG:onInvalid', errors)
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>AI Question Generator</DialogTitle>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           <div>
             <Label htmlFor="jd">Job Description</Label>
             <Textarea id="jd" {...form.register('jdText')} className="mt-2" />
@@ -140,14 +173,20 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
             <Input
               placeholder="Comma separated e.g. react, node, aws"
               className="mt-2"
+              value={techStackInputValue}
               onChange={(e) => {
                 const arr = e.target.value
                   .split(',')
                   .map((s) => s.trim())
                   .filter(Boolean)
-                form.setValue('techStack', arr)
+                form.setValue('techStack', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
+                // eslint-disable-next-line no-console
+                console.log('AIQG:techStack set', arr)
               }}
             />
+            {form.formState.errors.techStack && (
+              <p className="text-red-600 mt-1">{form.formState.errors.techStack.message as string}</p>
+            )}
           </div>
 
           <div>
@@ -155,15 +194,25 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
             <Input
               placeholder="Comma separated e.g. javascript, python"
               className="mt-2"
+              value={codeLanguagesInputValue}
               onChange={(e) => {
                 const arr = e.target.value
                   .split(',')
                   .map((s) => s.trim())
                   .filter(Boolean)
-                form.setValue('codeLanguages', arr)
+                form.setValue('codeLanguages', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
+                // eslint-disable-next-line no-console
+                console.log('AIQG:codeLanguages set', arr)
               }}
             />
+            {form.formState.errors.codeLanguages && (
+              <p className="text-red-600 mt-1">{form.formState.errors.codeLanguages.message as string}</p>
+            )}
           </div>
+
+          {form.formState.errors.root?.message && (
+            <p className="text-red-600">{form.formState.errors.root.message as string}</p>
+          )}
 
           <Button type="submit" disabled={activeJob?.status === 'in_progress'}>
             Generate Questions

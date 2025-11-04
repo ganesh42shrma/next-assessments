@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatPromptPreview } from '@/utils/promptFormatter'
-import CodeQuestionViewDialog from './CodeQuestionViewDialog'
+import QuestionViewDialog from './QuestionViewDialog'
 
 function getTypeBadgeStyle(type?: string): React.CSSProperties {
   const t = (type || '').toLowerCase()
@@ -21,14 +21,36 @@ function getTypeBadgeStyle(type?: string): React.CSSProperties {
   return { background: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)' }
 }
 
+function getLanguageBadgeClass(lang?: string): string {
+  const language = (lang || '').toLowerCase()
+  const map: Record<string, string> = {
+    javascript: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+    typescript: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+    python: 'bg-blue-100 text-blue-800 border-blue-300',
+    java: 'bg-orange-100 text-orange-800 border-orange-300',
+    cpp: 'bg-purple-100 text-purple-800 border-purple-300',
+    c: 'bg-gray-100 text-gray-800 border-gray-300',
+    csharp: 'bg-green-100 text-green-800 border-green-300',
+    php: 'bg-indigo-100 text-indigo-800 border-indigo-300',
+    ruby: 'bg-red-100 text-red-800 border-red-300',
+    go: 'bg-cyan-100 text-cyan-800 border-cyan-300',
+    rust: 'bg-orange-100 text-orange-800 border-orange-300',
+    swift: 'bg-pink-100 text-pink-800 border-pink-300',
+    kotlin: 'bg-violet-100 text-violet-800 border-violet-300',
+  }
+  return map[language] || 'bg-gray-100 text-gray-800 border-gray-300'
+}
+
 interface Props {
   questions: any[]
   onEdit: (q: any) => void
   onDuplicate: (q: any) => void
   onDelete?: (q: any) => void
+  fetching?: boolean
+  emptyMessage?: string
 }
 
-export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplicate, onDelete }: Props) {
+export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplicate, onDelete, fetching, emptyMessage }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [toDelete, setToDelete] = useState<any>(null)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
@@ -91,6 +113,14 @@ export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplic
     return indices
   }
 
+  if (!fetching && questions.length === 0) {
+    return (
+      <div className="rounded-md border hr-border bg-muted/40 p-6 text-center">
+        <p className="hr-text-secondary">{emptyMessage || 'No questions found.'}</p>
+      </div>
+    )
+  }
+
   return (
     <div className="grid gap-4">
       {questions.map((question) => (
@@ -125,21 +155,20 @@ export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplic
                 </CardDescription>
               </div>
               <div className="flex gap-2">
-                {question.type === 'code' && (
-                  <Button
-                    size="sm"
-                    style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
-                    onClick={() => { setQuestionToView(question); setViewDialogOpen(true) }}
-                    title="View Question Details"
-                  >
-                    <Eye className="w-4 h-4 text-white" />
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
+                  onClick={() => { setQuestionToView(question); setViewDialogOpen(true) }}
+                  title="View Question Details"
+                >
+                  <Eye className="w-4 h-4 text-white" />
+                </Button>
                 {question.type === 'code' && (
                   <Link href={`/admin/questions/${question._id}/test`}>
                     <Button
                       size="sm"
-                      style={{ background: 'var(--black)', color: 'var(--black-foreground)' }}
+                      style={{ background: 'var(--black)' }}
+                      className="text-white"
                       title="Open Admin Code Tester"
                     >
                       <Play className="w-4 h-4 text-white mr-2" />
@@ -168,29 +197,53 @@ export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplic
             </div>
           </CardHeader>
           <CardContent className="hr-text-secondary">
-            {question.options && question.options.length > 0 && (
-              <div className="mt-2">
-                <p className="text-sm font-medium hr-text-primary">Options:</p>
-                <ul className="list-disc list-inside text-sm hr-text-secondary">
-                  {(() => {
-                    const correct = getCorrectOptionIndices(question)
-                    return question.options.map((option: string, index: number) => (
-                      <li key={index} className={correct.has(index) ? 'text-green-600 font-medium' : ''}>{option}</li>
-                    ))
-                  })()}
-                </ul>
-              </div>
+            {question.type === 'mcq' ? (
+              (() => {
+                const correct = getCorrectOptionIndices(question)
+                const labels = ['A', 'B', 'C', 'D', 'E', 'F']
+                const correctLabels = Array.from(correct)
+                  .sort((a, b) => a - b)
+                  .map((i) => labels[i] || String(i + 1))
+                const correctTexts = Array.isArray(question.options)
+                  ? Array.from(correct)
+                      .sort((a, b) => a - b)
+                      .map((i) => question.options[i])
+                      .filter(Boolean)
+                  : []
+                return (
+                  <div className="mt-2">
+                    <p className="text-sm font-medium hr-text-primary">
+                      Correct answer{correct.size > 1 ? 's' : ''}: {correctLabels.join(', ')}{correctTexts.length ? ' — ' : ''}
+                      {correctTexts.length ? correctTexts.join(', ') : ''}
+                    </p>
+                  </div>
+                )
+              })()
+            ) : (
+              question.options && question.options.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-sm font-medium hr-text-primary">Options:</p>
+                  <ul className="list-disc list-inside text-sm hr-text-secondary">
+                    {(() => {
+                      const correct = getCorrectOptionIndices(question)
+                      return question.options.map((option: string, index: number) => (
+                        <li key={index} className={correct.has(index) ? 'text-green-600 font-medium' : ''}>{option}</li>
+                      ))
+                    })()}
+                  </ul>
+                </div>
+              )
             )}
             {(question.codeConfigs && question.codeConfigs.length > 0) ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {question.codeConfigs.map((c: any, i: number) => (
-                  <Badge key={i} className="hr-badge-lang">{c.language}</Badge>
+                  <Badge key={i} className={getLanguageBadgeClass(c.language)}>{c.language}</Badge>
                 ))}
               </div>
             ) : (
               question.language && (
                 <div className="mt-2">
-                  <Badge className="hr-badge-lang">{question.language}</Badge>
+                  <Badge className={getLanguageBadgeClass(question.language)}>{question.language}</Badge>
                 </div>
               )
             )}
@@ -216,7 +269,7 @@ export default function QuestionList({ questions, onEdit, onDuplicate: _onDuplic
         }}
       />
       {questionToView && (
-        <CodeQuestionViewDialog
+        <QuestionViewDialog
           open={viewDialogOpen}
           onOpenChange={setViewDialogOpen}
           question={questionToView}

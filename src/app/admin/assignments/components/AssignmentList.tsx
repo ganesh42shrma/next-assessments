@@ -4,8 +4,9 @@ import * as React from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Edit, Trash2, Play, Users, Clock, FileText } from 'lucide-react'
+import { Edit, Trash2, Play, Users, Clock, FileText, Eye } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import AssignmentViewDialog from './AssignmentViewDialog'
 
 interface Props {
   assignments: any[]
@@ -21,6 +22,7 @@ interface Props {
 export default function AssignmentList({ assignments, fetching, getStatusColor, formatDuration, onActivate, onEdit, onDelete, emptyMessage }: Props) {
   const [confirmOpenId, setConfirmOpenId] = React.useState<string | null>(null)
   const [activateOpenId, setActivateOpenId] = React.useState<string | null>(null)
+  const [viewOpenId, setViewOpenId] = React.useState<string | null>(null)
   if (!fetching && assignments.length === 0) {
     return (
       <div className="rounded-md border hr-border bg-muted/40 p-6 text-center">
@@ -31,7 +33,7 @@ export default function AssignmentList({ assignments, fetching, getStatusColor, 
   return (
     <div className="grid gap-4">
       {assignments.map((assignment) => (
-        <Card key={assignment._id} className="hr-card">
+        <Card key={assignment._id} className="hr-card h-full">
           <CardHeader className="hr-card-header">
             <div className="flex justify-between items-start">
               <div className="flex-1">
@@ -57,42 +59,30 @@ export default function AssignmentList({ assignments, fetching, getStatusColor, 
                 </CardDescription>
               </div>
               <div className="flex gap-2">
+                <Button size="sm" style={{ background: 'var(--black)', color: 'var(--black-foreground)' }} disabled={fetching} onClick={() => setViewOpenId(assignment._id)}>
+                  <Eye className="w-4 h-4 text-white" />
+                </Button>
                 {assignment.status === 'draft' && (
                   <Button className="hr-btn-secondary" size="sm" disabled={fetching} onClick={() => setActivateOpenId(assignment._id)}>
-                    <Play className="w-4 h-4 mr-1" />
+                    <Play className="w-4 h-4 text-white" />
                     Activate
                   </Button>
                 )}
-                <Button size="sm" className="hr-btn-secondary" disabled={fetching} onClick={() => onEdit(assignment)}>
-                  <Edit className="w-4 h-4" />
+                <Button size="sm" style={{ background: 'var(--black)', color: 'var(--black-foreground)' }} disabled={fetching} onClick={() => onEdit(assignment)}>
+                  <Edit className="w-4 h-4 text-white" />
                 </Button>
-                <Button size="sm" className="hr-btn-secondary" disabled={fetching} onClick={() => setConfirmOpenId(assignment._id)}>
-                  <Trash2 className="w-4 h-4" />
+                <Button size="sm" style={{ background: 'var(--black)', color: 'var(--black-foreground)' }} disabled={fetching} onClick={() => setConfirmOpenId(assignment._id)}>
+                  <Trash2 className="w-4 h-4 text-white" />
                 </Button>
               </div>
             </div>
           </CardHeader>
           <CardContent className="hr-text-secondary">
             {assignment.description && (
-              <p className="text-sm hr-text-secondary mb-3">{assignment.description}</p>
+              <p className="text-sm hr-text-secondary mb-3 line-clamp-2">{assignment.description}</p>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-medium text-sm mb-2 hr-text-primary">Questions</h4>
-                <div className="space-y-1">
-                  {assignment.questions.slice(0, 3).map((question: any, index: number) => (
-                    <div key={index} className="text-sm hr-text-secondary">
-                      {index + 1}. {question.prompt.substring(0, 50)}...
-                    </div>
-                  ))}
-                  {assignment.questions.length > 3 && (
-                    <div className="text-sm hr-text-muted">
-                      +{assignment.questions.length - 3} more questions
-                    </div>
-                  )}
-                </div>
-              </div>
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <h4 className="font-medium text-sm mb-2 hr-text-primary">Assigned To</h4>
                 <div className="space-y-1">
@@ -160,6 +150,15 @@ export default function AssignmentList({ assignments, fetching, getStatusColor, 
           }
         }}
       />
+
+      {viewOpenId && (
+        <AssignmentViewDialog
+          open={!!viewOpenId}
+          onOpenChange={(open) => !open && setViewOpenId(null)}
+          assignment={assignments.find(a => a._id === viewOpenId)}
+          formatDuration={formatDuration}
+        />
+      )}
     </div>
   )
 }

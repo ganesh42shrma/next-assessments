@@ -191,11 +191,22 @@ function validateQuestionData(data: any, type: QuestionType) {
   if (typeof data.maxScore !== 'number' || data.maxScore < 0) throw new Error('Invalid maxScore')
   if (type === 'mcq') {
     if (!Array.isArray(data.options) || data.options.length !== 4) throw new Error('MCQ must have 4 options')
+    // Normalize options by trimming whitespace and collapsing identical options case-insensitively
     const trimmed = data.options.map((o: string) => (typeof o === 'string' ? o.trim() : o))
-    const unique = new Set(trimmed.map((o: string) => o.toLowerCase()))
+    data.options = trimmed
+    const unique = new Set(trimmed.map((o: string) => (typeof o === 'string' ? o.toLowerCase() : o)))
     if (unique.size !== 4) throw new Error('MCQ options must be distinct')
     if (!data.answerKey) throw new Error('MCQ must have answerKey')
-    if (!trimmed.includes(data.answerKey)) throw new Error('answerKey must be one of the options')
+    const ak = typeof data.answerKey === 'string' ? data.answerKey.trim() : data.answerKey
+    const matched = trimmed.find((o: string) =>
+      typeof o === 'string' && typeof ak === 'string' && o.trim().toLowerCase() === ak.toLowerCase()
+    )
+    if (matched) {
+      // Snap answerKey to the exact option string to avoid whitespace/case mismatches
+      data.answerKey = matched
+    } else {
+      throw new Error('answerKey must be one of the options')
+    }
   }
   if (type === 'code') {
     if (!Array.isArray(data.codeConfigs) || data.codeConfigs.length === 0) throw new Error('Code question must have codeConfigs')
