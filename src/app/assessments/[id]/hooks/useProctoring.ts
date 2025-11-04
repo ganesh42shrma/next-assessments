@@ -167,7 +167,7 @@ export function useProctoring(options: ProctoringOptions = {}) {
 
   return {
     violations,
-    events: eventsRef.current,
+    getEvents: () => eventsRef.current,
     enterFullscreen,
   }
 }

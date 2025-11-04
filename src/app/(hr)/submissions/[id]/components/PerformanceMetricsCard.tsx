@@ -51,7 +51,7 @@ export default function PerformanceMetricsCard({ submission, questions }: Props)
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {submission.proctoringViolations > 0 && (
+          {(submission.proctoringViolations ?? 0) > 0 && (
             <Alert className="border-orange-500 bg-orange-50">
               <AlertTriangle className="h-4 w-4 text-orange-600" />
               <AlertDescription className="text-orange-800 text-sm">

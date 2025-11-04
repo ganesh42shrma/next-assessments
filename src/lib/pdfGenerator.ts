@@ -245,7 +245,7 @@ export async function generateSummaryReport(submissions: SubmissionWithDetails[]
       
       drawText(`${index + 1}. ${submission.user?.name || 'Unknown'}`, 12, true)
       drawText(`   Score: ${submission.totalScore}/${submission.maxTotalScore} (${percentage}%)`, 11)
-      drawText(`   Status: ${submission.status}`, 11)
+      drawText(`   Submitted: ${submission.submittedAt ? new Date(submission.submittedAt).toLocaleString() : 'N/A'}`, 11)
       yPosition -= 5
     })
     

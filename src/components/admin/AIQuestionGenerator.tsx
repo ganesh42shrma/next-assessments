@@ -61,7 +61,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
     form.register('codeLanguages')
     form.trigger(['techStack', 'codeLanguages'])
     // Debug: initial errors/state
-    // eslint-disable-next-line no-console
+     
     console.log('AIQG:init', {
       defaultValues: form.getValues(),
       errors: form.formState.errors,
@@ -74,12 +74,12 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
 
   // Debug: log error changes
   useEffect(() => {
-    // eslint-disable-next-line no-console
+     
     console.log('AIQG:errors', form.formState.errors, 'isValid', form.formState.isValid)
   }, [form.formState.errors, form.formState.isValid])
 
   const onSubmit = async (data: ConfigSchema) => {
-    // eslint-disable-next-line no-console
+     
     console.log('AIQG:onSubmit payload', data)
     const config = {
       jdText: data.jdText,
@@ -102,7 +102,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
   }
 
   const onInvalid = (errors: any) => {
-    // eslint-disable-next-line no-console
+     
     console.log('AIQG:onInvalid', errors)
   }
 
@@ -180,7 +180,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
                   .map((s) => s.trim())
                   .filter(Boolean)
                 form.setValue('techStack', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
-                // eslint-disable-next-line no-console
+                 
                 console.log('AIQG:techStack set', arr)
               }}
             />
@@ -201,7 +201,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
                   .map((s) => s.trim())
                   .filter(Boolean)
                 form.setValue('codeLanguages', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
-                // eslint-disable-next-line no-console
+                 
                 console.log('AIQG:codeLanguages set', arr)
               }}
             />

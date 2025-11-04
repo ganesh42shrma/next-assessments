@@ -1,9 +1,8 @@
 'use client'
 
-import { useSession, signOut } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { FileText, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import UserSidebar from '@/components/UserSidebar'
