@@ -38,6 +38,28 @@ export default function AdminCodeTesterPage() {
   const code = codeByLang[selectedLang] || ''
   const [isRunning, setIsRunning] = useState(false)
   const [testResults, setTestResults] = useState<Array<{ pass: boolean; name: string; stdout?: string; stderr?: string; time?: string }>>([])
+  const [entryFn, setEntryFn] = useState<string>('')
+  const detectedFns = useMemo(() => {
+    // naive extraction for selector: class Solution methods and top-level functions
+    const names = new Set<string>()
+    try {
+      const code = codeByLang[selectedLang] || ''
+      const classBody = (code.match(/class\s+Solution\s*\{([\s\S]*?)\}/) || [])[1] || ''
+      const methodRegex = /(\w+)\s*\(/g
+      let m
+      while ((m = methodRegex.exec(classBody)) !== null) {
+        const n = m[1]
+        if (n && n !== 'constructor') names.add(n)
+      }
+      const funcRegex = /function\s+([a-zA-Z0-9_]+)\s*\(/g
+      let f
+      while ((f = funcRegex.exec(code)) !== null) {
+        const n = f[1]
+        if (n) names.add(n)
+      }
+    } catch {}
+    return Array.from(names)
+  }, [selectedLang, codeByLang])
 
   useEffect(() => {
     let ignore = false
@@ -89,6 +111,7 @@ export default function AdminCodeTesterPage() {
             language: selectedLang,
             stdin: tc.input || '',
             expectedOutput: tc.expectedOutput || undefined,
+            functionName: entryFn || undefined,
           }),
         })
         const result = await response.json()
@@ -186,6 +209,15 @@ export default function AdminCodeTesterPage() {
             >
               {languageConfigs.map((cfg) => (
                 <option key={cfg.language} value={cfg.language}>{cfg.language.toUpperCase()}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600">Entry function:</label>
+            <select className="border rounded px-2 py-1 text-sm" value={entryFn} onChange={e => setEntryFn(e.target.value)}>
+              <option value="">Auto</option>
+              {detectedFns.map(n => (
+                <option key={n} value={n}>{n}</option>
               ))}
             </select>
           </div>

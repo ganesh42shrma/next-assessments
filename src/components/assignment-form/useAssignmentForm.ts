@@ -59,8 +59,11 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
     })
     const questionIds = assignment.questions?.map((q: any) => (typeof q === 'string' ? q : q._id)) || []
     const userIds = assignment.assignedTo?.map((u: any) => (typeof u === 'string' ? u : u._id)) || []
-    setSelectedQuestions(questionIds)
-    setSelectedUsers(userIds)
+    // Use setTimeout to avoid synchronous setState in effect
+    setTimeout(() => {
+      setSelectedQuestions(questionIds)
+      setSelectedUsers(userIds)
+    }, 0)
   }, [assignment, form])
 
   const filteredQuestions = questions.filter(q =>

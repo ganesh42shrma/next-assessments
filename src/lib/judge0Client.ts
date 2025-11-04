@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { JUDGE0_LANGUAGES } from '@/utils/constants'
 import { AppError } from '@/utils/errorHandler'
+import { buildHarnessJS } from '@/lib/harness/javascript'
+import { buildHarnessPy } from '@/lib/harness/python'
 
 // Compiler service base URL
 const COMPILER_SERVICE_URL = process.env.COMPILER_SERVICE_URL || 'https://compiler.machinehack.com'
@@ -43,6 +45,13 @@ async function executePythonWithPyodide(
   timeAllowed: number = 5
 ): Promise<Judge0Result> {
   try {
+    try {
+      const srcLen = (sourceCode || '').length
+      const srcPrev = (sourceCode || '').slice(0, 200)
+      const stdinPrev = (stdin || '').toString().slice(0, 160)
+      const expPrev = (expectedOutput || '').toString().slice(0, 160)
+      console.log(`[Judge0][Pyodide][REQ] srcLen=${srcLen} srcPreview="${srcPrev}${srcLen > 200 ? '…' : ''}" stdinPreview="${stdinPrev}${(stdin || '').length > 160 ? '…' : ''}" expectedPreview="${expPrev}${(expectedOutput || '').length > 160 ? '…' : ''}" timeAllowed=${timeAllowed}`)
+    } catch {}
     const response = await compilerClient.post('/', {
       sourceCode,
       testCase: stdin,
@@ -78,6 +87,12 @@ async function executeWithJudge0CE(
   expectedOutput?: string
 ): Promise<Judge0Result> {
   try {
+    try {
+      const srcLen = (sourceCode || '').length
+      const srcPrev = (sourceCode || '').slice(0, 200)
+      const expPrev = (expectedOutput || '').toString().slice(0, 160)
+      console.log(`[Judge0][CE][REQ] languageId=${languageId} srcLen=${srcLen} srcPreview="${srcPrev}${srcLen > 200 ? '…' : ''}" expectedPreview="${expPrev}${(expectedOutput || '').length > 160 ? '…' : ''}"`)
+    } catch {}
     const response = await compilerClient.post('/judge0-ce', {
       source_code: sourceCode,
       language_id: languageId,
@@ -140,7 +155,8 @@ export async function submitCodeAndWait(
 export function wrapCodeForExecution(
   sourceCode: string,
   language: string,
-  stdin: string
+  stdin: string,
+  selectedFunctionName?: string
 ): { wrappedCode: string; processedStdin: string } {
   // Auto-harness common patterns for direct /api/judge0/run calls when stdin provided
   const hasInput = typeof stdin === 'string' && stdin.trim().length > 0
@@ -151,13 +167,16 @@ export function wrapCodeForExecution(
   }
 
   // Parse stdin into structured inputs
-  let inputKind: 'nums_target' | 'array_only' | 'string_param' | 'two_params' | 'raw' = 'raw'
+  let inputKind: 'nums_target' | 'array_only' | 'string_param' | 'two_params' | 'tree' | 'graph' | 'oop' | 'raw' = 'raw'
   let nums: number[] = []
   let target = 0
   let strs: string[] = []
   let strParam = ''
   let paramA: any = null
   let paramB: any = null
+  let treeObj: any = null
+  let graphObj: any = null
+  let oopSpec: { className?: string; ctorArgs?: any[]; method?: string; args?: any[] } | null = null
 
   // A) nums/target pattern: "nums = [...], target = X" or "[...], X"
   const numsMatch = stdin.match(/\[(.*?)\]/i)
@@ -190,6 +209,39 @@ export function wrapCodeForExecution(
         // C) Single string parameter like "23" or "babad"
         strParam = parsed
         inputKind = 'string_param'
+      } else if (parsed && typeof parsed === 'object') {
+        // Object schema based inputs for advanced kinds
+        if (Array.isArray((parsed as any).tree)) {
+          treeObj = { tree: (parsed as any).tree }
+          inputKind = 'tree'
+        } else if ((parsed as any).graph || (parsed as any).edges || (parsed as any).adj) {
+          const n = typeof (parsed as any).n === 'number' ? (parsed as any).n : null
+          const edges = Array.isArray((parsed as any).edges) ? (parsed as any).edges : []
+          const adj = Array.isArray((parsed as any).adj) ? (parsed as any).adj : null
+          graphObj = { n, edges, adj }
+          inputKind = 'graph'
+        } else if ((parsed as any).oop || (parsed as any).className || (parsed as any).method) {
+          const spec = (parsed as any).oop || parsed
+          oopSpec = {
+            className: spec.className || 'Solution',
+            ctorArgs: Array.isArray(spec.ctorArgs) ? spec.ctorArgs : [],
+            method: spec.method,
+            args: Array.isArray(spec.args) ? spec.args : [],
+          }
+          inputKind = 'oop'
+        }
+      }
+    } catch {}
+
+    // D) Heuristic: two arrays separated by a comma without outer brackets → treat as two_params
+    try {
+      const m = stdin.match(/^\s*(\[.*\])\s*,\s*(\[.*\])\s*$/s)
+      if (m && m[1] && m[2]) {
+        const aTry = JSON.parse(m[1])
+        const bTry = JSON.parse(m[2])
+        paramA = aTry
+        paramB = bTry
+        inputKind = 'two_params'
       }
     } catch {}
   }
@@ -215,6 +267,13 @@ export function wrapCodeForExecution(
   const detectFnName = (code: string, langKey: string): string => {
     try {
       if (langKey === 'javascript') {
+        // Prefer canonical LeetCode method names when present
+        const preferredNames = ['addTwoNumbers', 'twoSum', 'longestPalindrome', 'reverseList']
+        const hasPreferredInClass = (name: string) => new RegExp(`class\\s+Solution[\\s\\S]*?\\b${name}\\s*\\(`).test(code)
+        const hasPreferredStandalone = (name: string) => new RegExp(`function\\s+${name}\\s*\\(`).test(code)
+        for (const name of preferredNames) {
+          if (hasPreferredInClass(name) || hasPreferredStandalone(name)) return name
+        }
         // Try class method first
         const mMethod = code.match(/class\s+\w+\s*\{[\s\S]*?(\w+)\s*\([^)]*\)\s*\{/)
         if (mMethod && mMethod[1] && !['constructor'].includes(mMethod[1])) return mMethod[1]
@@ -223,8 +282,14 @@ export function wrapCodeForExecution(
         if (m && m[1]) return m[1]
       }
       if (langKey === 'python') {
+        // Prefer canonical names if present under class Solution
+        const preferredNames = ['addTwoNumbers', 'twoSum', 'longestPalindrome', 'reverseList']
+        for (const name of preferredNames) {
+          const re = new RegExp(`class\\s+Solution[^{}]*:[\\s\\S]*?def\\s+${name}\\s*\\(`)
+          if (re.test(code)) return name
+        }
         // Prefer class Solution.method
-        const mClass = code.match(/class\s+Solution[^{]*:[\s\S]*?def\s+([a-zA-Z0-9_]+)\s*\(/)
+        const mClass = code.match(/class\s+Solution[^\{]*:[\s\S]*?def\s+([a-zA-Z0-9_]+)\s*\(/)
         if (mClass && mClass[1] && mClass[1] !== '__init__') return mClass[1]
         const mDef = code.match(/def\s+([a-zA-Z0-9_]+)\s*\(/)
         if (mDef && mDef[1]) return mDef[1]
@@ -233,53 +298,130 @@ export function wrapCodeForExecution(
     return 'solve'
   }
 
+  // Extract candidate function names with arity information
+  const getCandidatesByArity = (code: string, langKey: string, expectedArity: number): string[] => {
+    const candidates: Array<{ name: string; score: number }> = []
+    try {
+      if (langKey === 'javascript') {
+        // class Solution methods
+        const classBodyMatch = code.match(/class\s+Solution\s*\{([\s\S]*?)\}/)
+        if (classBodyMatch) {
+          const body = classBodyMatch[1]
+          const methodRegex = /(\w+)\s*\(([^)]*)\)\s*\{/g
+          let mm
+          while ((mm = methodRegex.exec(body)) !== null) {
+            const name = mm[1]
+            if (name === 'constructor') continue
+            const params = (mm[2] || '').split(',').map(s => s.trim()).filter(Boolean)
+            const arity = params.length
+            const score = Math.abs(arity - expectedArity)
+            candidates.push({ name, score })
+          }
+        }
+        // standalone functions
+        const funcRegex = /function\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)\s*\{/g
+        let fm
+        while ((fm = funcRegex.exec(code)) !== null) {
+          const name = fm[1]
+          const params = (fm[2] || '').split(',').map(s => s.trim()).filter(Boolean)
+          const arity = params.length
+          const score = Math.abs(arity - expectedArity) + 0.5 // deprioritize standalone slightly
+          candidates.push({ name, score })
+        }
+      } else if (langKey === 'python') {
+        // class Solution methods
+        const classMatch = code.match(/class\s+Solution[^:]*:\s*([\s\S]*)/)
+        if (classMatch) {
+          const body = classMatch[1]
+          const defRegex = /def\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)\s*:/g
+          let dm
+          while ((dm = defRegex.exec(body)) !== null) {
+            const name = dm[1]
+            if (name === '__init__') continue
+            const params = (dm[2] || '').split(',').map(s => s.trim()).filter(Boolean)
+            // discount self
+            const arity = Math.max(0, params.filter(p => p !== 'self').length)
+            const score = Math.abs(arity - expectedArity)
+            candidates.push({ name, score })
+          }
+        }
+        // top-level defs
+        const topDefRegex = /def\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)\s*:/g
+        let tm
+        while ((tm = topDefRegex.exec(code)) !== null) {
+          const name = tm[1]
+          const params = (tm[2] || '').split(',').map(s => s.trim()).filter(Boolean)
+          const arity = params.length
+          const score = Math.abs(arity - expectedArity) + 0.5
+          candidates.push({ name, score })
+        }
+      }
+    } catch {}
+    // unique by name, sorted by score asc
+    const uniq = new Map<string, number>()
+    for (const c of candidates) {
+      if (!uniq.has(c.name) || (uniq.get(c.name)! > c.score)) uniq.set(c.name, c.score)
+    }
+    return Array.from(uniq.entries()).sort((a, b) => a[1] - b[1]).map(e => e[0])
+  }
+
   if (lang === 'javascript') {
-    const fnName = detectFnName(sourceCode, 'javascript')
+    const expectedArity = inputKind === 'two_params' || inputKind === 'nums_target' ? 2 : (inputKind === 'array_only' || inputKind === 'string_param') ? 1 : 0
+    const autoCandidates = getCandidatesByArity(sourceCode, 'javascript', expectedArity)
+    const candidates = Array.from(new Set([selectedFunctionName, ...autoCandidates].filter(Boolean))) as string[]
+    const fnName = candidates[0] || detectFnName(sourceCode, 'javascript')
     let harness = ''
     if (inputKind === 'nums_target') {
-      harness = `\n;(() => {\n  const nums = ${JSON.stringify(nums)};\n  const target = ${JSON.stringify(target)};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(nums, target); } catch { try { res = ${fnName}(nums, target); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+      harness = buildHarnessJS('nums_target', { nums, target }, candidates, fnName)
     } else if (inputKind === 'array_only') {
-      const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
-      harness = `\n;(() => {\n  const arr = ${arrJson};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(arr); } catch { try { res = ${fnName}(arr); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+      const arr = strs.length ? strs : nums
+      harness = buildHarnessJS('array_only', { arr }, candidates, fnName)
     } else if (inputKind === 'two_params') {
-      const aJson = JSON.stringify(paramA)
-      const bJson = JSON.stringify(paramB)
-      harness = `\n;(() => {\n  const a = ${aJson};\n  const b = ${bJson};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(a, b); } catch { try { res = ${fnName}(a, b); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+      harness = buildHarnessJS('two_params', { a: paramA, b: paramB }, candidates, fnName)
     } else if (inputKind === 'string_param') {
-      harness = `\n;(() => {\n  const param = ${JSON.stringify(strParam)};\n  let res;\n  try { const inst = new Solution(); res = inst.${fnName}(param); } catch { try { res = ${fnName}(param); } catch { res = null; } }\n  console.log(JSON.stringify(res === undefined ? null : res));\n})();\n`
+      harness = buildHarnessJS('string_param', { str: strParam }, candidates, fnName)
+    } else if (inputKind === 'tree') {
+      harness = buildHarnessJS('tree', { tree: treeObj?.tree }, candidates, fnName)
+    } else if (inputKind === 'graph') {
+      harness = buildHarnessJS('graph', { graph: graphObj || {} } as any, candidates, fnName)
+    } else if (inputKind === 'oop') {
+      harness = buildHarnessJS('oop', { oop: oopSpec || {} } as any, candidates, fnName)
     } else {
-      harness = `\n;(() => { try { let res; try { const inst = new Solution(); res = inst.${fnName}(); } catch { res = ${fnName}(); } console.log(JSON.stringify(res)); } catch(e){ console.log(''); } })();\n`
+      harness = buildHarnessJS('raw', {}, candidates, fnName)
     }
     return { wrappedCode: `${sourceCode}\n${harness}`, processedStdin: '' }
   }
 
   if (lang === 'python') {
-    const fnName = detectFnName(sourceCode, 'python')
+    const expectedArity = inputKind === 'two_params' || inputKind === 'nums_target' ? 2 : (inputKind === 'array_only' || inputKind === 'string_param') ? 1 : 0
+    const autoCandidates = getCandidatesByArity(sourceCode, 'python', expectedArity)
+    const candidates = Array.from(new Set([selectedFunctionName, ...autoCandidates].filter(Boolean))) as string[]
+    const fnName = candidates[0] || detectFnName(sourceCode, 'python')
     
     // Add typing imports if code uses type hints but doesn't import them
-    let imports = ''
     const needsTyping = /\b(List|Dict|Set|Tuple|Optional|Union|Any)\[/.test(sourceCode)
     const hasTypingImport = /from typing import|import typing/.test(sourceCode)
-    if (needsTyping && !hasTypingImport) {
-      imports = 'from typing import List, Dict, Set, Tuple, Optional, Union, Any\n'
-    }
-    
+    const addTyping = needsTyping && !hasTypingImport
     let harness = ''
     if (inputKind === 'nums_target') {
-      harness = `\nif __name__ == "__main__":\n    import json\n    nums = ${JSON.stringify(nums)}\n    target = ${JSON.stringify(target)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(nums, target)\n        else:\n            res = ${fnName}(nums, target)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+      harness = buildHarnessPy('nums_target', { nums, target }, candidates, fnName, addTyping)
     } else if (inputKind === 'array_only') {
-      const arrJson = strs.length ? JSON.stringify(strs) : JSON.stringify(nums)
-      harness = `\nif __name__ == "__main__":\n    import json\n    arr = ${arrJson}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(arr)\n        else:\n            res = ${fnName}(arr)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+      const arr = strs.length ? strs : nums
+      harness = buildHarnessPy('array_only', { arr }, candidates, fnName, addTyping)
     } else if (inputKind === 'two_params') {
-      const aJson = JSON.stringify(paramA)
-      const bJson = JSON.stringify(paramB)
-      harness = `\nif __name__ == "__main__":\n    import json\n    a = ${aJson}\n    b = ${bJson}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(a, b)\n        else:\n            res = ${fnName}(a, b)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+      harness = buildHarnessPy('two_params', { a: paramA, b: paramB }, candidates, fnName, addTyping)
     } else if (inputKind === 'string_param') {
-      harness = `\nif __name__ == "__main__":\n    import json\n    param = ${JSON.stringify(strParam)}\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')(param)\n        else:\n            res = ${fnName}(param)\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+      harness = buildHarnessPy('string_param', { str: strParam }, candidates, fnName, addTyping)
+    } else if (inputKind === 'tree') {
+      harness = buildHarnessPy('tree', { tree: treeObj?.tree }, candidates, fnName, addTyping)
+    } else if (inputKind === 'graph') {
+      harness = buildHarnessPy('graph', { graph: graphObj || {} } as any, candidates, fnName, addTyping)
+    } else if (inputKind === 'oop') {
+      harness = buildHarnessPy('oop', { oop: oopSpec || {} } as any, candidates, fnName, addTyping)
     } else {
-      harness = `\nif __name__ == "__main__":\n    import json\n    try:\n        try:\n            _sol = Solution()\n        except Exception:\n            _sol = None\n        if _sol is not None and hasattr(_sol, '${fnName}'):\n            res = getattr(_sol, '${fnName}')()\n        else:\n            res = ${fnName}()\n    except Exception:\n        res = None\n    print(json.dumps(res))\n`
+      harness = buildHarnessPy('raw', {}, candidates, fnName, addTyping)
     }
-    return { wrappedCode: `${imports}${sourceCode}\n${harness}`, processedStdin: '' }
+    return { wrappedCode: `${sourceCode}\n${harness}`, processedStdin: '' }
   }
 
   // Default: no wrapping for other languages

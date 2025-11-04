@@ -12,14 +12,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { sourceCode, language, stdin, expectedOutput } = body
+    const { sourceCode, language, stdin, expectedOutput, functionName } = body
 
     if (!sourceCode || !language) {
       throw new AppError('Source code and language are required', 400)
     }
 
     // Wrap the code for execution
-    const { wrappedCode, processedStdin } = wrapCodeForExecution(sourceCode, language, stdin || '')
+    const { wrappedCode, processedStdin } = wrapCodeForExecution(sourceCode, language, stdin || '', functionName)
 
     const languageId = getLanguageId(language)
     const result = await submitCodeAndWait(wrappedCode, languageId, processedStdin, expectedOutput)
