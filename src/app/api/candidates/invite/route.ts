@@ -74,8 +74,8 @@ export async function POST(request: NextRequest) {
     const inviter = await User.findById(token.sub).select('name')
     const inviterName = inviter?.name || 'Administrator'
 
-    // Send invitation email
-    const inviteLink = `${process.env.NEXTAUTH_URL}/invite?token=${inviteToken}`
+    // Send invitation email with single-step setup link
+    const inviteLink = `${process.env.NEXTAUTH_URL}/setup-account?token=${inviteToken}`
     await sendCandidateInviteEmail(
       email.toLowerCase(),
       name,

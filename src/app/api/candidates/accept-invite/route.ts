@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
-import { sendEmailVerificationEmail } from '@/lib/sesMailer'
-import crypto from 'crypto'
 import { z } from 'zod'
 import Notification from '@/models/Notification'
 
@@ -36,37 +34,27 @@ export async function POST(request: NextRequest) {
     user.resetToken = undefined
     user.resetExpires = undefined
 
-    // Generate email verification token
-    const verificationToken = crypto.randomBytes(32).toString('hex')
-    const verificationExpires = new Date(Date.now() + 24 * 3600000) // 24 hours
-    
-    user.emailVerificationToken = verificationToken
-    user.emailVerificationExpires = verificationExpires
+    // Single-step: verify email immediately upon successful password setup
+    user.emailVerified = true
+    user.emailVerificationToken = undefined
+    user.emailVerificationExpires = undefined
 
     await user.save()
-
-    // Send email verification email
-    const verificationLink = `${process.env.NEXTAUTH_URL}/api/auth/verify-email?token=${verificationToken}`
-    await sendEmailVerificationEmail(
-      user.email,
-      user.name,
-      verificationLink
-    )
 
     // Notify inviter (HR/admin)
     if (user.invitedBy) {
       await Notification.create({
         user: user.invitedBy,
-        title: 'Invitation accepted',
-        body: `${user.name} has set a password. Awaiting email verification.`,
+        title: 'Invitation completed',
+        body: `${user.name} has set a password and verified their email.`,
         type: 'success',
         meta: { userId: user._id },
       })
     }
 
     return NextResponse.json(
-      { 
-        message: 'Account created successfully. Please check your email to verify your account.',
+      {
+        message: 'Account created successfully. Your email is now verified, you can log in.',
         user: {
           _id: user._id,
           email: user.email,

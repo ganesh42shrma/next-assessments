@@ -18,7 +18,7 @@ export async function sendInviteEmail(
   loginLink: string,
   resetToken: string
 ) {
-  const inviteLink = `${process.env.NEXTAUTH_URL}/invite?token=${resetToken}`
+  const inviteLink = `${process.env.NEXTAUTH_URL}/setup-account?token=${resetToken}`
 
   const { subject, html } = await resolveTemplate('invite', {
     name,
