@@ -27,7 +27,7 @@ export async function sendInviteEmail(
     loginLink,
   }, {
     subject: `Assessment Invitation: ${assessmentTitle}`,
-    html: `<!DOCTYPE html><html><body><h1>Assessment Invitation</h1><p>Hello ${name},</p><p>You have been invited to take ${assessmentTitle}.</p><p><a href="${inviteLink}">Accept invitation</a></p><p>Login: <a href="${loginLink}">${loginLink}</a></p></body></html>`
+    html: `<!DOCTYPE html><html><body><h1>Assessment Invitation</h1><p>Hello ${name},</p><p>You have been invited to take ${assessmentTitle}.</p><p><a href="${loginLink}">Open your assessment preview</a></p></body></html>`
   })
 
   const command = new SendEmailCommand({

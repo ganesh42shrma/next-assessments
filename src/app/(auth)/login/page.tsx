@@ -22,11 +22,14 @@ export default function LoginPage() {
   const router = useRouter()
 
   // Check for URL parameters
+  const [nextUrl, setNextUrl] = useState<string | null>(null)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const verified = params.get('verified')
     const message = params.get('message')
     const errorParam = params.get('error')
+    const nextParam = params.get('next')
+    if (nextParam) setNextUrl(nextParam)
     
     if (verified === 'true') {
       setSuccess('Email verified successfully! You can now log in.')
@@ -80,13 +83,18 @@ export default function LoginPage() {
         // Get the session to determine redirect
         const session = await getSession()
         if (session?.user) {
-          const role = session.user.role
-          if (role === 'admin') {
-            router.push('/admin/questions')
-          } else if (role === 'hr') {
-            router.push('/hr/dashboard')
+          // If a next URL is provided, prefer it
+          if (nextUrl) {
+            router.push(nextUrl)
           } else {
-            router.push('/user/dashboard')
+            const role = session.user.role
+            if (role === 'admin') {
+              router.push('/admin/questions')
+            } else if (role === 'hr') {
+              router.push('/hr/dashboard')
+            } else {
+              router.push('/user/dashboard')
+            }
           }
         }
       }
