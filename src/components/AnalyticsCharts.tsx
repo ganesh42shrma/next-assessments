@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, AreaChart, Area, ScatterChart, Scatter } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, ScatterChart, Scatter } from 'recharts'
 import {
   DndContext,
   closestCenter,
@@ -24,7 +24,7 @@ import { useState } from 'react'
 import { CREAM, CREAM_DARK, GRAY_TEXT } from './hr-charts/config'
 import { useHRChartsData } from './hr-charts/useHRChartsData'
 
-interface HRChartsProps {
+interface AnalyticsChartsProps {
   stats: {
     totalSubmissions: number
     averageScore: number
@@ -76,7 +76,6 @@ function SortableChartItem({ item }: SortableChartItemProps) {
     opacity: isDragging ? 0.5 : 1,
   }
 
-  // Get grid classes based on size for bento layout
   const getGridClasses = (size: string) => {
     switch (size) {
       case 'small':
@@ -114,8 +113,7 @@ function SortableChartItem({ item }: SortableChartItemProps) {
   )
 }
 
-export default function HRCharts({ stats, submissions }: HRChartsProps) {
-  // Chart order state
+export default function AnalyticsCharts({ stats, submissions }: AnalyticsChartsProps) {
   const [chartOrder, setChartOrder] = useState([
     'score-distribution',
     'status', 
@@ -124,7 +122,6 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
     'score-vs-time'
   ])
 
-  // Drag and drop sensors
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -132,7 +129,6 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
     })
   )
 
-  // Handle drag end
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
 
@@ -148,7 +144,6 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
 
   const { scoreData, statusData, assignmentData, monthlyData, scoreVsTimeData, tooltipStyle } = useHRChartsData({ stats, submissions })
 
-  // Create individual chart components
   const createScoreDistributionChart = () => (
     <Card className="h-full">
       <CardHeader className="pb-3">
@@ -192,7 +187,6 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
                 cy="50%"
                 labelLine={false}
                 label={({ percent, cx, cy }) => (
-                  // custom label for better contrast
                   <text x={cx} y={cy} dy={4} textAnchor="middle" fill={GRAY_TEXT as any} style={{ fontSize: 12 }}>
                     {`${(Number(percent ?? 0) * 100).toFixed(0)}%`}
                   </text>
@@ -329,46 +323,14 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
     </Card>
   )
 
-  // Create chart items array with different sizes for bento layout
   const chartItems: ChartItem[] = [
-    {
-      id: 'score-distribution',
-      type: 'score-distribution',
-      title: 'Score Distribution',
-      size: 'wide',
-      component: createScoreDistributionChart()
-    },
-    {
-      id: 'status',
-      type: 'status',
-      title: 'Status',
-      size: 'large',
-      component: createStatusChart()
-    },
-    {
-      id: 'assignment-performance',
-      type: 'assignment-performance',
-      title: 'Assignment Performance',
-      size: 'medium',
-      component: createAssignmentPerformanceChart()
-    },
-    {
-      id: 'monthly-trends',
-      type: 'monthly-trends',
-      title: 'Monthly Trends',
-      size: 'medium',
-      component: createMonthlyTrendsChart()
-    },
-    {
-      id: 'score-vs-time',
-      type: 'score-vs-time',
-      title: 'Score vs Submission Time',
-      size: 'small',
-      component: createScoreVsTimeChart()
-    }
+    { id: 'score-distribution', type: 'score-distribution', title: 'Score Distribution', size: 'wide', component: createScoreDistributionChart() },
+    { id: 'status', type: 'status', title: 'Status', size: 'large', component: createStatusChart() },
+    { id: 'assignment-performance', type: 'assignment-performance', title: 'Assignment Performance', size: 'medium', component: createAssignmentPerformanceChart() },
+    { id: 'monthly-trends', type: 'monthly-trends', title: 'Monthly Trends', size: 'medium', component: createMonthlyTrendsChart() },
+    { id: 'score-vs-time', type: 'score-vs-time', title: 'Score vs Submission Time', size: 'small', component: createScoreVsTimeChart() },
   ]
 
-  // Get ordered chart items
   const orderedChartItems = chartOrder.map(id => 
     chartItems.find(item => item.id === id)
   ).filter(Boolean) as ChartItem[]
@@ -392,3 +354,5 @@ export default function HRCharts({ stats, submissions }: HRChartsProps) {
     </DndContext>
   )
 }
+
+

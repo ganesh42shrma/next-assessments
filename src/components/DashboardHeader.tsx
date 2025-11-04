@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { ReactNode } from 'react'
 import { Settings, User, Bell } from 'lucide-react'
 
-interface HRHeaderProps {
+interface DashboardHeaderProps {
   title: string
   description?: string
   action?: {
@@ -18,7 +18,7 @@ interface HRHeaderProps {
   notificationCount?: number
 }
 
-export default function HRHeader({
+export default function DashboardHeader({
   title,
   description,
   action,
@@ -28,7 +28,7 @@ export default function HRHeader({
   onProfileClick,
   onNotificationsClick,
   notificationCount = 0
-}: HRHeaderProps) {
+}: DashboardHeaderProps) {
   const getButtonVariant = () => {
     if (!action) return undefined
     return action.variant === 'secondary' ? 'outline' : 'default'
@@ -103,3 +103,5 @@ export default function HRHeader({
     </div>
   )
 }
+
+

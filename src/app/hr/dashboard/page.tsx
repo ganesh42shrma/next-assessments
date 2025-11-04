@@ -1,6 +1,6 @@
 'use client'
 
-import HRCharts from '@/components/HRCharts'
+import AnalyticsCharts from '@/components/AnalyticsCharts'
 import LoadingView from './components/LoadingView'
 import UnauthorizedView from './components/UnauthorizedView'
 import { useHRDashboard } from './hooks/useHRDashboard'
@@ -23,7 +23,7 @@ export default function HRDashboard() {
           <p className="hr-text-primary">{error}</p>
         </div>
       )}
-      {stats && <HRCharts stats={stats} submissions={submissions} />}
+      {stats && <AnalyticsCharts stats={stats} submissions={submissions} />}
     </div>
   )
 }

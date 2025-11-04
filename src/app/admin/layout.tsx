@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import HRHeader from '@/components/HRHeader'
+import DashboardHeader from '@/components/DashboardHeader'
 import NotificationDropdown from '@/components/NotificationDropdown'
 import AdminSidebar from '@/components/AdminSidebar'
  
@@ -45,14 +45,14 @@ export default function AdminLayout({
     <div className="min-h-screen bg-background text-foreground">
       <AdminSidebar onToggle={setSidebarCollapsed} />
       <div className={`transition-all duration-300 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} min-h-screen`}>
-        <HRHeader
+        <DashboardHeader
           title="Admin Dashboard"
           description="Manage questions and assignments"
           onSettingsClick={() => router.push('/admin/settings')}
           onProfileClick={() => router.push('/admin/profile')}
         >
           <NotificationDropdown />
-        </HRHeader>
+        </DashboardHeader>
         <main className="py-6 min-h-[calc(100vh-4rem)] overflow-auto">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {children}

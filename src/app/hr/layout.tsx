@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import HRSidebar from '@/components/HRSidebar'
-import HRHeader from '@/components/HRHeader'
+import DashboardHeader from '@/components/DashboardHeader'
 import NotificationDropdown from '@/components/NotificationDropdown'
 
 export default function HRLayout({
@@ -67,14 +67,14 @@ export default function HRLayout({
       {/* Main content */}
       <div className={`transition-all duration-300 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} h-full overflow-hidden`}>
         {/* Sticky Header */}
-        <HRHeader
+        <DashboardHeader
           title="HR Dashboard"
           description="Manage candidates and submissions"
           onSettingsClick={() => router.push('/hr/settings')}
           onProfileClick={() => router.push('/hr/profile')}
         >
           <NotificationDropdown />
-        </HRHeader>
+        </DashboardHeader>
         
         <main className="py-6 h-[calc(100vh-4rem)] overflow-auto">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-full overflow-auto">
