@@ -7,6 +7,8 @@ import { generateAssessmentReport } from '@/lib/pdfGenerator'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 
+export const runtime = 'nodejs'
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -55,9 +57,9 @@ export async function GET(
       },
     }
 
-    const pdfBuffer = generateAssessmentReport(submissionWithDetails)
+    const pdfBuffer = await generateAssessmentReport(submissionWithDetails)
 
-    return new NextResponse(pdfBuffer as unknown as BodyInit, {
+    return new NextResponse(pdfBuffer, {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="assessment-report-${submission._id}.pdf"`,

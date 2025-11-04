@@ -57,16 +57,21 @@ export async function GET(request: NextRequest) {
       if (maxScore) query.totalScore.$lte = parseInt(maxScore)
     }
 
-    if (startDate || endDate) {
-      query.submittedAt = {}
-      if (startDate) query.submittedAt.$gte = new Date(startDate)
-      if (endDate) query.submittedAt.$lte = new Date(endDate)
-    }
-
+    // Handle date filtering - combine with status if needed
     if (status === 'submitted') {
       query.submittedAt = { $exists: true }
+      if (startDate) query.submittedAt.$gte = new Date(startDate)
+      if (endDate) query.submittedAt.$lte = new Date(endDate)
     } else if (status === 'draft') {
       query.submittedAt = { $exists: false }
+      // Drafts don't have submittedAt, so date filters don't apply
+    } else {
+      // No status filter, but date filters might apply
+      if (startDate || endDate) {
+        query.submittedAt = {}
+        if (startDate) query.submittedAt.$gte = new Date(startDate)
+        if (endDate) query.submittedAt.$lte = new Date(endDate)
+      }
     }
 
     const submissions = await Submission.find(query)
