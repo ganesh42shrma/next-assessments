@@ -45,11 +45,8 @@ export async function PUT(
     const body = await req.json()
     const { title, description, prompt, variables, isActive } = body
 
-    if (!prompt || !title) {
-      return NextResponse.json({ error: 'Prompt and title are required' }, { status: 400 })
-    }
-
     const existing = await Prompt.findOne({ type })
+
     if (existing) {
       existing.title = title ?? existing.title
       existing.description = description ?? existing.description
@@ -60,19 +57,24 @@ export async function PUT(
       existing.updatedBy = (session as any).user.id
       await existing.save()
       return NextResponse.json({ prompt: existing })
-    } else {
-      // Create new prompt if it doesn't exist
-      const newPrompt = await Prompt.create({
-        type,
-        title,
-        description: description || '',
-        prompt,
-        variables: variables || [],
-        isActive: isActive !== undefined ? isActive : true,
-        updatedBy: (session as any).user.id,
-      })
-      return NextResponse.json({ prompt: newPrompt }, { status: 201 })
     }
+
+    // Creating a new prompt requires at minimum title and prompt
+    if (!prompt || !title) {
+      return NextResponse.json({ error: 'Prompt and title are required to create a new prompt' }, { status: 400 })
+    }
+
+    const newPrompt = await Prompt.create({
+      type,
+      title,
+      description: description || '',
+      prompt,
+      variables: variables || [],
+      isActive: isActive !== undefined ? isActive : true,
+      updatedBy: (session as any).user.id,
+      version: 1,
+    })
+    return NextResponse.json({ prompt: newPrompt }, { status: 201 })
   } catch (error: any) {
     console.error('Error updating prompt:', error)
     return NextResponse.json({ error: error.message || 'Failed to update prompt' }, { status: 500 })

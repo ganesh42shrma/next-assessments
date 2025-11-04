@@ -47,11 +47,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold">Analytics</h1>
-        <p className="text-sm text-muted-foreground mt-1">High-level overview of assessments, questions, and candidate activity.</p>
-      </div>
+    <div className="container mx-auto p-6 space-y-6">
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
           <p className="text-red-800">{error}</p>
