@@ -125,7 +125,7 @@ export function buildHarnessJS(
       '',
     ].join('\n')
   }
-  return `\n;(() => { try { let res; try { const inst = new Solution(); res = inst.${primaryFnName}(); } catch { res = ${primaryFnName}(); } console.log(JSON.stringify(res)); } catch(e){ console.log(''); } })();\n`
+  return `\n;(() => { try { let res; try { const inst = new Solution(); res = inst.${primaryFnName}(); } catch { res = ${primaryFnName}(); } console.log(JSON.stringify(res === undefined ? null : res)); } catch(e){ console.log(''); } })();\n`
 }
 
 
