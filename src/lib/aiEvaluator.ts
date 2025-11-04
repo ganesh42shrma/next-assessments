@@ -1,5 +1,5 @@
 import { HfInference } from '@huggingface/inference'
-import { AIFeedback } from '@/types/grading'
+import { AIFeedback, OverallFeedback } from '@/types/grading'
 
 const HUGGINGFACE_API_KEY = process.env.HUGGINGFACE_API_KEY!
 // Default model for AI grading
@@ -342,4 +342,118 @@ export async function checkForPII(text: string): Promise<string[]> {
   })
 
   return flaggedIssues
+}
+
+/**
+ * Generate overall assessment feedback by analyzing all question responses
+ */
+export async function generateOverallFeedback(
+  assignmentTitle: string,
+  questions: Array<{ prompt: string; type: string; maxScore: number }>,
+  responses: Array<{
+    answer: string
+    score: number
+    aiFeedback?: AIFeedback
+    aiInterviewResult?: any
+  }>,
+  totalScore: number,
+  maxTotalScore: number
+): Promise<OverallFeedback> {
+  try {
+    const percentage = maxTotalScore > 0 ? Math.round((totalScore / maxTotalScore) * 100) : 0
+    
+    // Build summary of all questions and responses
+    const questionSummaries = questions.map((q, idx) => {
+      const response = responses[idx]
+      const score = response?.score || 0
+      const maxScore = q.maxScore
+      const answerPreview = response?.answer ? response.answer.substring(0, 200) : 'No answer provided'
+      
+      let feedbackSummary = ''
+      if (response?.aiFeedback) {
+        feedbackSummary = `Feedback: ${response.aiFeedback.rationale}. Strengths: ${response.aiFeedback.insights?.strengths?.join(', ') || 'None'}. Weaknesses: ${response.aiFeedback.insights?.weaknesses?.join(', ') || 'None'}.`
+      } else if (response?.aiInterviewResult) {
+        feedbackSummary = `Interview Feedback: ${response.aiInterviewResult.detailedFeedback}. Communication: ${response.aiInterviewResult.evaluation.communication}/10, Technical: ${response.aiInterviewResult.evaluation.technicalKnowledge}/10, Problem Solving: ${response.aiInterviewResult.evaluation.problemSolving}/10.`
+      }
+      
+      return `Question ${idx + 1} (${q.type}, ${maxScore} pts):
+Type: ${q.type}
+Prompt: ${q.prompt.substring(0, 300)}
+Answer: ${answerPreview}
+Score: ${score}/${maxScore}
+${feedbackSummary}`
+    }).join('\n\n')
+
+    const prompt = `You are an expert assessment evaluator. Analyze the complete assessment submission and provide comprehensive overall feedback.
+
+ASSESSMENT: ${assignmentTitle}
+TOTAL SCORE: ${totalScore}/${maxTotalScore} (${percentage}%)
+
+QUESTION-BY-QUESTION BREAKDOWN:
+${questionSummaries}
+
+Please provide overall assessment feedback in the following JSON format (no additional text):
+{
+  "userFeedback": "A constructive, encouraging message for the candidate (2-3 sentences). Focus on what they did well and areas for improvement.",
+  "hrSummary": "A detailed paragraph (5-8 sentences) for HR/recruiters evaluating the candidate. Include: overall performance assessment, key strengths demonstrated, areas that need improvement, technical competency level, communication skills (if applicable), problem-solving ability, and hiring recommendation signal.",
+  "strengths": ["strength1", "strength2", "strength3", "strength4", "strength5"],
+  "weaknesses": ["weakness1", "weakness2", "weakness3"],
+  "recommendations": ["recommendation1", "recommendation2", "recommendation3", "recommendation4"],
+  "overallScore": ${percentage}
+}
+
+JSON Response:`
+
+    console.log('Generating overall assessment feedback...')
+    const t0 = Date.now()
+    const generatedText = await generateTextWithHF(prompt)
+    const durationMs = Date.now() - t0
+    console.log(`Overall feedback generation durationMs: ${durationMs}`)
+
+    // Parse the response
+    let cleaned = generatedText.trim()
+    cleaned = cleaned.replace(/```json\n?/g, '').replace(/```\n?/g, '')
+    
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/)
+    if (!jsonMatch) {
+      console.warn('No JSON found in overall feedback response:', generatedText.substring(0, 200))
+      throw new Error('No JSON found in response')
+    }
+
+    const parsed = JSON.parse(jsonMatch[0])
+    
+    // Validate and normalize
+    const overallFeedback: OverallFeedback = {
+      userFeedback: typeof parsed.userFeedback === 'string' && parsed.userFeedback.trim() 
+        ? parsed.userFeedback.trim() 
+        : `You scored ${percentage}% on this assessment. ${percentage >= 80 ? 'Excellent work!' : percentage >= 60 ? 'Good effort!' : 'Keep practicing and reviewing the material.'}`,
+      hrSummary: typeof parsed.hrSummary === 'string' && parsed.hrSummary.trim()
+        ? parsed.hrSummary.trim()
+        : `Candidate scored ${percentage}% (${totalScore}/${maxTotalScore}). Performance analysis: ${percentage >= 80 ? 'Strong' : percentage >= 60 ? 'Moderate' : 'Needs improvement'}.`,
+      strengths: Array.isArray(parsed.strengths) && parsed.strengths.length > 0
+        ? parsed.strengths.filter((s: any) => typeof s === 'string' && s.trim()).slice(0, 10)
+        : percentage >= 60 ? ['Demonstrated understanding of core concepts'] : [],
+      weaknesses: Array.isArray(parsed.weaknesses) && parsed.weaknesses.length > 0
+        ? parsed.weaknesses.filter((w: any) => typeof w === 'string' && w.trim()).slice(0, 10)
+        : percentage < 80 ? ['Areas for improvement identified'] : [],
+      recommendations: Array.isArray(parsed.recommendations) && parsed.recommendations.length > 0
+        ? parsed.recommendations.filter((r: any) => typeof r === 'string' && r.trim()).slice(0, 10)
+        : ['Continue practicing and building on current knowledge'],
+      overallScore: Math.min(Math.max(Math.round(Number(parsed.overallScore) || percentage), 0), 100),
+    }
+
+    return overallFeedback
+  } catch (error) {
+    console.error('Error generating overall feedback:', error)
+    // Return fallback feedback
+    const percentage = maxTotalScore > 0 ? Math.round((totalScore / maxTotalScore) * 100) : 0
+    return {
+      userFeedback: `You scored ${percentage}% on this assessment. ${percentage >= 80 ? 'Excellent work! Keep up the great effort.' : percentage >= 60 ? 'Good effort! There\'s room for improvement in some areas.' : 'Keep practicing and reviewing the material to improve your understanding.'}`,
+      hrSummary: `Candidate scored ${percentage}% (${totalScore}/${maxTotalScore} points) on the assessment "${assignmentTitle}". ${percentage >= 80 ? 'Strong performance indicating solid understanding of the material.' : percentage >= 60 ? 'Moderate performance with some areas needing attention.' : 'Performance indicates significant gaps in understanding that should be addressed.'} Review individual question feedback for detailed analysis.`,
+      strengths: percentage >= 60 ? ['Completed all questions', 'Demonstrated effort'] : [],
+      weaknesses: percentage < 80 ? ['Some concepts need reinforcement'] : [],
+      recommendations: ['Review feedback for each question', 'Focus on areas with lower scores', 'Practice similar problems'],
+      overallScore: percentage,
+    }
+  }
 }

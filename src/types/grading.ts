@@ -43,6 +43,15 @@ export interface QuestionResponse {
   score: number
 }
 
+export interface OverallFeedback {
+  userFeedback: string // Candidate-facing overall assessment feedback
+  hrSummary: string // HR-facing detailed overall assessment summary
+  strengths: string[]
+  weaknesses: string[]
+  recommendations: string[]
+  overallScore: number // Overall assessment score as percentage (0-100)
+}
+
 export interface Submission {
   _id: string
   user: string // User ID
@@ -51,6 +60,7 @@ export interface Submission {
   totalScore: number
   maxTotalScore: number
   feedbackGenerated: boolean
+  overallFeedback?: OverallFeedback
   startedAt: Date
   submittedAt?: Date
   createdAt: Date

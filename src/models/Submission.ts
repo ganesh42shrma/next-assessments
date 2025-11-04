@@ -99,6 +99,25 @@ const submissionSchema = new Schema({
     type: Boolean,
     default: false,
   },
+  overallFeedback: {
+    userFeedback: {
+      type: String,
+      description: 'Candidate-facing overall assessment feedback',
+    },
+    hrSummary: {
+      type: String,
+      description: 'HR-facing detailed overall assessment summary',
+    },
+    strengths: [String],
+    weaknesses: [String],
+    recommendations: [String],
+    overallScore: {
+      type: Number,
+      min: 0,
+      max: 100,
+      description: 'Overall assessment score as percentage',
+    },
+  },
   startedAt: {
     type: Date,
     required: true,

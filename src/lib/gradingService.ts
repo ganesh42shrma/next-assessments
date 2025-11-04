@@ -1,7 +1,7 @@
 import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import Question from '@/models/Question'
-import { gradeResponse, checkForToxicity, checkForPII, createGradingPrompt } from '@/lib/aiEvaluator'
+import { gradeResponse, checkForToxicity, checkForPII, createGradingPrompt, generateOverallFeedback } from '@/lib/aiEvaluator'
 import { submitCodeAndWait, getLanguageId, getSubmissionScore, wrapCodeForExecution } from '@/lib/judge0Client'
 import { generateInterviewFeedback } from '@/lib/openaiRealtime'
 import { AppError } from '@/utils/errorHandler'
@@ -130,10 +130,58 @@ export async function gradeSubmission(submissionId: string) {
     console.log(`\n=== Grading Summary ===`)
     console.log(`Total Score: ${totalScore}/${maxTotalScore}`)
 
+    // Generate overall assessment feedback
+    let overallFeedback = null
+    try {
+      console.log('Generating overall assessment feedback...')
+      const assignmentTitle = (submission.assignment as any)?.title || 'Assessment'
+      
+      // Match questions with responses by questionId to ensure correct ordering
+      const questionData: Array<{ prompt: string; type: string; maxScore: number }> = []
+      const responseData: Array<{
+        answer: string
+        score: number
+        aiFeedback?: any
+        aiInterviewResult?: any
+      }> = []
+      
+      for (const response of submission.responses) {
+        const question = questionMap.get(response.questionId.toString())
+        if (question) {
+          questionData.push({
+            prompt: question.prompt || '',
+            type: question.type || 'unknown',
+            maxScore: question.maxScore || 0,
+          })
+          responseData.push({
+            answer: response.answer || '',
+            score: response.score || 0,
+            aiFeedback: response.aiFeedback || undefined,
+            aiInterviewResult: response.aiInterviewResult || undefined,
+          })
+        }
+      }
+      
+      overallFeedback = await generateOverallFeedback(
+        assignmentTitle,
+        questionData,
+        responseData,
+        totalScore,
+        maxTotalScore
+      )
+      console.log('Overall feedback generated successfully')
+    } catch (error) {
+      console.error('Error generating overall feedback:', error)
+      // Continue without overall feedback - it's not critical
+    }
+
     // Update submission
     submission.totalScore = totalScore
     submission.maxTotalScore = maxTotalScore
     submission.feedbackGenerated = true
+    if (overallFeedback) {
+      submission.overallFeedback = overallFeedback as any
+    }
     await submission.save()
 
     return {
@@ -141,6 +189,7 @@ export async function gradeSubmission(submissionId: string) {
       totalScore,
       maxTotalScore,
       percentage: maxTotalScore > 0 ? Math.round((totalScore / maxTotalScore) * 100) : 0,
+      overallFeedback,
     }
   } catch (error) {
     console.error('Error in grading service:', error)
