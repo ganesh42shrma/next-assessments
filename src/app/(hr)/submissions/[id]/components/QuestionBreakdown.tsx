@@ -48,6 +48,20 @@ export default function QuestionBreakdown({ responses, questions, getScoreColor 
                   <div className="bg-gray-50 p-3 rounded-md">
                     {question.type === 'code' ? (
                       <pre className="text-sm font-mono whitespace-pre-wrap">{response.answer}</pre>
+                    ) : question.type === 'ai-interview' ? (
+                      <div className="space-y-2">
+                        {response.aiInterviewResult?.transcript && (
+                          <div>
+                            <p className="text-xs font-medium text-gray-700 mb-1">Interview Transcript:</p>
+                            <p className="text-sm whitespace-pre-wrap">{response.aiInterviewResult.transcript.substring(0, 500)}...</p>
+                          </div>
+                        )}
+                        {response.aiInterviewResult?.duration && (
+                          <p className="text-xs text-gray-500">
+                            Duration: {Math.floor(response.aiInterviewResult.duration / 60)}:{(response.aiInterviewResult.duration % 60).toString().padStart(2, '0')}
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <p className="text-sm whitespace-pre-wrap">{response.answer}</p>
                     )}
@@ -157,6 +171,55 @@ export default function QuestionBreakdown({ responses, questions, getScoreColor 
                               <Badge variant="outline">Hallucination Risk: {response.aiFeedback.insights.hallucinationRisk}</Badge>
                             )}
                           </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {response.aiInterviewResult && question.type === 'ai-interview' && (
+                  <div>
+                    <h4 className="font-medium text-sm mb-2">AI Interview Results:</h4>
+                    <div className="bg-purple-50 p-3 rounded-md space-y-3">
+                      {response.aiInterviewResult.userFeedback && (
+                        <div className="bg-white p-3 rounded border">
+                          <p className="text-sm font-medium mb-1">User Feedback:</p>
+                          <p className="text-sm">{response.aiInterviewResult.userFeedback}</p>
+                        </div>
+                      )}
+                      {response.aiInterviewResult.detailedFeedback && (
+                        <div className="bg-white p-3 rounded border">
+                          <p className="text-sm font-medium mb-1">Detailed Analysis:</p>
+                          <p className="text-sm whitespace-pre-wrap">{response.aiInterviewResult.detailedFeedback}</p>
+                        </div>
+                      )}
+                      {response.aiInterviewResult.evaluation && (
+                        <div className="bg-white p-3 rounded border">
+                          <p className="text-sm font-medium mb-2">Evaluation Scores:</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="flex justify-between">
+                              <span className="text-xs text-gray-600">Communication:</span>
+                              <span className="text-xs font-semibold">{response.aiInterviewResult.evaluation.communication}/10</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-xs text-gray-600">Technical Knowledge:</span>
+                              <span className="text-xs font-semibold">{response.aiInterviewResult.evaluation.technicalKnowledge}/10</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-xs text-gray-600">Problem Solving:</span>
+                              <span className="text-xs font-semibold">{response.aiInterviewResult.evaluation.problemSolving}/10</span>
+                            </div>
+                            <div className="flex justify-between col-span-2 border-t pt-2 mt-1">
+                              <span className="text-xs font-semibold text-gray-700">Overall Score:</span>
+                              <span className="text-xs font-bold">{response.aiInterviewResult.evaluation.overallScore}/10</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {response.aiInterviewResult.transcript && (
+                        <div className="bg-white p-3 rounded border">
+                          <p className="text-sm font-medium mb-1">Full Transcript:</p>
+                          <pre className="text-xs whitespace-pre-wrap max-h-64 overflow-y-auto">{response.aiInterviewResult.transcript}</pre>
                         </div>
                       )}
                     </div>

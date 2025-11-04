@@ -71,6 +71,7 @@ export default function Fields(p: Props) {
               <SelectItem value="scenario">Scenario</SelectItem>
               <SelectItem value="code">Code</SelectItem>
               <SelectItem value="audio">Audio</SelectItem>
+              <SelectItem value="ai-interview">AI Interview</SelectItem>
             </SelectContent>
           </Select>
           {errors.type && <p className="text-red-500 text-sm mt-1">{errors.type.message}</p>}
@@ -297,6 +298,80 @@ export default function Fields(p: Props) {
             </Card>
           ))}
         </div>
+      )}
+
+      {p.questionType === 'ai-interview' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">AI Interview Configuration</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Interview Type</label>
+              <Select 
+                value={p.form.getValues('aiInterviewConfig')?.interviewType || 'mixed'} 
+                onValueChange={(value) => {
+                  const current = p.form.getValues('aiInterviewConfig') || {}
+                  setValue('aiInterviewConfig', { ...current, interviewType: value as any })
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="technical">Technical</SelectItem>
+                  <SelectItem value="behavioral">Behavioral</SelectItem>
+                  <SelectItem value="mixed">Mixed</SelectItem>
+                  <SelectItem value="custom">Custom</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.aiInterviewConfig?.interviewType && (
+                <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.interviewType.message)}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Duration (minutes)</label>
+              <Select 
+                value={String(p.form.getValues('aiInterviewConfig')?.durationMinutes || 5)} 
+                onValueChange={(value) => {
+                  const current = p.form.getValues('aiInterviewConfig') || {}
+                  setValue('aiInterviewConfig', { ...current, durationMinutes: parseInt(value) })
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((mins) => (
+                    <SelectItem key={mins} value={String(mins)}>{mins} minutes</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.aiInterviewConfig?.durationMinutes && (
+                <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.durationMinutes.message)}</p>
+              )}
+            </div>
+
+            {p.form.getValues('aiInterviewConfig')?.interviewType === 'custom' && (
+              <div>
+                <label className="block text-sm font-medium mb-2">Custom Prompt</label>
+                <Textarea 
+                  value={p.form.getValues('aiInterviewConfig')?.customPrompt || ''}
+                  onChange={(e) => {
+                    const current = p.form.getValues('aiInterviewConfig') || {}
+                    setValue('aiInterviewConfig', { ...current, customPrompt: e.target.value })
+                  }}
+                  rows={4}
+                  placeholder="Enter custom instructions for the AI interviewer..."
+                />
+                {errors.aiInterviewConfig?.customPrompt && (
+                  <p className="text-red-500 text-sm mt-1">{String(errors.aiInterviewConfig.customPrompt.message)}</p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <Card>

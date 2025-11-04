@@ -7,7 +7,7 @@ A comprehensive role-based assessment platform built with Next.js 15, TypeScript
 ### Core Functionality
 - **Multiple Question Types**: MCQ, Short Answer, Scenario-based, Code, and Audio questions
 - **AI-Powered Grading**: Integration with Hugging Face Inference SDK for intelligent evaluation using Kimi-K2-Instruct model
-- **Code Execution**: Self-hosted compiler service with Pyodide (Python with data science libraries) and Judge0-CE (multi-language support)
+- **Code Execution**: Judge0 Cloud API (unified multi-language support with stdin for all languages)
 - **Role-Based Access Control**: Admin, HR, and User roles with appropriate permissions
 - **Audio Recording**: S3 storage for audio responses with transcription
 - **PDF Reports**: Automated report generation with detailed feedback
@@ -34,7 +34,7 @@ A comprehensive role-based assessment platform built with Next.js 15, TypeScript
 - **Authentication**: NextAuth.js with JWT
 - **External Services**:
   - Hugging Face Inference SDK (AI grading with Kimi-K2-Instruct)
-  - Self-hosted Compiler Service (Pyodide + Judge0-CE for code execution)
+  - Judge0 Cloud API (code execution for all supported languages)
   - AWS SES (email service)
   - AWS S3 (audio storage)
 - **Testing**: Vitest, Testing Library, MSW
@@ -44,7 +44,7 @@ A comprehensive role-based assessment platform built with Next.js 15, TypeScript
 - Node.js 18+ 
 - MongoDB instance
 - AWS account (for SES and S3)
-- Compiler Service access (self-hosted at compiler.machinehack.com)
+- Judge0 Cloud API account (get API key from https://judge0.com or RapidAPI)
 - Hugging Face API account (with access to Kimi-K2-Instruct model)
 
 ## 🚀 Quick Start
@@ -82,8 +82,14 @@ AWS_REGION=us-east-1
 AWS_SES_FROM_EMAIL=noreply@yourdomain.com
 AWS_S3_BUCKET=assessment-audio-responses
 
-# Compiler Service (self-hosted - handles all code execution)
-COMPILER_SERVICE_URL=https://compiler.machinehack.com
+# Judge0 Cloud API (Code Execution)
+# Get your API key from https://judge0.com or your Judge0 Cloud provider dashboard
+JUDGE0_API_KEY=your-judge0-api-key-here
+# Base URL for Judge0 Cloud API (commonly https://api.judge0.com or RapidAPI endpoint)
+JUDGE0_API_BASE_URL=https://api.judge0.com
+# Optional: If using RapidAPI-hosted Judge0, uncomment and set these:
+# JUDGE0_RAPIDAPI_KEY=your-rapidapi-key
+# JUDGE0_RAPIDAPI_HOST=judge0-ce.p.rapidapi.com
 
 # Hugging Face API (AI Grading)
 HUGGINGFACE_API_KEY=your-huggingface-api-key
@@ -142,7 +148,7 @@ src/
 │   ├── db.ts            # MongoDB connection
 │   ├── sesMailer.ts     # AWS SES integration
 │   ├── s3Client.ts      # AWS S3 integration
-│   ├── judge0Client.ts  # Compiler service integration (Pyodide + Judge0-CE)
+│   ├── judge0Client.ts  # Judge0 Cloud API integration
 │   ├── aiEvaluator.ts   # Hugging Face SDK integration with Kimi-K2-Instruct
 │   └── pdfGenerator.ts  # PDF report generation
 ├── models/               # Mongoose models

@@ -3,6 +3,7 @@ import Submission from '@/models/Submission'
 import Question from '@/models/Question'
 import { gradeResponse, checkForToxicity, checkForPII, createGradingPrompt } from '@/lib/aiEvaluator'
 import { submitCodeAndWait, getLanguageId, getSubmissionScore, wrapCodeForExecution } from '@/lib/judge0Client'
+import { generateInterviewFeedback } from '@/lib/openaiRealtime'
 import { AppError } from '@/utils/errorHandler'
 
 export async function gradeSubmission(submissionId: string) {
@@ -82,6 +83,17 @@ export async function gradeSubmission(submissionId: string) {
             score = audioResult.score
             aiFeedback = audioResult.aiFeedback
             console.log(`Audio Score: ${score}/${question.maxScore}`)
+            break
+
+          case 'ai-interview':
+            console.log(`Grading AI Interview question...`)
+            const interviewResult = await gradeAIInterview(question, response.answer)
+            score = interviewResult.score
+            // AI Interview results are stored in aiInterviewResult, not aiFeedback
+            if (interviewResult.aiInterviewResult) {
+              submission.responses[i].aiInterviewResult = interviewResult.aiInterviewResult as any
+            }
+            console.log(`AI Interview Score: ${score}/${question.maxScore}`)
             break
 
           default:
@@ -227,20 +239,18 @@ async function gradeCode(question: any, answer: string): Promise<{ score: number
     for (const testCase of testCases) {
       try {
         // Wrap the code for execution
-        // Note: stdin is only used for Python (via Pyodide testCase), not for other languages
+        // Judge0 Cloud API supports stdin for all languages
         const { wrappedCode, processedStdin } = wrapCodeForExecution(
           codeToGrade,
           language,
           testCase.input || ''
         )
         
-        // Only pass stdin for Python - Judge0-CE doesn't support stdin
-        const stdinForExecution = language === 'python' ? processedStdin : undefined
-        
+        // Pass stdin for all languages - Judge0 Cloud API supports it
         const result = await submitCodeAndWait(
           wrappedCode,
           languageId,
-          stdinForExecution,
+          processedStdin,
           testCase.expectedOutput
         )
         
@@ -460,5 +470,141 @@ async function transcribeAudio(audioUrl: string): Promise<string | null> {
   } catch (error) {
     console.error('Error transcribing audio:', error)
     return null
+  }
+}
+
+async function gradeAIInterview(question: any, answer: string): Promise<{ score: number; aiInterviewResult?: any }> {
+  if (!answer.trim()) {
+    return {
+      score: 0,
+      aiInterviewResult: {
+        transcript: '',
+        duration: 0,
+        startedAt: new Date(),
+        endedAt: new Date(),
+        userFeedback: 'Interview not completed',
+        detailedFeedback: 'No interview data recorded',
+        evaluation: {
+          communication: 0,
+          technicalKnowledge: 0,
+          problemSolving: 0,
+          overallScore: 0,
+        },
+      },
+    }
+  }
+
+  try {
+    // Parse answer - should contain transcript and feedback
+    let interviewData: any = {}
+    try {
+      interviewData = JSON.parse(answer)
+    } catch {
+      // Fallback: treat as plain transcript
+      interviewData = { transcript: answer }
+    }
+
+    // If feedback already exists (from interview completion), use it
+    if (interviewData.feedback) {
+      const evaluation = interviewData.feedback.evaluation || {
+        communication: 5,
+        technicalKnowledge: 5,
+        problemSolving: 5,
+        overallScore: 5,
+      }
+
+      // Calculate score based on overallScore (0-10 scale, convert to maxScore scale)
+      const score = Math.round((evaluation.overallScore / 10) * question.maxScore)
+
+      return {
+        score,
+        aiInterviewResult: {
+          transcript: interviewData.transcript || '',
+          duration: interviewData.duration || 0,
+          startedAt: interviewData.startedAt ? new Date(interviewData.startedAt) : new Date(),
+          endedAt: interviewData.endedAt ? new Date(interviewData.endedAt) : new Date(),
+          userFeedback: interviewData.feedback.userFeedback || 'Thank you for completing the interview.',
+          detailedFeedback: interviewData.feedback.detailedFeedback || 'Analysis pending.',
+          evaluation: {
+            communication: Math.max(0, Math.min(10, Math.round(evaluation.communication || 5))),
+            technicalKnowledge: Math.max(0, Math.min(10, Math.round(evaluation.technicalKnowledge || 5))),
+            problemSolving: Math.max(0, Math.min(10, Math.round(evaluation.problemSolving || 5))),
+            overallScore: Math.max(0, Math.min(10, Math.round(evaluation.overallScore || 5))),
+          },
+        },
+      }
+    }
+
+    // If no feedback exists, generate it (fallback scenario)
+    // This shouldn't happen normally as feedback is generated during interview
+    const transcript = interviewData.transcript || answer
+    const duration = interviewData.duration || 0
+
+    // Generate feedback using OpenAI API
+    try {
+      const feedback = await generateInterviewFeedback(
+        transcript,
+        question.aiInterviewConfig?.interviewType || 'mixed',
+        duration
+      )
+
+      const score = Math.round((feedback.evaluation.overallScore / 10) * question.maxScore)
+
+      return {
+        score,
+        aiInterviewResult: {
+          transcript,
+          duration,
+          startedAt: interviewData.startedAt ? new Date(interviewData.startedAt) : new Date(),
+          endedAt: interviewData.endedAt ? new Date(interviewData.endedAt) : new Date(),
+          userFeedback: feedback.userFeedback,
+          detailedFeedback: feedback.detailedFeedback,
+          evaluation: feedback.evaluation,
+        },
+      }
+    } catch (feedbackError) {
+      console.error('Error generating feedback in grading service:', feedbackError)
+      // Fallback to default scores
+      const evaluation = {
+        communication: 5,
+        technicalKnowledge: 5,
+        problemSolving: 5,
+        overallScore: 5,
+      }
+
+      const score = Math.round((evaluation.overallScore / 10) * question.maxScore)
+
+      return {
+        score,
+        aiInterviewResult: {
+          transcript,
+          duration,
+          startedAt: interviewData.startedAt ? new Date(interviewData.startedAt) : new Date(),
+          endedAt: interviewData.endedAt ? new Date(interviewData.endedAt) : new Date(),
+          userFeedback: 'Thank you for completing the interview. Feedback will be available shortly.',
+          detailedFeedback: 'Interview completed. Analysis pending.',
+          evaluation,
+        },
+      }
+    }
+  } catch (error) {
+    console.error('Error grading AI Interview:', error)
+    return {
+      score: 0,
+      aiInterviewResult: {
+        transcript: '',
+        duration: 0,
+        startedAt: new Date(),
+        endedAt: new Date(),
+        userFeedback: 'Error processing interview',
+        detailedFeedback: 'Failed to process interview data',
+        evaluation: {
+          communication: 0,
+          technicalKnowledge: 0,
+          problemSolving: 0,
+          overallScore: 0,
+        },
+      },
+    }
   }
 }

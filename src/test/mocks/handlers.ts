@@ -16,27 +16,29 @@ export const handlers = [
     return HttpResponse.json([])
   }),
 
-  // Compiler service mocks
-  // Pyodide endpoint (Python)
-  http.post('https://compiler.machinehack.com/', () => {
-    return HttpResponse.json({
-      stdout: 'Hello, World!',
-      time: 0.123,
-      memory: 45.67,
-      stderr: null,
-      status: {
-        id: 1,
-        description: 'Accepted',
-      },
-    })
-  }),
-  // Judge0-CE endpoint (other languages)
-  http.post('https://compiler.machinehack.com/judge0-ce', () => {
+  // Judge0 Cloud API mock
+  // Supports all languages with unified endpoint
+  http.post('https://api.judge0.com/submissions', () => {
     return HttpResponse.json({
       stdout: 'Hello, World!\n',
       time: '0.001',
       memory: 1234,
       stderr: null,
+      compile_output: null,
+      status: {
+        id: 3,
+        description: 'Accepted',
+      },
+    })
+  }),
+  // RapidAPI-hosted Judge0 Cloud API mock (alternative)
+  http.post('https://judge0-ce.p.rapidapi.com/submissions', () => {
+    return HttpResponse.json({
+      stdout: 'Hello, World!\n',
+      time: '0.001',
+      memory: 1234,
+      stderr: null,
+      compile_output: null,
       status: {
         id: 3,
         description: 'Accepted',

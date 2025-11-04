@@ -7,6 +7,7 @@ import ShortAnswerQuestion from '@/components/questions/ShortAnswerQuestion'
 import ScenarioQuestion from '@/components/questions/ScenarioQuestion'
 import CodeQuestion from '@/components/questions/CodeQuestion'
 import AudioQuestion from '@/components/questions/AudioQuestion'
+import AIInterviewQuestion from '@/components/questions/AIInterviewQuestion'
 
 interface Props {
   question: any
@@ -29,6 +30,8 @@ export default function QuestionCard({ question, index, value, onChange }: Props
         return <CodeQuestion key={question._id} {...props} />
       case 'audio':
         return <AudioQuestion key={question._id} {...props} />
+      case 'ai-interview':
+        return <AIInterviewQuestion key={question._id} {...props} />
       default:
         return <div>Unsupported question type</div>
     }

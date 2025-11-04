@@ -26,6 +26,7 @@ export function useQuestionForm({ question, onSuccess }: Params) {
       language: question?.language || '',
       answerKey: question?.answerKey || '',
       codeConfigs: question?.codeConfigs || undefined,
+      aiInterviewConfig: question?.aiInterviewConfig || undefined,
     },
   })
 

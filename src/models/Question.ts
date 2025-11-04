@@ -25,6 +25,25 @@ const codeLanguageConfigSchema = new Schema({
   testCases: { type: [codeTestCaseSchema], default: [] },
 }, { _id: false })
 
+// AI Interview configuration schema
+const aiInterviewConfigSchema = new Schema({
+  interviewType: {
+    type: String,
+    enum: ['technical', 'behavioral', 'mixed', 'custom'],
+    required: true,
+  },
+  durationMinutes: {
+    type: Number,
+    min: 2,
+    max: 10,
+    required: true,
+  },
+  customPrompt: {
+    type: String,
+    trim: true,
+  },
+}, { _id: false })
+
 const questionSchema = new Schema({
   title: {
     type: String,
@@ -37,7 +56,7 @@ const questionSchema = new Schema({
   },
   type: {
     type: String,
-    enum: ['mcq', 'short', 'scenario', 'code', 'audio'],
+    enum: ['mcq', 'short', 'scenario', 'code', 'audio', 'ai-interview'],
     required: true,
   },
   options: [String], // For MCQ questions
@@ -59,6 +78,8 @@ const questionSchema = new Schema({
   codeConfigs: { type: [codeLanguageConfigSchema], default: [] },
   // Deprecated: kept for backward compatibility/readability
   language: String,
+  // For AI Interview questions
+  aiInterviewConfig: aiInterviewConfigSchema,
   isAIGenerated: { type: Boolean, default: false },
   isLeetCodeImported: { type: Boolean, default: false },
   leetCodeTitleSlug: String, // Store LeetCode slug for reference

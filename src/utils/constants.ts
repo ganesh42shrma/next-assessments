@@ -10,6 +10,7 @@ export const QUESTION_TYPES = {
   SCENARIO: 'scenario',
   CODE: 'code',
   AUDIO: 'audio',
+  AI_INTERVIEW: 'ai-interview',
 } as const
 
 export const ASSIGNMENT_STATUS = {

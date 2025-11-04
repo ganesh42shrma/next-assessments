@@ -77,6 +77,22 @@ export default function Breakdown({ items }: Props) {
                 )}
               </div>
             )}
+
+            {item.response?.aiInterviewResult && item.question?.type === 'ai-interview' && (
+              <div className="mt-2">
+                <div className="text-sm font-medium mb-1">Interview Feedback</div>
+                <div className="text-sm text-gray-700 bg-purple-50 p-3 rounded-md">
+                  {item.response.aiInterviewResult.userFeedback && (
+                    <p className="mb-2">{item.response.aiInterviewResult.userFeedback}</p>
+                  )}
+                  {item.response.aiInterviewResult.evaluation && (
+                    <div className="text-xs text-gray-600">
+                      Overall Score: {item.response.aiInterviewResult.evaluation.overallScore}/10
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}

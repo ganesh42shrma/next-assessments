@@ -1,4 +1,4 @@
-export type QuestionType = 'mcq' | 'short' | 'scenario' | 'code' | 'audio'
+export type QuestionType = 'mcq' | 'short' | 'scenario' | 'code' | 'audio' | 'ai-interview'
 
 export interface Rubric {
   keywords: string[]
@@ -21,6 +21,12 @@ export interface CodeLanguageConfig {
   testCases: CodeTestCase[]
 }
 
+export interface AIInterviewConfig {
+  interviewType: 'technical' | 'behavioral' | 'mixed' | 'custom'
+  durationMinutes: number // 2-10
+  customPrompt?: string // For custom interview type
+}
+
 export interface Question {
   _id: string
   title?: string
@@ -36,6 +42,8 @@ export interface Question {
   codeConfigs?: CodeLanguageConfig[]
   // Deprecated single language
   language?: string // for legacy code questions
+  // AI Interview configuration
+  aiInterviewConfig?: AIInterviewConfig
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -51,5 +59,6 @@ export interface CreateQuestionData {
   maxScore: number
   codeConfigs?: CodeLanguageConfig[]
   language?: string
+  aiInterviewConfig?: AIInterviewConfig
   createdBy?: string
 }

@@ -16,7 +16,7 @@ export const loginSchema = z.object({
 export const questionSchema = z.object({
   title: z.string().optional(),
   prompt: z.string().min(1, 'Prompt is required'),
-  type: z.enum([QUESTION_TYPES.MCQ, QUESTION_TYPES.SHORT, QUESTION_TYPES.SCENARIO, QUESTION_TYPES.CODE, QUESTION_TYPES.AUDIO]),
+  type: z.enum([QUESTION_TYPES.MCQ, QUESTION_TYPES.SHORT, QUESTION_TYPES.SCENARIO, QUESTION_TYPES.CODE, QUESTION_TYPES.AUDIO, QUESTION_TYPES.AI_INTERVIEW]),
   options: z.array(z.string()).optional(),
   answerKey: z.string().optional(),
   rubric: z.object({
@@ -38,6 +38,12 @@ export const questionSchema = z.object({
       isHidden: z.boolean().optional(),
     })).default([]),
   })).optional(),
+  // For AI Interview questions
+  aiInterviewConfig: z.object({
+    interviewType: z.enum(['technical', 'behavioral', 'mixed', 'custom']),
+    durationMinutes: z.number().min(2).max(10),
+    customPrompt: z.string().optional(),
+  }).optional(),
   // Deprecated single-language field kept for backward compatibility
   language: z.string().optional(),
 }).superRefine((data, ctx) => {
@@ -47,6 +53,22 @@ export const questionSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['title'],
       message: 'Title is required for coding questions',
+    })
+  }
+  // Require aiInterviewConfig for AI Interview questions
+  if (data.type === QUESTION_TYPES.AI_INTERVIEW && !data.aiInterviewConfig) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['aiInterviewConfig'],
+      message: 'AI Interview configuration is required',
+    })
+  }
+  // Require customPrompt if interviewType is custom
+  if (data.type === QUESTION_TYPES.AI_INTERVIEW && data.aiInterviewConfig?.interviewType === 'custom' && (!data.aiInterviewConfig.customPrompt || data.aiInterviewConfig.customPrompt.trim().length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['aiInterviewConfig', 'customPrompt'],
+      message: 'Custom prompt is required when interview type is custom',
     })
   }
 })

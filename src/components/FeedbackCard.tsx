@@ -37,7 +37,20 @@ interface FeedbackCardProps {
     time?: string
     memory?: string
   }
+  aiInterviewResult?: {
+    transcript?: string
+    duration?: number
+    userFeedback?: string
+    detailedFeedback?: string
+    evaluation?: {
+      communication: number
+      technicalKnowledge: number
+      problemSolving: number
+      overallScore: number
+    }
+  }
   questionNumber: number
+  showDetailedFeedback?: boolean // For HR/Admin views
 }
 
 export default function FeedbackCard({
@@ -47,7 +60,9 @@ export default function FeedbackCard({
   maxScore,
   aiFeedback,
   judge0Result,
+  aiInterviewResult,
   questionNumber,
+  showDetailedFeedback = false,
 }: FeedbackCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
 
@@ -143,11 +158,78 @@ export default function FeedbackCard({
                   </span>
                 )}
               </div>
+            ) : question.type === 'ai-interview' ? (
+              <div className="space-y-2">
+                {aiInterviewResult?.transcript && (
+                  <div>
+                    <p className="text-xs font-medium text-gray-700 mb-1">Interview Transcript:</p>
+                    <p className="text-sm whitespace-pre-wrap">{truncateAnswer(aiInterviewResult.transcript, 300)}</p>
+                  </div>
+                )}
+                {aiInterviewResult?.duration && (
+                  <p className="text-xs text-gray-500">
+                    Duration: {Math.floor(aiInterviewResult.duration / 60)}:{(aiInterviewResult.duration % 60).toString().padStart(2, '0')}
+                  </p>
+                )}
+              </div>
             ) : (
               <p className="text-sm">{truncateAnswer(userAnswer)}</p>
             )}
           </div>
         </div>
+
+        {/* AI Interview Results */}
+        {aiInterviewResult && question.type === 'ai-interview' && (
+          <div className="mb-4">
+            <h4 className="font-medium text-sm mb-2">Interview Feedback:</h4>
+            <div className="bg-purple-50 p-3 rounded-md space-y-3">
+              {/* User Feedback (one-liner) */}
+              {aiInterviewResult.userFeedback && (
+                <div className="bg-white p-3 rounded border">
+                  <p className="text-sm font-medium mb-1">Feedback:</p>
+                  <p className="text-sm">{aiInterviewResult.userFeedback}</p>
+                </div>
+              )}
+
+              {/* Detailed Feedback (for HR/Admin) */}
+              {showDetailedFeedback && aiInterviewResult.detailedFeedback && (
+                <div className="bg-white p-3 rounded border">
+                  <p className="text-sm font-medium mb-1">Detailed Analysis:</p>
+                  <p className="text-sm whitespace-pre-wrap">{aiInterviewResult.detailedFeedback}</p>
+                </div>
+              )}
+
+              {/* Evaluation Metrics */}
+              {aiInterviewResult.evaluation && (
+                <div className="bg-white p-3 rounded border">
+                  <p className="text-sm font-medium mb-2">Evaluation Scores:</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex justify-between">
+                      <span className="text-xs text-gray-600">Communication:</span>
+                      <span className="text-xs font-semibold">{aiInterviewResult.evaluation.communication}/10</span>
+                    </div>
+                    {question.type === 'ai-interview' && (
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-xs text-gray-600">Technical Knowledge:</span>
+                          <span className="text-xs font-semibold">{aiInterviewResult.evaluation.technicalKnowledge}/10</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-xs text-gray-600">Problem Solving:</span>
+                          <span className="text-xs font-semibold">{aiInterviewResult.evaluation.problemSolving}/10</span>
+                        </div>
+                      </>
+                    )}
+                    <div className="flex justify-between col-span-2 border-t pt-2 mt-1">
+                      <span className="text-xs font-semibold text-gray-700">Overall Score:</span>
+                      <span className="text-xs font-bold">{aiInterviewResult.evaluation.overallScore}/10</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* AI Feedback */}
         {aiFeedback && (

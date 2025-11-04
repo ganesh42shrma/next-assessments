@@ -31,6 +31,22 @@ const judge0ResultSchema = new Schema({
   memory: String,
 }, { _id: false })
 
+// AI Interview result schema
+const aiInterviewResultSchema = new Schema({
+  transcript: String, // Full conversation transcript
+  duration: Number, // Actual duration in seconds
+  startedAt: Date,
+  endedAt: Date,
+  userFeedback: String, // One-liner for user
+  detailedFeedback: String, // Detailed feedback for HR/Admin
+  evaluation: {
+    communication: Number, // 0-10
+    technicalKnowledge: Number, // 0-10
+    problemSolving: Number, // 0-10
+    overallScore: Number, // 0-10
+  },
+}, { _id: false })
+
 const questionResponseSchema = new Schema({
   questionId: {
     type: Schema.Types.ObjectId,
@@ -47,6 +63,7 @@ const questionResponseSchema = new Schema({
   },
   aiFeedback: aiFeedbackSchema,
   judge0Result: judge0ResultSchema,
+  aiInterviewResult: aiInterviewResultSchema,
   score: {
     type: Number,
     required: true,
