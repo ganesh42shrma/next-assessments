@@ -9,6 +9,8 @@ import QuestionCard from './components/QuestionCard'
 import NavButtons from './components/NavButtons'
 import SubmitDialog from './components/SubmitDialog'
 import { useAssessment } from './hooks/useAssessment'
+import { useProctoring } from './hooks/useProctoring'
+import { AlertTriangle } from 'lucide-react'
 
 export default function AssessmentPage() {
   const {
@@ -28,6 +30,7 @@ export default function AssessmentPage() {
     progress,
     dispatch,
   } = useAssessment()
+  const { violations, enterFullscreen } = useProctoring({ requireFullscreen: true, disableContextMenu: true, disableClipboard: true })
 
   if (status === 'loading' || state.loading) {
     return (
@@ -95,7 +98,18 @@ export default function AssessmentPage() {
   const currentIndex = state.currentQuestionIndex
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto p-4 md:p-6">
+      <div className="mb-4">
+        <Alert>
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            For integrity, please stay in fullscreen. Violations detected: {violations}
+            <span className="inline-block ml-3">
+              <Button variant="outline" size="sm" onClick={enterFullscreen}>Enter fullscreen</Button>
+            </span>
+          </AlertDescription>
+        </Alert>
+      </div>
       <Header
         title={assignment.title}
         index={currentIndex}
@@ -126,6 +140,10 @@ export default function AssessmentPage() {
         onSubmitOpen={() => setShowSubmitDialog(true)}
         isSubmitting={isSubmitting}
       />
+
+      <div className="mt-4 flex justify-end">
+        <Button variant="destructive" onClick={() => router.push('/assignments')}>End Test</Button>
+      </div>
 
       <SubmitDialog
         open={showSubmitDialog}

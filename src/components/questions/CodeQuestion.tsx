@@ -209,7 +209,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
                 } catch {}
               }}
               theme="ocean-blue"
-              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true }}
+              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true, contextmenu: false }}
             />
           </div>
           <div className="flex gap-2 mt-2">
