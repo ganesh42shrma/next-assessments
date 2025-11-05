@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       <!DOCTYPE html>
       <html><body>
         <h2>Test Email</h2>
-        <p>This is a test email from the Assessment Platform settings.</p>
+        <p>This is a test email from the MachineHack Enterprise settings.</p>
       </body></html>
     `
 
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       Source: process.env.AWS_SES_FROM_EMAIL!,
       Destination: { ToAddresses: [to] },
       Message: {
-        Subject: { Data: 'Assessment Platform: Test Email', Charset: 'UTF-8' },
+        Subject: { Data: 'MachineHack Enterprise: Test Email', Charset: 'UTF-8' },
         Body: { Html: { Data: htmlContent, Charset: 'UTF-8' } },
       },
     })

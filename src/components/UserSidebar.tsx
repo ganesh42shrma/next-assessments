@@ -86,7 +86,7 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
                   <LayoutDashboard className="w-5 h-5 text-foreground" />
                 </div>
-                <span className="text-xl font-bold">AssessAI</span>
+                <span className="text-xl font-bold">MachineHack Enterprise</span>
               </div>
               <Button
                 variant="ghost"

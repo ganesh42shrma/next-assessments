@@ -91,7 +91,7 @@ function LoginForm() {
           } else {
             const role = session.user.role
             if (role === 'admin') {
-              router.push('/admin/questions')
+              router.push('/admin/dashboard')
             } else if (role === 'hr') {
               router.push('/hr/dashboard')
             } else {
@@ -136,7 +136,7 @@ function LoginForm() {
                 </div>
               </div>
               <div className="mb-2">
-                <h1 className="text-3xl font-bold text-white">AssessAI</h1>
+                <h1 className="text-3xl font-bold text-white">MachineHack Enterprise</h1>
               </div>
               <CardTitle className="text-2xl text-white">Welcome Back</CardTitle>
               <CardDescription className="text-white/80">

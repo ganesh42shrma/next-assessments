@@ -4,7 +4,7 @@ import { Providers } from './providers'
 import { Toaster } from '@/components/ui/sonner'
 
 export const metadata: Metadata = {
-  title: 'Assessment Platform',
+  title: 'MachineHack Enterprise',
   description: 'A comprehensive role-based assessment platform with AI-powered grading',
 }
 
