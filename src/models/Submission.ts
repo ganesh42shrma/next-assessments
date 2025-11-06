@@ -144,6 +144,11 @@ const submissionSchema = new Schema({
     enum: ['completed', 'time_expired', 'max_violations', 'manual'],
     default: 'completed',
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
+  },
 }, {
   timestamps: true,
 })
@@ -153,5 +158,6 @@ submissionSchema.index({ user: 1, assignment: 1 }, { unique: true })
 submissionSchema.index({ assignment: 1 })
 submissionSchema.index({ submittedAt: 1 })
 submissionSchema.index({ totalScore: 1 })
+submissionSchema.index({ organization: 1 })
 
 export default models.Submission || model('Submission', submissionSchema)

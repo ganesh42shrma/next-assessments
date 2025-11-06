@@ -8,6 +8,7 @@ import crypto from 'crypto'
 import { sendCandidateInviteEmail } from '@/lib/sesMailer'
 import { z } from 'zod'
 import Notification from '@/models/Notification'
+import { getTenantFromRequest } from '@/lib/tenant'
 
 const inviteCandidateSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -32,11 +33,20 @@ export async function POST(request: NextRequest) {
 
     await connectDB()
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() })
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Check if user already exists in this organization
+    const existingUser = await User.findOne({ 
+      email: email.toLowerCase(),
+      organization: tenant.organizationId,
+    })
     
     if (existingUser && existingUser.emailVerified) {
-      throw new AppError('User with this email already exists and is verified', 400)
+      throw new AppError('User with this email already exists and is verified in this organization', 400)
     }
 
     // Generate invite token (using resetToken field temporarily for invite flow)
@@ -64,6 +74,8 @@ export async function POST(request: NextRequest) {
         resetExpires: inviteExpires,
         invitedBy: token.sub as string,
         invitedAt: new Date(),
+        organization: tenant.organizationId,
+        organizations: [tenant.organizationId],
         // In case the compiled model still requires password (dev hot-reload), set a temporary one
         password: crypto.randomBytes(12).toString('hex'),
       })

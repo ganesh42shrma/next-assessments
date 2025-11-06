@@ -114,10 +114,10 @@ export async function gradeSubmission(submissionId: string) {
 
         // Persist AI input metadata for HR visibility (model + prompt)
         if (question.type === 'short' || question.type === 'scenario' || question.type === 'audio' || question.type === 'code') {
-          const promptUsed = createGradingPrompt(question, response.answer)
+          const promptUsed = await createGradingPrompt(question, response.answer)
           submission.responses[i].aiInput = {
             model: process.env.HUGGINGFACE_MODEL || 'codellama/CodeLlama-7b-Instruct-hf',
-            prompt: promptUsed,
+            prompt: String(promptUsed),
           } as any
         }
 

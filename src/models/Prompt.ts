@@ -61,12 +61,19 @@ const promptSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: 'User',
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    default: null, // null = global/system prompt
+  },
 }, {
   timestamps: true,
 })
 
-promptSchema.index({ type: 1 })
+promptSchema.index({ type: 1, organization: 1 }, { unique: true, partialFilterExpression: { organization: { $ne: null } } })
+promptSchema.index({ type: 1 }, { unique: true, partialFilterExpression: { organization: null } })
 promptSchema.index({ isActive: 1 })
+promptSchema.index({ organization: 1 })
 
 export default models.Prompt || model('Prompt', promptSchema)
 

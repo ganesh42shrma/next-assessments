@@ -141,9 +141,9 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
   }
 
   return (
-    <div className="space-y-4">
+    <div className="h-full flex flex-col">
       {/* Two-pane layout with fixed height, page scroll removed for code questions */}
-      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 h-[70vh] md:h-[75vh] overflow-hidden">
+      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 flex-1 min-h-0 overflow-hidden">
         {/* Left pane scrolls */}
         <div className="space-y-4 pr-2 overflow-auto">
           <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
@@ -170,8 +170,8 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
         </div>
 
         {/* Right pane: editor fills the available height */}
-        <div className="space-y-2 flex flex-col h-full">
-          <div className="flex items-center justify-between">
+        <div className="space-y-2 flex flex-col h-full min-h-0">
+          <div className="flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-2">
               <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
             </div>
@@ -185,7 +185,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
               ))}
             </select>
           </div>
-          <div className="border rounded overflow-hidden h-[50vh]">
+          <div className="border rounded overflow-hidden flex-1 min-h-0">
             <MonacoEditor
               height="100%"
               language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
@@ -216,7 +216,7 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
               options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true, contextmenu: false }}
             />
           </div>
-          <div className="flex gap-2 mt-2">
+          <div className="flex gap-2 mt-2 flex-shrink-0">
             <Button onClick={runCode} disabled={isRunning || !code.trim()}>
               {isRunning ? (
                 <>
@@ -232,8 +232,8 @@ export default function CodeQuestion({ question, value, onChange }: CodeQuestion
             </Button>
           </div>
           {testResults.length > 0 && (
-            <Card className="mt-2">
-              <CardHeader>
+            <Card className="mt-2 flex-shrink-0 max-h-48 overflow-auto">
+              <CardHeader className="flex-shrink-0">
                 <CardTitle className="text-sm">Test Results</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">

@@ -40,6 +40,11 @@ const assignmentSchema = new Schema({
     ref: 'User',
     required: true,
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
+  },
 }, {
   timestamps: true,
 })
@@ -49,6 +54,7 @@ assignmentSchema.index({ status: 1 })
 assignmentSchema.index({ assignedTo: 1 })
 assignmentSchema.index({ createdBy: 1 })
 assignmentSchema.index({ expiresAt: 1 })
+assignmentSchema.index({ organization: 1 })
 
 // Validation: Maximum 5 questions per assignment
 assignmentSchema.pre('save', function(next) {

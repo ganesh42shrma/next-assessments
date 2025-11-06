@@ -9,6 +9,7 @@ import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { sendInviteEmail } from '@/lib/sesMailer'
 import crypto from 'crypto'
+import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
 
 export async function GET(
   request: NextRequest,
@@ -29,7 +30,16 @@ export async function GET(
 
     await connectDB()
 
-    const assignment = await Assignment.findById(id)
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
+
+    // Build query with tenant filter
+    const query: any = { _id: id }
+    if (token.role !== ROLES.SUPERADMIN && tenant) {
+      addTenantFilter(query, tenant.organizationId)
+    }
+
+    const assignment = await Assignment.findOne(query)
       .populate('questions', 'prompt type maxScore options answerKey rubric language')
       .populate('assignedTo', 'name email')
       .populate('createdBy', 'name email')
@@ -70,7 +80,17 @@ export async function PATCH(
 
     await connectDB()
 
-    const existing = await Assignment.findById(id)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find assignment with tenant filter
+    const query: any = { _id: id }
+    addTenantFilter(query, tenant.organizationId)
+
+    const existing = await Assignment.findOne(query)
     if (!existing) {
       throw new AppError('Assignment not found', 404)
     }
@@ -81,24 +101,28 @@ export async function PATCH(
     const addedUserIds = nextAssigned.filter(u => !prevAssigned.includes(u)).map(u => u.toString())
     const removedUserIds = prevAssigned.filter(u => !nextAssigned.includes(u)).map(u => u.toString())
 
-    // Verify questions exist if being updated
+    // Verify questions exist and belong to organization if being updated
     if (validatedData.questions) {
-      const questions = await Question.find({ _id: { $in: validatedData.questions } })
+      const questionQuery: any = { _id: { $in: validatedData.questions } }
+      addTenantFilter(questionQuery, tenant.organizationId)
+      const questions = await Question.find(questionQuery)
       if (questions.length !== validatedData.questions.length) {
-        throw new AppError('One or more questions not found', 400)
+        throw new AppError('One or more questions not found or do not belong to your organization', 400)
       }
     }
 
-    // Verify users exist if being updated
+    // Verify users exist and belong to organization if being updated
     if (validatedData.assignedTo) {
-      const users = await User.find({ _id: { $in: validatedData.assignedTo } })
+      const userQuery: any = { _id: { $in: validatedData.assignedTo } }
+      addTenantFilter(userQuery, tenant.organizationId)
+      const users = await User.find(userQuery)
       if (users.length !== validatedData.assignedTo.length) {
-        throw new AppError('One or more users not found', 400)
+        throw new AppError('One or more users not found or do not belong to your organization', 400)
       }
     }
 
-    const updatedAssignment = await Assignment.findByIdAndUpdate(
-      id,
+    const updatedAssignment = await Assignment.findOneAndUpdate(
+      query,
       validatedData,
       { new: true, runValidators: true }
     ).populate([
@@ -176,15 +200,27 @@ export async function DELETE(
 
     await connectDB()
 
-    const assignment = await Assignment.findById(id)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find assignment with tenant filter
+    const query: any = { _id: id }
+    addTenantFilter(query, tenant.organizationId)
+
+    const assignment = await Assignment.findOne(query)
     if (!assignment) {
       throw new AppError('Assignment not found', 404)
     }
 
-    // Delete related submissions first, then the assignment itself
+    // Delete related submissions first (with tenant filter), then the assignment itself
     const Submission = (await import('@/models/Submission')).default
-    await Submission.deleteMany({ assignment: id })
-    await Assignment.findByIdAndDelete(id)
+    const submissionQuery: any = { assignment: id }
+    addTenantFilter(submissionQuery, tenant.organizationId)
+    await Submission.deleteMany(submissionQuery)
+    await Assignment.findOneAndDelete(query)
 
     return NextResponse.json({
       message: 'Assignment and related submissions deleted successfully',

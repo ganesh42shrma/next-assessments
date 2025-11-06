@@ -5,6 +5,7 @@ import Question from '@/models/Question'
 import { questionSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
 
 export async function GET(
   request: NextRequest,
@@ -25,7 +26,16 @@ export async function GET(
 
     await connectDB()
 
-    const question = await Question.findById(id)
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
+
+    // Build query with tenant filter
+    const query: any = { _id: id }
+    if (token.role !== ROLES.SUPERADMIN && tenant) {
+      addTenantFilter(query, tenant.organizationId)
+    }
+
+    const question = await Question.findOne(query)
       .populate('createdBy', 'name email')
 
     if (!question) {
@@ -64,7 +74,17 @@ export async function PATCH(
 
     await connectDB()
 
-    const question = await Question.findById(id)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find question with tenant filter
+    const query: any = { _id: id }
+    addTenantFilter(query, tenant.organizationId)
+
+    const question = await Question.findOne(query)
     if (!question) {
       throw new AppError('Question not found', 404)
     }
@@ -75,8 +95,8 @@ export async function PATCH(
       updateData.rubricVersion = question.rubricVersion + 1
     }
 
-    const updatedQuestion = await Question.findByIdAndUpdate(
-      id,
+    const updatedQuestion = await Question.findOneAndUpdate(
+      query,
       updateData,
       { new: true, runValidators: true }
     ).populate('createdBy', 'name email')
@@ -113,16 +133,26 @@ export async function DELETE(
 
     await connectDB()
 
-    const question = await Question.findById(id)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find question with tenant filter
+    const query: any = { _id: id }
+    addTenantFilter(query, tenant.organizationId)
+
+    const question = await Question.findOne(query)
     if (!question) {
       throw new AppError('Question not found', 404)
     }
 
-    // Check if question is used in any assignments
+    // Check if question is used in any assignments (within the same organization)
     const Assignment = (await import('@/models/Assignment')).default
-    const assignmentCount = await Assignment.countDocuments({
-      questions: id,
-    })
+    const assignmentQuery: any = { questions: id }
+    addTenantFilter(assignmentQuery, tenant.organizationId)
+    const assignmentCount = await Assignment.countDocuments(assignmentQuery)
 
     if (assignmentCount > 0) {
       throw new AppError(
@@ -131,7 +161,7 @@ export async function DELETE(
       )
     }
 
-    await Question.findByIdAndDelete(id)
+    await Question.findOneAndDelete(query)
 
     return NextResponse.json({
       message: 'Question deleted successfully',

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     }
 
     // Generate question using AI
-    const questionData = await generateQuestionWithAI({
+    const { question, meta } = await generateQuestionWithAI({
       type: type as any,
       jdText: jdText || 'General technical assessment question',
       difficulty: difficulty || 'medium',
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       codeLanguages: codeLanguages || ['javascript'],
     })
 
-    return NextResponse.json({ question: questionData })
+    return NextResponse.json({ question, meta })
   } catch (error: any) {
     console.error('Error generating question:', error)
     return NextResponse.json(

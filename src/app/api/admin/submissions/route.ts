@@ -8,6 +8,7 @@ import Question from '@/models/Question'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +24,9 @@ export async function GET(request: NextRequest) {
     }
 
     await connectDB()
+
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
 
     // Ensure models are registered
     const AssignmentModel = models.Assignment || Assignment
@@ -42,6 +46,14 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '10')
 
     const query: any = {}
+    
+    // Apply tenant filter (superadmin can see all)
+    if (token.role !== ROLES.SUPERADMIN) {
+      if (!tenant) {
+        throw new AppError('Invalid organization', 403)
+      }
+      addTenantFilter(query, tenant.organizationId)
+    }
 
     if (assignmentId) {
       query.assignment = assignmentId

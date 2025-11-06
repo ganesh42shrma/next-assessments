@@ -7,6 +7,7 @@ import User from '@/models/User'
 import { assignmentSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, addTenantFilter, verifyUserOrganization } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,6 +19,9 @@ export async function GET(request: NextRequest) {
 
     await connectDB()
 
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
+    
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status')
     const page = parseInt(searchParams.get('page') || '1')
@@ -28,11 +32,21 @@ export async function GET(request: NextRequest) {
       query.status = status
     }
 
-    // Role-based scoping
-    if (token.role === ROLES.ADMIN || token.role === ROLES.HR) {
-      // no extra filter
+    // Role-based scoping with tenant filtering
+    if (token.role === ROLES.SUPERADMIN) {
+      // Superadmin can see all assignments (no tenant filter)
+    } else if (token.role === ROLES.ADMIN || token.role === ROLES.HR) {
+      // Admin/HR: filter by organization
+      if (!tenant) {
+        throw new AppError('Invalid organization', 403)
+      }
+      addTenantFilter(query, tenant.organizationId)
     } else {
-      // regular user: only assignments assigned to them
+      // Regular user: only assignments assigned to them in their organization
+      if (!tenant) {
+        throw new AppError('Invalid organization', 403)
+      }
+      addTenantFilter(query, tenant.organizationId)
       query.assignedTo = token.sub
       // optionally only active assignments; comment out to show drafts
       // query.status = 'active'
@@ -108,21 +122,34 @@ export async function POST(request: NextRequest) {
 
     await connectDB()
 
-    // Verify questions exist
-    const questions = await Question.find({ _id: { $in: validatedData.questions } })
-    if (questions.length !== validatedData.questions.length) {
-      throw new AppError('One or more questions not found', 400)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
     }
 
-    // Verify users exist
-    const users = await User.find({ _id: { $in: validatedData.assignedTo } })
+    // Verify questions exist and belong to the organization
+    const questions = await Question.find({ 
+      _id: { $in: validatedData.questions },
+      organization: tenant.organizationId,
+    })
+    if (questions.length !== validatedData.questions.length) {
+      throw new AppError('One or more questions not found or do not belong to your organization', 400)
+    }
+
+    // Verify users exist and belong to the organization
+    const users = await User.find({ 
+      _id: { $in: validatedData.assignedTo },
+      organization: tenant.organizationId,
+    })
     if (users.length !== validatedData.assignedTo.length) {
-      throw new AppError('One or more users not found', 400)
+      throw new AppError('One or more users not found or do not belong to your organization', 400)
     }
 
     const assignment = new Assignment({
       ...validatedData,
       createdBy: token.sub,
+      organization: tenant.organizationId,
     })
 
     await assignment.save()

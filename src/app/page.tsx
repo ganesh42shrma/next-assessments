@@ -1,3 +1,8 @@
+'use client'
+
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { getSession } from 'next-auth/react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -5,6 +10,28 @@ import { Badge } from '@/components/ui/badge'
 import { CheckCircle, Users, FileText, BarChart3, Shield, Zap } from 'lucide-react'
 
 export default function HomePage() {
+  const router = useRouter()
+
+  useEffect(() => {
+    // Check if user is already authenticated and redirect
+    const checkAuth = async () => {
+      const session = await getSession()
+      if (session?.user) {
+        const role = (session.user as any).role
+        if (role === 'superadmin') {
+          router.replace('/superadmin/dashboard')
+        } else if (role === 'admin') {
+          router.replace('/admin/dashboard')
+        } else if (role === 'hr') {
+          router.replace('/hr/dashboard')
+        } else {
+          router.replace('/user/dashboard')
+        }
+      }
+    }
+    
+    checkAuth()
+  }, [router])
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       {/* Header */}

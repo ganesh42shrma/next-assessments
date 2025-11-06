@@ -37,15 +37,19 @@ export default function QuestionCard({ question, index, value, onChange }: Props
     }
   })()
 
+  // For code questions, the CodeQuestion component handles its own layout
+  // For other questions, we need to make them scrollable
+  const isCodeQuestion = question.type === 'code'
+  
   return (
-    <Card className="mb-6">
-      <CardHeader>
+    <Card className={isCodeQuestion ? "h-full flex flex-col" : "h-full flex flex-col overflow-auto"}>
+      <CardHeader className="flex-shrink-0">
         <CardTitle className="flex items-center gap-2">
           <Badge variant="outline">{question.type.toUpperCase()}</Badge>
           <span>Question {index + 1}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className={isCodeQuestion ? "flex-1 overflow-hidden" : "flex-1 overflow-auto"}>
         {content}
       </CardContent>
     </Card>

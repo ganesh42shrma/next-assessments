@@ -62,11 +62,18 @@ export const authOptions: NextAuthConfig = {
           }
 
           console.log('[NextAuth] Login successful for:', user.email)
+          
+          // Populate organization to include in token (not needed for superadmin)
+          if (user.role !== 'superadmin' && user.organization) {
+            await user.populate('organization', '_id name slug')
+          }
+          
           return {
             id: user._id.toString(),
             name: user.name,
             email: user.email,
             role: user.role,
+            organizationId: user.role === 'superadmin' ? null : (user.organization?._id?.toString() || null),
           }
         } catch (e) {
           console.error('[NextAuth] Authorize error:', e)
@@ -80,10 +87,11 @@ export const authOptions: NextAuthConfig = {
   },
   callbacks: {
     async jwt({ token, user, trigger, session }) {
-      // On initial sign in, persist role and name on the token
+      // On initial sign in, persist role, name, and organization on the token
       if (user) {
         token.role = (user as any).role
         if ((user as any).name) token.name = (user as any).name
+        if ((user as any).organizationId) token.organizationId = (user as any).organizationId
       }
       // When client calls session.update({ name }), update token name
       if (trigger === 'update' && session?.name) {
@@ -96,6 +104,7 @@ export const authOptions: NextAuthConfig = {
         session.user.id = token.sub as string
         session.user.role = token.role as string
         if (token.name) session.user.name = token.name as string
+        if (token.organizationId) session.user.organizationId = token.organizationId as string
       }
       return session
     },

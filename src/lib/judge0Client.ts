@@ -145,6 +145,20 @@ async function executeWithJudge0Cloud(
       throw new AppError('Judge0 API access forbidden. Please check your API key permissions.', 403)
     }
 
+    // Network/DNS timeouts or host resolution errors → graceful fallback
+    const networkCodes = new Set(['ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT'])
+    const errCode = (error?.code || '').toString().toUpperCase()
+    if (networkCodes.has(errCode)) {
+      return {
+        status: { id: 6, description: 'Runtime Error' },
+        stdout: '',
+        stderr: `Judge0 network error (${errCode}): unable to reach execution service`,
+        compile_output: '',
+        time: '0',
+        memory: '0',
+      }
+    }
+
     throw new AppError(`Failed to execute code: ${JSON.stringify(details)}`, 500)
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import Prompt from '@/models/Prompt'
+import { getTenantFromUserId } from '@/lib/tenant'
 
 export async function GET(
   req: NextRequest,
@@ -15,8 +16,23 @@ export async function GET(
 
     await connectDB()
 
+    // Get tenant context
+    const tenant = await getTenantFromUserId((session as any).user.id)
+    
     const { type } = await context.params
-    const prompt = await Prompt.findOne({ type }).lean()
+    
+    // Build query: prefer organization-specific, fallback to global
+    const query: any = { type }
+    if (tenant) {
+      query.$or = [
+        { organization: tenant.organizationId },
+        { organization: null },
+      ]
+    } else if (session.user.role !== 'superadmin') {
+      query.organization = null
+    }
+    
+    const prompt = await Prompt.findOne(query).lean()
 
     if (!prompt) {
       return NextResponse.json({ error: 'Prompt not found' }, { status: 404 })
@@ -41,11 +57,25 @@ export async function PUT(
 
     await connectDB()
 
+    // Get tenant context
+    const tenant = await getTenantFromUserId((session as any).user.id)
+    if (!tenant && session.user.role !== 'superadmin') {
+      return NextResponse.json({ error: 'Invalid organization' }, { status: 403 })
+    }
+
     const { type } = await context.params
     const body = await req.json()
     const { title, description, prompt, variables, isActive } = body
 
-    const existing = await Prompt.findOne({ type })
+    // Check for existing prompt in organization or global
+    const query: any = { type }
+    if (tenant) {
+      query.organization = tenant.organizationId
+    } else {
+      query.organization = null
+    }
+    
+    const existing = await Prompt.findOne(query)
 
     if (existing) {
       existing.title = title ?? existing.title
@@ -73,6 +103,7 @@ export async function PUT(
       isActive: isActive !== undefined ? isActive : true,
       updatedBy: (session as any).user.id,
       version: 1,
+      organization: tenant?.organizationId || null,
     })
     return NextResponse.json({ prompt: newPrompt }, { status: 201 })
   } catch (error: any) {

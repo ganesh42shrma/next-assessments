@@ -4,6 +4,7 @@ import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { z } from 'zod'
 import Notification from '@/models/Notification'
+import { verifyUserOrganization } from '@/lib/tenant'
 
 const acceptInviteSchema = z.object({
   token: z.string().min(1, 'Invite token is required'),

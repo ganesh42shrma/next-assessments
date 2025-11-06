@@ -5,6 +5,7 @@ import Question from '@/models/Question'
 import { questionSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,6 +22,12 @@ export async function GET(request: NextRequest) {
 
     await connectDB()
 
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type')
     const page = parseInt(searchParams.get('page') || '1')
@@ -30,6 +37,9 @@ export async function GET(request: NextRequest) {
     if (type) {
       query.type = type
     }
+    
+    // Filter by organization
+    addTenantFilter(query, tenant.organizationId)
 
     const questions = await Question.find(query)
       .populate('createdBy', 'name email')
@@ -75,9 +85,16 @@ export async function POST(request: NextRequest) {
 
     await connectDB()
 
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
     const question = new Question({
       ...validatedData,
       createdBy: token.sub,
+      organization: tenant.organizationId,
       rubricVersion: 1,
     })
 

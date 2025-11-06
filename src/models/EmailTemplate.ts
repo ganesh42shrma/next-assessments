@@ -26,6 +26,11 @@ const emailTemplateSchema = new Schema({
     ref: 'User',
     default: null,
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    default: null, // null = global/system template
+  },
 }, {
   timestamps: true,
 })
@@ -36,6 +41,10 @@ export type EmailTemplateDoc = {
   subject: string
   html: string
 }
+
+emailTemplateSchema.index({ key: 1, organization: 1 }, { unique: true, partialFilterExpression: { organization: { $ne: null } } })
+emailTemplateSchema.index({ key: 1 }, { unique: true, partialFilterExpression: { organization: null } })
+emailTemplateSchema.index({ organization: 1 })
 
 export default models.EmailTemplate || model('EmailTemplate', emailTemplateSchema)
 

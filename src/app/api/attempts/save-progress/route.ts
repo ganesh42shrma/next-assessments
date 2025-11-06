@@ -3,6 +3,7 @@ import { getToken } from 'next-auth/jwt'
 import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { getTenantFromRequest } from '@/lib/tenant'
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +22,17 @@ export async function POST(request: NextRequest) {
 
     await connectDB()
 
-    const submission = await Submission.findById(submissionId)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find submission with tenant filter
+    const submission = await Submission.findOne({
+      _id: submissionId,
+      organization: tenant.organizationId,
+    })
     if (!submission) {
       throw new AppError('Submission not found', 404)
     }

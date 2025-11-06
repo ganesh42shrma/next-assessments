@@ -27,6 +27,27 @@ function LoginForm() {
   
   useEffect(() => {
     setMounted(true)
+    
+    // Check if user is already authenticated and redirect
+    const checkAuth = async () => {
+      const session = await getSession()
+      if (session?.user) {
+        const role = (session.user as any).role
+        if (role === 'superadmin') {
+          router.replace('/superadmin/dashboard')
+        } else if (role === 'admin') {
+          router.replace('/admin/dashboard')
+        } else if (role === 'hr') {
+          router.replace('/hr/dashboard')
+        } else {
+          router.replace('/user/dashboard')
+        }
+        return
+      }
+    }
+    
+    checkAuth()
+    
     const verified = searchParams.get('verified')
     const message = searchParams.get('message')
     const errorParam = searchParams.get('error')
@@ -40,7 +61,7 @@ function LoginForm() {
     } else if (errorParam) {
       setError(decodeURIComponent(errorParam))
     }
-  }, [searchParams])
+  }, [searchParams, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

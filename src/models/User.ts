@@ -10,7 +10,6 @@ const userSchema = new Schema({
   email: {
     type: String,
     required: true,
-    unique: true,
     lowercase: true,
     trim: true,
   },
@@ -21,7 +20,7 @@ const userSchema = new Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'hr', 'user'],
+    enum: ['superadmin', 'admin', 'hr', 'user'],
     default: 'user',
   },
   emailVerified: {
@@ -58,6 +57,19 @@ const userSchema = new Schema({
     default: null,
     trim: true,
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: function() {
+      // Superadmin doesn't need an organization
+      return this.role !== 'superadmin'
+    },
+  },
+  // Allow users to belong to multiple organizations (for future expansion)
+  organizations: [{
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+  }],
 }, {
   timestamps: true,
 })
@@ -84,6 +96,16 @@ userSchema.methods.comparePassword = async function(candidatePassword: string) {
   return bcrypt.compare(candidatePassword, this.password)
 }
 
-// "unique: true" on email already creates an index; avoid duplicate index warning
+// Indexes - email is unique per organization (except superadmin)
+userSchema.index({ email: 1, organization: 1 }, { 
+  unique: true,
+  partialFilterExpression: { organization: { $exists: true } }
+})
+userSchema.index({ email: 1 }, { 
+  unique: true,
+  partialFilterExpression: { role: 'superadmin' }
+})
+userSchema.index({ organization: 1 })
+userSchema.index({ role: 1 })
 
 export default models.User || model('User', userSchema)

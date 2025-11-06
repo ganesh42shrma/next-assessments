@@ -88,6 +88,11 @@ const questionSchema = new Schema({
     ref: 'User',
     required: true,
   },
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
+  },
 }, {
   timestamps: true,
 })
@@ -98,6 +103,7 @@ questionSchema.index({ createdBy: 1 })
 questionSchema.index({ rubricVersion: 1 })
 questionSchema.index({ isAIGenerated: 1 })
 questionSchema.index({ isLeetCodeImported: 1 })
+questionSchema.index({ organization: 1 })
 
 // Auto-assign incremental questionNumber for code questions
 questionSchema.pre('save', async function (next) {

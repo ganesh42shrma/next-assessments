@@ -5,6 +5,7 @@ import Submission from '@/models/Submission'
 import Assignment from '@/models/Assignment'
 import { gradeSubmission } from '@/lib/gradingService'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { getTenantFromRequest, verifyUserOrganization } from '@/lib/tenant'
 
 export async function POST(
   request: NextRequest,
@@ -23,7 +24,17 @@ export async function POST(
 
     await connectDB()
 
-    const submission = await Submission.findById(id)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Find submission with tenant filter
+    const submission = await Submission.findOne({
+      _id: id,
+      organization: tenant.organizationId,
+    })
       .populate('assignment', 'title duration')
       .populate('user', 'name email')
 
@@ -58,49 +69,33 @@ export async function POST(
     submission.timeRemaining = Math.max(0, timeRemaining)
     await submission.save()
 
-    // Trigger grading pipeline (async, but wait for it to complete)
-    let gradingResult = null
+    // Trigger grading pipeline in background and return immediately
     try {
-      console.log(`Starting grading for submission ${submission._id}`)
-      gradingResult = await gradeSubmission(submission._id.toString())
-      console.log(`Grading completed: ${gradingResult.totalScore}/${gradingResult.maxTotalScore}`)
-      // Log per-response AI outputs/metrics for observability
-      try {
-        const s = gradingResult?.submission as any
-        const responses = Array.isArray(s?.responses) ? s.responses : []
-        console.log(`Grading details for ${responses.length} responses:`)
-        responses.forEach((r: any, idx: number) => {
-          const aiFeedback = r?.aiFeedback
-          const aiInput = r?.aiInput
-          const aiMetrics = r?.aiMetrics
-          console.log(`-- Q${idx + 1} (${r?.questionId}): score=${r?.score}`)
-          if (aiInput) {
-            console.log(`   aiInput.model=${aiInput.model} promptChars=${(aiInput.prompt || '').length}`)
-          }
-          if (aiMetrics) {
-            console.log(`   aiMetrics: durationMs=${aiMetrics.durationMs} promptChars=${aiMetrics.promptChars} responseChars=${aiMetrics.responseChars}`)
-          }
-          if (aiFeedback) {
-            console.log(`   aiFeedback: correctness=${aiFeedback.correctness} score=${aiFeedback.score}`)
-            if (aiFeedback.insights?.rubricCoverage) {
-              const rc = aiFeedback.insights.rubricCoverage
-              console.log(`   rubricCoverage: mustIncludeCovered=${rc?.mustIncludeCovered} keywordMatches=${rc?.keywordMatches}`)
-            }
-          }
-        })
-      } catch (e) {
-        console.log('Failed to log detailed grading outputs:', (e as Error)?.message)
-      }
+      console.log(`Queueing grading for submission ${submission._id}`)
+      // Fire-and-forget background grading (no await)
+      ;(async () => {
+        try {
+          const gradingResult = await gradeSubmission(submission._id.toString())
+          console.log(`Grading completed: ${gradingResult.totalScore}/${gradingResult.maxTotalScore}`)
+        } catch (e) {
+          console.error('Error in background grading pipeline:', e)
+        }
+      })()
     } catch (error) {
-      console.error('Error in grading pipeline:', error)
-      // Continue even if grading fails - admin can manually regrade later
+      console.error('Failed to queue grading:', error)
+      // Non-fatal: user submission has been recorded
     }
 
-    return NextResponse.json({
-      message: 'Assessment submitted successfully',
-      submission,
-      gradingResult,
-    })
+    // Respond with 202 to indicate processing
+    return NextResponse.json(
+      {
+        message: 'Assessment submitted successfully. Grading will be available shortly.',
+        submissionId: submission._id,
+        status: 'processing',
+        redirectTo: '/user/dashboard',
+      },
+      { status: 202 }
+    )
   } catch (error) {
     const { message, statusCode } = handleError(error)
     return NextResponse.json(

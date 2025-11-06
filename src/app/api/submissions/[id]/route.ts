@@ -5,6 +5,7 @@ import Submission from '@/models/Submission'
 import Question from '@/models/Question'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, verifyUserOrganization } from '@/lib/tenant'
 
 export async function GET(
   request: NextRequest,
@@ -20,7 +21,16 @@ export async function GET(
 
     await connectDB()
 
-    const submission = await Submission.findById(id)
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
+
+    // Build query with tenant filter
+    const query: any = { _id: id }
+    if (token.role !== ROLES.SUPERADMIN && tenant) {
+      query.organization = tenant.organizationId
+    }
+
+    const submission = await Submission.findOne(query)
       .populate('assignment', 'title duration')
       .populate('user', 'name email')
       .lean()
@@ -32,10 +42,23 @@ export async function GET(
     // Check if user owns this submission or is admin/hr
     const submissionData = submission as any
     const submissionUser = submissionData.user
+    
+    // Verify organization access for non-superadmin
+    if (token.role !== ROLES.SUPERADMIN && tenant) {
+      const userBelongsToOrg = await verifyUserOrganization(
+        submissionUser?._id?.toString() || '',
+        tenant.organizationId
+      )
+      if (!userBelongsToOrg && submissionUser?._id?.toString() !== token.sub) {
+        throw new AppError('Unauthorized', 403)
+      }
+    }
+    
     if (
       submissionUser?._id?.toString() !== token.sub &&
       token.role !== ROLES.ADMIN &&
-      token.role !== ROLES.HR
+      token.role !== ROLES.HR &&
+      token.role !== ROLES.SUPERADMIN
     ) {
       throw new AppError('Unauthorized', 403)
     }

@@ -83,8 +83,13 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
           ) : (
             <>
               <div className="flex items-center gap-3 flex-1">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
-                  <LayoutDashboard className="w-5 h-5 text-foreground" />
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img 
+                    src="/favicon.ico" 
+                    alt="MachineHack Enterprise" 
+                    className="w-8 h-8 object-contain"
+                  />
                 </div>
                 <span className="text-xl font-bold">MachineHack Enterprise</span>
               </div>

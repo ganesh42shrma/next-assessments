@@ -2,13 +2,20 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import GenerationJob from '@/models/GenerationJob'
+import { getTenantFromUserId } from '@/lib/tenant'
 
 export async function POST(req: Request) {
   await connectDB()
 
   const session = await auth()
-  if (!session || session.user.role !== 'admin') {
+  if (!session || (session.user.role !== 'admin' && session.user.role !== 'superadmin')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  // Get tenant context
+  const tenant = await getTenantFromUserId((session as any).user.id)
+  if (!tenant && session.user.role !== 'superadmin') {
+    return NextResponse.json({ error: 'Invalid organization' }, { status: 403 })
   }
 
   const body = await req.json()
@@ -41,6 +48,7 @@ export async function POST(req: Request) {
   await GenerationJob.create({
     jobId,
     adminId: (session as any).user.id,
+    organization: tenant?.organizationId || null,
     status: 'initiating',
     config: { jdText, questionCounts: safeCounts, difficulty, techStack, codeLanguages },
     progress: { total: totalQuestions, completed: 0, failed: 0 },

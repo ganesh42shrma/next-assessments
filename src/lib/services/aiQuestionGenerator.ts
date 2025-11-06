@@ -35,6 +35,7 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
   
   // Try to get prompt from database first (ensures updated prompts are used)
   let prompt: string
+  let promptSource: 'db' | 'default' = 'default'
   try {
     const { getPrompt } = await import('@/lib/promptService')
     const promptType = `question_generation_${type}` as any
@@ -44,7 +45,8 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
       techStack,
       codeLanguages: codeLanguages || [],
     })
-    console.log(`✅ Using question generation prompt from database for type: ${type} (updated prompts will be used)`)
+    promptSource = 'db'
+    console.log(`✅ Using question generation prompt from database for type: ${type} (updated prompts will be used)`) 
     // If no LeetCode examples, append them if provided
     if (leetcodeExamples.length > 0 && type === 'code') {
       const leetCodeSection = buildLeetCodeSection(leetcodeExamples)
@@ -53,12 +55,13 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
   } catch (error) {
     console.warn('⚠️ Failed to load prompt from database, using default:', error)
     prompt = buildPrompt(type, jdText, difficulty, techStack, codeLanguages, leetcodeExamples)
+    promptSource = 'default'
   }
 
   const text = await generateText(prompt)
   const data = parseAIResponse(text, type)
   validateQuestionData(data, type)
-  return data
+  return { question: data, meta: { promptSource } }
 }
 
 async function generateText(prompt: string): Promise<string> {

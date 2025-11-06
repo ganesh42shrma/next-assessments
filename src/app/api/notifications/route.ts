@@ -3,6 +3,7 @@ import { getToken } from 'next-auth/jwt'
 import connectDB from '@/lib/db'
 import Notification from '@/models/Notification'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { getTenantFromRequest } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {

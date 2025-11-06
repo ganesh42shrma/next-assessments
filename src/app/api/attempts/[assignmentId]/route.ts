@@ -4,6 +4,7 @@ import connectDB from '@/lib/db'
 import Assignment from '@/models/Assignment'
 import Submission from '@/models/Submission'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
 
 export async function GET(
   request: NextRequest,
@@ -19,8 +20,17 @@ export async function GET(
 
     await connectDB()
 
-    // Get assignment details
-    const assignment = await Assignment.findById(assignmentId)
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
+    // Get assignment details with tenant filter
+    const assignment = await Assignment.findOne({
+      _id: assignmentId,
+      organization: tenant.organizationId,
+    })
       .populate('questions', 'prompt type maxScore options answerKey rubric language codeConfigs')
       .populate('assignedTo', 'name email')
 
@@ -57,6 +67,7 @@ export async function GET(
       submission = new Submission({
         user: token?.sub,
         assignment: assignmentId,
+        organization: tenant.organizationId,
         responses: assignment.questions.map((question: any) => ({
           questionId: question._id,
           answer: '',

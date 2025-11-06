@@ -33,9 +33,16 @@ const generationJobSchema = new Schema({
     },
   ],
   errors: [String],
+  organization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    required: true,
+  },
 }, { timestamps: true, suppressReservedKeysWarning: true })
 
 generationJobSchema.index({ status: 1 })
+generationJobSchema.index({ organization: 1 })
+generationJobSchema.index({ adminId: 1 })
 
 export default models.GenerationJob || model('GenerationJob', generationJobSchema)
 

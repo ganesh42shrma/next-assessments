@@ -70,9 +70,9 @@ export default function AssessmentPage() {
         throw new Error(errorData.error || 'Failed to submit assessment')
       }
       
-      console.log('Assessment submitted, redirecting to results...')
-      // Redirect to results
-      router.push(`/results/${state.currentSubmission._id}`)
+      console.log('Assessment submitted, redirecting to dashboard...')
+      // Redirect to dashboard; results will be available when processing completes
+      router.push('/user/dashboard')
     } catch (error) {
       console.error('Failed to auto-submit:', error)
       alert(`Failed to submit assessment after max violations: ${error}`)
@@ -159,7 +159,8 @@ export default function AssessmentPage() {
   const isNearMax = violations >= 3
 
   return (
-    <div className="container mx-auto p-4 md:p-6">
+    <div className="h-screen overflow-hidden flex flex-col bg-background">
+      <div className="flex-shrink-0 px-4 md:px-6 pt-4 md:pt-6">
       {violations > 0 && (
         <div className="mb-4">
           <Alert variant={isNearMax ? "destructive" : "default"} className={isNearMax ? "border-red-500 bg-red-50" : "border-orange-500 bg-orange-50"}>
@@ -215,25 +216,32 @@ export default function AssessmentPage() {
         currentIndex={currentIndex}
         onSelect={(i) => dispatch({ type: 'assessment/setCurrentQuestion', payload: i })}
       />
+      </div>
 
-      <QuestionCard
-        question={currentQuestion}
-        index={currentIndex}
-        value={state.responses[currentQuestion._id] || ''}
-        onChange={(answer) => handleResponseChange(currentQuestion._id, answer)}
-      />
+      {/* Scrollable content area - only left pane scrolls for code questions */}
+      <div className="flex-1 overflow-hidden px-4 md:px-6 pb-4 md:pb-6">
+        <QuestionCard
+          question={currentQuestion}
+          index={currentIndex}
+          value={state.responses[currentQuestion._id] || ''}
+          onChange={(answer) => handleResponseChange(currentQuestion._id, answer)}
+        />
+      </div>
 
-      <NavButtons
-        canPrev={currentIndex > 0}
-        isLast={currentIndex === questions.length - 1}
-        onPrev={handlePrevious}
-        onNext={handleNext}
-        onSubmitOpen={() => setShowSubmitDialog(true)}
-        isSubmitting={isSubmitting}
-      />
+      {/* Fixed bottom section */}
+      <div className="flex-shrink-0 px-4 md:px-6 pb-4 md:pb-6 space-y-4">
+        <NavButtons
+          canPrev={currentIndex > 0}
+          isLast={currentIndex === questions.length - 1}
+          onPrev={handlePrevious}
+          onNext={handleNext}
+          onSubmitOpen={() => setShowSubmitDialog(true)}
+          isSubmitting={isSubmitting}
+        />
 
-      <div className="mt-4 flex justify-end">
-        <Button variant="destructive" onClick={() => router.push('/assignments')}>End Test</Button>
+        <div className="flex justify-end">
+          <Button variant="destructive" onClick={() => router.push('/assignments')}>End Test</Button>
+        </div>
       </div>
 
       <SubmitDialog

@@ -36,9 +36,9 @@ export default function AssessmentLayout({
     return null
   }
 
-  // Full-screen layout without sidebar or header
+  // Full-screen layout without sidebar or header - no page scrolling
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="h-screen overflow-hidden bg-background text-foreground">
       {children}
     </div>
   )

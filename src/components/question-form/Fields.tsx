@@ -58,6 +58,7 @@ interface Props {
 export default function Fields(p: Props) {
   const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = p.form
   const [isGenerating, setIsGenerating] = useState(false)
+  const [promptSource, setPromptSource] = useState<'db' | 'default' | null>(null)
   const questionType = watch('type')
   const jdText = watch('jdText') || ''
 
@@ -88,6 +89,7 @@ export default function Fields(p: Props) {
 
       const data = await res.json()
       const generated = data.question
+      setPromptSource(data.meta?.promptSource === 'db' ? 'db' : 'default')
 
       // Populate form with generated question
       if (generated.prompt) setValue('prompt', generated.prompt)
@@ -163,28 +165,35 @@ export default function Fields(p: Props) {
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="block text-sm font-medium">Question Prompt</label>
-          {questionType && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAIGenerate}
-              disabled={isGenerating}
-              className="flex items-center gap-2"
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  Generate with AI
-                </>
-              )}
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {promptSource && (
+              <Badge variant={promptSource === 'db' ? 'default' : 'secondary'} title={promptSource === 'db' ? 'Loaded from database' : 'Using code fallback'}>
+                {promptSource === 'db' ? 'Prompt: DB' : 'Prompt: Default'}
+              </Badge>
+            )}
+            {questionType && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAIGenerate}
+                disabled={isGenerating}
+                className="flex items-center gap-2"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    Generate with AI
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </div>
         <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
         {errors.prompt && <p className="text-red-500 text-sm mt-1">{errors.prompt.message}</p>}

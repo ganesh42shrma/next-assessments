@@ -141,132 +141,140 @@ export default function AdminCodeTesterPage() {
   if (!question) return null
 
   return (
-    <div className="container mx-auto p-6 space-y-4">
-      <div className="flex items-center gap-3">
-        <Link href="/admin/questions" className="inline-flex items-center text-sm text-blue-600">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Back to questions
-        </Link>
-        <h1 className="text-xl font-semibold">Admin Code Tester</h1>
+    <div className="h-screen overflow-hidden flex flex-col">
+      {/* Header area */}
+      <div className="flex-shrink-0 px-4 md:px-6 pt-4">
+        <div className="flex items-center gap-3">
+          <Link href="/admin/questions" className="inline-flex items-center text-sm text-blue-600">
+            <ChevronLeft className="w-4 h-4 mr-1" /> Back to questions
+          </Link>
+          <h1 className="text-xl font-semibold">Admin Code Tester</h1>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 h-[75vh] overflow-hidden">
-        <div className="space-y-4 pr-2 overflow-auto">
-          <div className="text-lg font-medium whitespace-pre-wrap">{question.prompt}</div>
-          <div>
-            {languageConfigs.map((cfg) => (
-              (cfg.exampleInput || cfg.exampleOutput) ? (
-                <div key={cfg.language} className="mb-3">
-                  <div className="text-sm font-medium">Example ({cfg.language.toUpperCase()})</div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
-                    <div>
-                      <div className="text-xs text-gray-600 mb-1">Input</div>
-                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleInput || '-'}</pre>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-600 mb-1">Output</div>
-                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleOutput || '-'}</pre>
-                    </div>
-                  </div>
-                </div>
-              ) : null
-            ))}
-          </div>
-          <div>
-            <div className="text-sm font-medium mb-2">All Test Cases ({selectedLang.toUpperCase()})</div>
-            <div className="space-y-2">
-              {(languageConfigs.find(c => c.language === selectedLang)?.testCases || []).map((tc, i) => (
-                <Card key={i}>
-                  <CardHeader>
-                    <CardTitle className="text-sm">{tc.isHidden ? 'Hidden' : 'Public'} Test #{i + 1}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      {/* Main two-pane area */}
+      <div className="flex-1 overflow-hidden px-4 md:px-6 pb-4">
+        <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4 h-full min-h-0 overflow-hidden">
+          {/* Left pane scrolls */}
+          <div className="space-y-4 pr-2 overflow-auto">
+            <div className="text-lg font-medium whitespace-pre-wrap">{question.prompt}</div>
+            <div>
+              {languageConfigs.map((cfg) => (
+                (cfg.exampleInput || cfg.exampleOutput) ? (
+                  <div key={cfg.language} className="mb-3">
+                    <div className="text-sm font-medium">Example ({cfg.language.toUpperCase()})</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
                       <div>
                         <div className="text-xs text-gray-600 mb-1">Input</div>
-                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.input || '-'}</pre>
+                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleInput || '-'}</pre>
                       </div>
                       <div>
                         <div className="text-xs text-gray-600 mb-1">Expected Output</div>
-                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.expectedOutput || '-'}</pre>
+                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleOutput || '-'}</pre>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2 flex flex-col h-full">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
-            </div>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={selectedLang}
-              onChange={(e) => setSelectedLang(e.target.value)}
-            >
-              {languageConfigs.map((cfg) => (
-                <option key={cfg.language} value={cfg.language}>{cfg.language.toUpperCase()}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">Entry function:</label>
-            <select className="border rounded px-2 py-1 text-sm" value={entryFn} onChange={e => setEntryFn(e.target.value)}>
-              <option value="">Auto</option>
-              {detectedFns.map(n => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
-          </div>
-          <div className="border rounded overflow-hidden h-[50vh]">
-            <MonacoEditor
-              height="100%"
-              language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
-              value={code}
-              onChange={handleCodeChange}
-              theme="vs-dark"
-              options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true, contextmenu: false }}
-            />
-          </div>
-          <div className="flex gap-2 mt-2">
-            <Button onClick={runAllTests} disabled={isRunning || !code.trim()}>
-              {isRunning ? (
-                <>
-                  <Clock className="w-4 h-4 mr-2 animate-spin" />
-                  Running...
-                </>
-              ) : (
-                <>
-                  <Play className="w-4 h-4 mr-2" />
-                  Run All Tests
-                </>
-              )}
-            </Button>
-          </div>
-          {testResults.length > 0 && (
-            <Card className="mt-2">
-              <CardHeader>
-                <CardTitle className="text-sm">Test Results</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {testResults.map((tr, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    {tr.pass ? (
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                    ) : (
-                      <XCircle className="w-4 h-4 text-red-600" />
-                    )}
-                    <span>{tr.name}</span>
-                    {tr.time && <span className="text-gray-500">({tr.time}s)</span>}
-                    {tr.stderr && <span className="text-red-700">{tr.stderr}</span>}
                   </div>
+                ) : null
+              ))}
+            </div>
+            <div>
+              <div className="text-sm font-medium mb-2">All Test Cases ({selectedLang.toUpperCase()})</div>
+              <div className="space-y-2">
+                {(languageConfigs.find(c => c.language === selectedLang)?.testCases || []).map((tc, i) => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <CardTitle className="text-sm">{tc.isHidden ? 'Hidden' : 'Public'} Test #{i + 1}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div>
+                          <div className="text-xs text-gray-600 mb-1">Input</div>
+                          <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.input || '-'}</pre>
+                        </div>
+                        <div>
+                          <div className="text-xs text-gray-600 mb-1">Expected Output</div>
+                          <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{tc.expectedOutput || '-'}</pre>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right pane - editor fills height */}
+          <div className="space-y-2 flex flex-col h-full min-h-0">
+            <div className="flex items-center justify-between flex-shrink-0">
+              <div className="flex items-center gap-2">
+                <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
+              </div>
+              <select
+                className="border rounded px-2 py-1 text-sm"
+                value={selectedLang}
+                onChange={(e) => setSelectedLang(e.target.value)}
+              >
+                {languageConfigs.map((cfg) => (
+                  <option key={cfg.language} value={cfg.language}>{cfg.language.toUpperCase()}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <label className="text-sm text-gray-600">Entry function:</label>
+              <select className="border rounded px-2 py-1 text-sm" value={entryFn} onChange={e => setEntryFn(e.target.value)}>
+                <option value="">Auto</option>
+                {detectedFns.map(n => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+            <div className="border rounded overflow-hidden flex-1 min-h-0">
+              <MonacoEditor
+                height="100%"
+                language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
+                value={code}
+                onChange={handleCodeChange}
+                theme="vs-dark"
+                options={{ minimap: { enabled: false }, fontSize: 14, smoothScrolling: true, contextmenu: false }}
+              />
+            </div>
+            <div className="flex gap-2 mt-2 flex-shrink-0">
+              <Button onClick={runAllTests} disabled={isRunning || !code.trim()}>
+                {isRunning ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                    Running...
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 mr-2" />
+                    Run All Tests
+                  </>
+                )}
+              </Button>
+            </div>
+            {testResults.length > 0 && (
+              <Card className="mt-2 flex-shrink-0 max-h-48 overflow-auto">
+                <CardHeader>
+                  <CardTitle className="text-sm">Test Results</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {testResults.map((tr, i) => (
+                    <div key={i} className="flex items-center gap-2 text-sm">
+                      {tr.pass ? (
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-red-600" />
+                      )}
+                      <span>{tr.name}</span>
+                      {tr.time && <span className="text-gray-500">({tr.time}s)</span>}
+                      {tr.stderr && <span className="text-red-700">{tr.stderr}</span>}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
       </div>
     </div>

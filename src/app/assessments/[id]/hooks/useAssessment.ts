@@ -33,7 +33,8 @@ export function useAssessment() {
 
   useEffect(() => {
     if (state.currentSubmission?.submittedAt) {
-      router.push(`/results/${state.currentSubmission._id}`)
+      // Redirect to dashboard immediately; results will be available when grading completes
+      router.push('/user/dashboard')
     }
   }, [state.currentSubmission, router])
 
@@ -115,7 +116,8 @@ export function useAssessment() {
         throw new Error(data.error || 'Failed to submit assessment')
       }
       
-      router.push(`/results/${state.currentSubmission._id}`)
+      // Redirect to dashboard; enable "View Results" once grading is done
+      router.push('/user/dashboard')
     } catch (err) {
       alert(`Error: ${String(err)}`)
     } finally {

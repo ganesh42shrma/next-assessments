@@ -4,23 +4,47 @@ import { ROLES } from '@/utils/constants'
 
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+
+  // Redirect authenticated users away from login page and landing page
+  if ((pathname === '/login' || pathname === '/') && token) {
+    const role = token.role as string
+    if (role === ROLES.SUPERADMIN) {
+      return NextResponse.redirect(new URL('/superadmin/dashboard', req.url))
+    } else if (role === ROLES.ADMIN) {
+      return NextResponse.redirect(new URL('/admin/dashboard', req.url))
+    } else if (role === ROLES.HR) {
+      return NextResponse.redirect(new URL('/hr/dashboard', req.url))
+    } else {
+      return NextResponse.redirect(new URL('/user/dashboard', req.url))
+    }
+  }
 
   // Public routes that don't require authentication
-  const publicRoutes = ['/', '/login', '/reset-password', '/invite']
+  const publicRoutes = ['/', '/login', '/reset-password', '/invite', '/unauthorized']
   if (publicRoutes.includes(pathname) || pathname.startsWith('/reset-password/confirm')) {
     return NextResponse.next()
   }
-
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
 
   // Require auth for anything matched by config.matcher
   if (!token) {
     return NextResponse.redirect(new URL('/login', req.url))
   }
 
+  // Superadmin bypasses role checks
+  if ((token.role as string) === ROLES.SUPERADMIN) {
+    return NextResponse.next()
+  }
+
   // Role checks
+  if (pathname.startsWith('/superadmin')) {
+    if (token.role !== ROLES.SUPERADMIN) {
+      return NextResponse.redirect(new URL('/unauthorized', req.url))
+    }
+  }
+
   if (pathname.startsWith('/admin')) {
-    if (token.role !== ROLES.ADMIN) {
+    if (token.role !== ROLES.ADMIN && token.role !== ROLES.SUPERADMIN) {
       return NextResponse.redirect(new URL('/unauthorized', req.url))
     }
   }
@@ -44,6 +68,9 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
+    '/login',
+    '/superadmin/:path*',
     '/admin/:path*',
     '/hr/:path*',
     '/user/:path*',

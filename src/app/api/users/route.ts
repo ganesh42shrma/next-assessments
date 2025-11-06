@@ -6,6 +6,7 @@ import Submission from '@/models/Submission'
 import Assignment from '@/models/Assignment'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { getTenantFromRequest, addTenantFilter, verifyUserOrganization } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,6 +23,9 @@ export async function GET(request: NextRequest) {
 
     await connectDB()
 
+    // Get tenant context (superadmin returns null)
+    const tenant = await getTenantFromRequest(request)
+
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
     const role = searchParams.get('role')
@@ -29,8 +33,17 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '100')
 
     const query: any = {}
+    
+    // Apply tenant filter (superadmin can see all)
+    if (token.role !== ROLES.SUPERADMIN) {
+      if (!tenant) {
+        throw new AppError('Invalid organization', 403)
+      }
+      addTenantFilter(query, tenant.organizationId)
+    }
+
     if (id) {
-      const user = await User.findById(id)
+      const user = await User.findOne({ _id: id, ...query })
         .select('-password -resetToken -resetExpires')
         .lean()
       if (!user) {
@@ -83,6 +96,12 @@ export async function DELETE(request: NextRequest) {
 
     await connectDB()
 
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 
@@ -90,7 +109,11 @@ export async function DELETE(request: NextRequest) {
       throw new AppError('User id is required', 400)
     }
 
-    const user = await User.findById(id)
+    // Verify user belongs to the organization
+    const user = await User.findOne({ 
+      _id: id,
+      organization: tenant.organizationId,
+    })
     if (!user) {
       throw new AppError('User not found', 404)
     }
