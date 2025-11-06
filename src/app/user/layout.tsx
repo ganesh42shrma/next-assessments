@@ -66,7 +66,7 @@ export default function UserLayout({
               <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
                 <FileText className="w-5 h-5 text-foreground" />
               </div>
-              <span className="text-xl font-bold">Assessment Platform</span>
+              <span className="text-xl font-bold">MachineHack Enterprise</span>
             </div>
 
             <nav className="flex items-center space-x-2">

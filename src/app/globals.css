@@ -45,13 +45,13 @@
 
 :root {
   --radius: 0.625rem;
-  /* Minimal yellow theme tokens */
-  --primary: #FFEC00;
-  --primary-dark: #E5D100;
+  /* Dark neon green theme tokens */
+  --primary: #00CC00;
+  --primary-dark: #00AA00;
   /* Black accent tokens */
   --black: #1D1D1F;
   --black-dark: #111111;
-  --black-foreground: #FFEC00;
+  --black-foreground: #00CC00;
 
   --background: #FFFFFF;
   --foreground: #1D1D1F;
@@ -104,7 +104,7 @@
   --card-foreground: #F5F5F5;
   --popover: #1A1A1A;
   --popover-foreground: #F5F5F5;
-  --primary: #FFEC00;
+  --primary: #00CC00;
   --primary-foreground: #1D1D1F;
   --secondary: #1F1F1F;
   --secondary-foreground: #F5F5F5;

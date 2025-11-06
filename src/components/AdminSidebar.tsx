@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, Zap, LayoutDashboard, ClipboardList, FileCheck , MessageSquare } from 'lucide-react'
+import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, LayoutDashboard, ClipboardList, FileCheck , MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
  
@@ -54,19 +54,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
       current: pathname === '/admin/dashboard' || false,
     },
     {
-      name: 'Quick Actions',
-      href: '/admin/quick-actions',
-      icon: Zap,
-      current: pathname?.startsWith('/admin/quick-actions') || false,
-    },
-    {
-      name: 'Questions',
-      href: '/admin/questions',
-      icon: FileText,
-      current: pathname === '/admin/questions' || pathname?.startsWith('/admin/questions/') || false,
-    },
-    {
-      name: 'Assignments',
+      name: 'Assessments',
       href: '/admin/assignments',
       icon: ClipboardList,
       current: pathname === '/admin/assignments' || pathname?.startsWith('/admin/assignments') || false,
@@ -78,16 +66,22 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
       current: pathname === '/admin/candidates' || pathname?.startsWith('/admin/candidates') || false,
     },
     {
-      name: 'Prompts',
-      href: '/admin/prompts',
-      icon: MessageSquare,
-      current: pathname === '/admin/prompts' || pathname?.startsWith('/admin/prompts') || false,
+      name: 'Questions',
+      href: '/admin/questions',
+      icon: FileText,
+      current: pathname === '/admin/questions' || pathname?.startsWith('/admin/questions/') || false,
     },
     {
       name: 'Submissions',
       href: '/admin/submissions',
       icon: FileCheck,
       current: pathname === '/admin/submissions' || pathname?.startsWith('/admin/submissions') || false,
+    },
+    {
+      name: 'Prompts',
+      href: '/admin/prompts',
+      icon: MessageSquare,
+      current: pathname === '/admin/prompts' || pathname?.startsWith('/admin/prompts') || false,
     },
     {
       name: 'Settings',
@@ -122,7 +116,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
                   <LayoutDashboard className="w-5 h-5 text-foreground" />
                 </div>
-                <span className="text-xl font-bold">AssessAI</span>
+                <span className="text-xl font-bold">MachineHack Enterprise</span>
               </div>
               <Button
                 variant="ghost"
