@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     const total = await Organization.countDocuments(query)
 
     // Get member counts
-    const orgIds = organizations.map(org => org._id)
+    const orgIds = organizations.map(org => (org as any)._id)
     const memberCounts = await User.aggregate([
       { $match: { organization: { $in: orgIds } } },
       { $group: { _id: '$organization', count: { $sum: 1 } } },
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
     const organizationsWithCounts = organizations.map(org => ({
       ...org,
-      memberCount: memberCountMap.get(org._id.toString()) || 0,
+      memberCount: memberCountMap.get(String((org as any)._id)) || 0,
     }))
 
     return NextResponse.json({

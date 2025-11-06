@@ -78,7 +78,8 @@ organizationSchema.index({ isActive: 1 })
 // Ensure slug is unique and valid
 organizationSchema.pre('save', async function(next) {
   if (this.isModified('slug')) {
-    const existing = await this.constructor.findOne({ slug: this.slug, _id: { $ne: this._id } })
+    const OrganizationModel = (this as any).constructor as any
+    const existing = await OrganizationModel.findOne({ slug: (this as any).slug, _id: { $ne: (this as any)._id } })
     if (existing) {
       return next(new Error('Organization slug must be unique'))
     }

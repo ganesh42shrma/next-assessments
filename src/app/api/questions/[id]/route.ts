@@ -19,8 +19,12 @@ export async function GET(
       throw new AppError('Authentication required', 401)
     }
 
-    // Only admin and HR can view questions
-    if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR) {
+    // Only admin, HR, or superadmin can view questions
+    if (
+      token.role !== ROLES.ADMIN &&
+      token.role !== ROLES.HR &&
+      token.role !== ROLES.SUPERADMIN
+    ) {
       throw new AppError('Insufficient permissions', 403)
     }
 

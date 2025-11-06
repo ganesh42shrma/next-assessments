@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
       throw new AppError('Authentication required', 401)
     }
 
-    // Only admin can view submissions
-    if (token.role !== ROLES.ADMIN) {
+    // Only admin or superadmin can view submissions
+    if (token.role !== ROLES.ADMIN && token.role !== ROLES.SUPERADMIN) {
       throw new AppError('Insufficient permissions', 403)
     }
 
