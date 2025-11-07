@@ -1,25 +1,34 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { fetchAssignments } from '@/store/slices/assignmentSlice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Clock, FileText, Play, CheckCircle, AlertCircle } from 'lucide-react'
+import { Clock, FileText, Play, CheckCircle, AlertCircle, Timer } from 'lucide-react'
 import Link from 'next/link'
 
 export default function UserDashboard() {
   const { data: session, status } = useSession()
   const dispatch = useAppDispatch()
   const { assignments, loading, error } = useAppSelector(state => state.assignments)
+  const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
     if (status === 'authenticated') {
       dispatch(fetchAssignments({ page: 1, limit: 20 }))
     }
   }, [dispatch, status])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [])
 
   if (status === 'loading') {
     return (
@@ -45,11 +54,17 @@ export default function UserDashboard() {
   }
 
   const getAssignmentStatus = (assignment: any) => {
+    const expiresAt = assignment.expiresAt ? new Date(assignment.expiresAt).getTime() : null
+
     // Check if user has submitted this assignment
     if (assignment.userSubmission?.submittedAt) {
       return { status: 'completed', label: 'Completed', color: 'bg-blue-100 text-blue-800', submissionId: assignment.userSubmission._id }
     }
     
+    if (expiresAt && expiresAt <= now) {
+      return { status: 'expired', label: 'Expired', color: 'bg-red-100 text-red-800' }
+    }
+
     if (assignment.status === 'draft') {
       return { status: 'draft', label: 'Not Available', color: 'bg-gray-100 text-gray-800' }
     }
@@ -76,6 +91,25 @@ export default function UserDashboard() {
       month: 'short',
       day: 'numeric',
     })
+  }
+
+  const formatTimeRemaining = (milliseconds: number) => {
+    if (milliseconds <= 0) {
+      return 'Expired'
+    }
+
+    const totalSeconds = Math.floor(milliseconds / 1000)
+    const hours = Math.floor(totalSeconds / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${seconds}s`
+    }
+    if (minutes > 0) {
+      return `${minutes}m ${seconds}s`
+    }
+    return `${seconds}s`
   }
 
   if (loading) {
@@ -113,6 +147,9 @@ export default function UserDashboard() {
         ) : (
           assignments.map((assignment) => {
             const assignmentStatus = getAssignmentStatus(assignment)
+            const expiresAt = assignment.expiresAt ? new Date(assignment.expiresAt).getTime() : null
+            const timeRemaining = expiresAt ? expiresAt - now : null
+            const isExpired = expiresAt ? timeRemaining !== null && timeRemaining <= 0 : false
             const isAvailable = assignmentStatus.status === 'active'
             const isCompleted = assignmentStatus.status === 'completed'
 
@@ -146,16 +183,24 @@ export default function UserDashboard() {
                   </div>
 
                   {assignment.expiresAt && (
-                    <div className="mb-4 p-3 bg-muted border border-border rounded-md">
+                    <div className="mb-4 rounded-md border border-border bg-muted p-3">
                       <div className="flex items-center gap-2 text-sm text-[var(--warning)]">
                         <AlertCircle className="w-4 h-4" />
-                        <span>Expires: {formatDate(assignment.expiresAt)}</span>
+                        <span>
+                          {isExpired ? 'Expired on' : 'Expires'}: {formatDate(assignment.expiresAt)}
+                        </span>
                       </div>
+                      {assignmentStatus.status === 'active' && !isExpired && timeRemaining !== null && (
+                        <div className="mt-2 flex items-center gap-2 text-sm font-medium text-emerald-600">
+                          <Timer className="h-4 w-4" />
+                          <span>Time remaining: {formatTimeRemaining(timeRemaining)}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   <div className="flex gap-3">
-                    {isAvailable ? (
+                    {isAvailable && !isExpired ? (
                       <Link href={`/assessments/${assignment._id}`}>
                         <Button>
                           <Play className="w-4 h-4 mr-2" />
@@ -169,6 +214,10 @@ export default function UserDashboard() {
                           View Results
                         </Button>
                       </Link>
+                    ) : isExpired ? (
+                      <Button disabled variant="outline">
+                        Expired
+                      </Button>
                     ) : (
                       <Button disabled variant="outline">
                         Not Available
