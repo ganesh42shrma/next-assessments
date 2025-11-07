@@ -19,7 +19,12 @@ export async function middleware(req: NextRequest) {
     }
   }
   
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: process.env.NODE_ENV === 'production',
+    cookieName: `${process.env.NODE_ENV === 'production' ? '__Secure-' : ''}next-auth.session-token`,
+  })
 
   // Log middleware execution for debugging
   if (pathname.includes('dashboard') || pathname === '/login' || pathname === '/') {
