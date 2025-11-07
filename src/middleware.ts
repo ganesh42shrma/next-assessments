@@ -4,11 +4,29 @@ import { ROLES } from '@/utils/constants'
 
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname
+  const cookieHeader = req.headers.get('cookie')
+  
+  // Log cookies for debugging
+  if (pathname.includes('dashboard') || pathname === '/login' || pathname === '/') {
+    if (cookieHeader) {
+      const hasNextAuthCookie = cookieHeader.includes('next-auth') || cookieHeader.includes('__Secure-next-auth') || cookieHeader.includes('__Host-next-auth')
+      console.log(`[Middleware] Path: ${pathname}, Has cookies: ${!!cookieHeader}, Has NextAuth cookie: ${hasNextAuthCookie}`)
+      if (hasNextAuthCookie) {
+        console.log(`[Middleware] NextAuth cookies found: ${cookieHeader.match(/(?:__Secure-|__Host-)?next-auth[^;]*/g)?.join(', ') || 'none'}`)
+      }
+    } else {
+      console.log(`[Middleware] Path: ${pathname}, No cookies in request`)
+    }
+  }
+  
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
 
   // Log middleware execution for debugging
   if (pathname.includes('dashboard') || pathname === '/login' || pathname === '/') {
     console.log(`[Middleware] Path: ${pathname}, Token exists: ${!!token}, Role: ${token?.role || 'none'}`)
+    if (!token && cookieHeader) {
+      console.log(`[Middleware] WARNING: Cookies present but token not found. Cookie header length: ${cookieHeader.length}`)
+    }
   }
 
   // Redirect authenticated users away from login page and landing page

@@ -85,6 +85,40 @@ export const authOptions: NextAuthConfig = {
   ],
   session: {
     strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  cookies: {
+    sessionToken: {
+      name: `${process.env.NODE_ENV === 'production' ? '__Secure-' : ''}next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production', // Only send over HTTPS in production
+        // Don't set domain - let browser handle it for subdomain compatibility
+        // domain: process.env.NODE_ENV === 'production' ? '.machinehack.com' : undefined,
+      },
+    },
+    callbackUrl: {
+      name: `${process.env.NODE_ENV === 'production' ? '__Secure-' : ''}next-auth.callback-url`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+        // Don't set domain - let browser handle it for subdomain compatibility
+        // domain: process.env.NODE_ENV === 'production' ? '.machinehack.com' : undefined,
+      },
+    },
+    csrfToken: {
+      name: `${process.env.NODE_ENV === 'production' ? '__Host-' : ''}next-auth.csrf-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
   },
   callbacks: {
     async jwt({ token, user, trigger, session }) {
@@ -127,14 +161,39 @@ export const GET = async (req: NextRequest) => {
   console.log("Request host:", req.headers.get('host'))
   console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
   console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
-  return originalGET(req)
+  const response = await originalGET(req)
+  // Log cookie headers for debugging
+  const setCookieHeaders = response.headers.getSetCookie()
+  if (setCookieHeaders.length > 0) {
+    console.log(`[NextAuth] Setting ${setCookieHeaders.length} cookie(s)`)
+    setCookieHeaders.forEach((cookie, idx) => {
+      console.log(`[NextAuth] Cookie ${idx + 1}: ${cookie.substring(0, 100)}...`)
+    })
+  }
+  return response
 }
 
 export const POST = async (req: NextRequest) => {
   console.log("Request host:", req.headers.get('host'))
   console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
   console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
-  return originalPOST(req)
+  // Log incoming cookies
+  const cookieHeader = req.headers.get('cookie')
+  if (cookieHeader) {
+    console.log(`[NextAuth] Incoming cookies: ${cookieHeader.substring(0, 200)}...`)
+  } else {
+    console.log(`[NextAuth] No cookies in request`)
+  }
+  const response = await originalPOST(req)
+  // Log cookie headers for debugging
+  const setCookieHeaders = response.headers.getSetCookie()
+  if (setCookieHeaders.length > 0) {
+    console.log(`[NextAuth] Setting ${setCookieHeaders.length} cookie(s)`)
+    setCookieHeaders.forEach((cookie, idx) => {
+      console.log(`[NextAuth] Cookie ${idx + 1}: ${cookie.substring(0, 100)}...`)
+    })
+  }
+  return response
 }
 
 export { auth }
