@@ -5,9 +5,16 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertTriangle, XCircle } from 'lucide-react'
 
 interface Props {
-  numCorrect: number
-  numPartial: number
-  numIncorrect: number
+  localStats: {
+    correct: number
+    partial: number
+    incorrect: number
+  }
+  aiStats?: {
+    correct: number
+    partial: number
+    incorrect: number
+  }
   minutes: number
   seconds: number
   proctoringViolations?: number
@@ -16,9 +23,8 @@ interface Props {
 }
 
 export default function Summary({ 
-  numCorrect, 
-  numPartial, 
-  numIncorrect, 
+  localStats,
+  aiStats,
   minutes, 
   seconds,
   proctoringViolations = 0,
@@ -76,28 +82,68 @@ export default function Summary({
           <CardTitle className="flex items-center gap-2">Assessment Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-            <div className="text-center">
-              <div className="text-4xl font-bold text-green-600">{numCorrect}</div>
-              <div className="text-sm text-gray-600">Correct</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold text-[var(--warning)]">{numPartial}</div>
-              <div className="text-sm text-gray-600">Partially Correct</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold text-red-600">{numIncorrect}</div>
-              <div className="text-sm text-gray-600">Incorrect</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl font-bold">{minutes}m {seconds}s</div>
-              <div className="text-sm text-gray-600">Time Taken</div>
-            </div>
-            <div className="text-center">
-              <div className={`text-4xl font-bold ${timeRemaining > 0 ? 'text-blue-600' : 'text-gray-400'}`}>
-                {formatTimeRemaining(timeRemaining)}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-4 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+              <div>
+                <h3 className="text-sm font-semibold text-emerald-700 uppercase tracking-wide">Auto Grading</h3>
+                <p className="text-sm text-emerald-800">Based on configured answer keys and test cases.</p>
               </div>
-              <div className="text-sm text-gray-600">Time Remaining</div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-600">{localStats.correct}</div>
+                  <div className="text-sm text-emerald-700">Correct</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-[var(--warning)]">{localStats.partial}</div>
+                  <div className="text-sm text-emerald-700">Partial</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-red-600">{localStats.incorrect}</div>
+                  <div className="text-sm text-emerald-700">Incorrect</div>
+                </div>
+              </div>
+            </div>
+
+            {aiStats && (
+              <div className="space-y-4 rounded-lg border border-blue-100 bg-blue-50 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-blue-700 uppercase tracking-wide">AI Review</h3>
+                  <p className="text-sm text-blue-800">LLM-generated evaluation and feedback.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-green-600">{aiStats.correct}</div>
+                    <div className="text-sm text-blue-700">Correct</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-[var(--warning)]">{aiStats.partial}</div>
+                    <div className="text-sm text-blue-700">Partial</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-red-600">{aiStats.incorrect}</div>
+                    <div className="text-sm text-blue-700">Incorrect</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 md:col-span-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="text-center">
+                  <div className="text-3xl font-bold">{minutes}m {seconds}s</div>
+                  <div className="text-sm text-gray-600">Time Taken</div>
+                </div>
+                <div className="text-center">
+                  <div className={`text-3xl font-bold ${timeRemaining > 0 ? 'text-blue-600' : 'text-gray-400'}`}>
+                    {formatTimeRemaining(timeRemaining)}
+                  </div>
+                  <div className="text-sm text-gray-600">Time Remaining</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-gray-800">{localStats.correct + localStats.partial + localStats.incorrect}</div>
+                  <div className="text-sm text-gray-600">Questions Answered</div>
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>

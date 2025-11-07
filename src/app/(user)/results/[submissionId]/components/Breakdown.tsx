@@ -8,7 +8,8 @@ interface Props {
   items: Array<{
     question: any
     response: any
-    status: 'Correct' | 'Incorrect' | 'Partially Correct'
+    localStatus: 'Correct' | 'Incorrect' | 'Partially Correct'
+    aiStatus: ('Correct' | 'Incorrect' | 'Partially Correct') | null
   }>
   overallFeedback?: {
     userFeedback?: string
@@ -18,10 +19,16 @@ interface Props {
   }
 }
 
-function StatusIcon({ status }: { status: Props['items'][number]['status'] }) {
+function StatusIcon({ status }: { status: Props['items'][number]['localStatus'] }) {
   if (status === 'Correct') return <CheckCircle className="w-5 h-5 text-green-600" />
   if (status === 'Partially Correct') return <AlertTriangle className="w-5 h-5 text-[var(--warning)]" />
   return <XCircle className="w-5 h-5 text-red-600" />
+}
+
+const getBadgeVariant = (status: 'Correct' | 'Incorrect' | 'Partially Correct') => {
+  if (status === 'Correct') return 'default' as const
+  if (status === 'Partially Correct') return 'secondary' as const
+  return 'destructive' as const
 }
 
 export default function Breakdown({ items, overallFeedback }: Props) {
@@ -71,16 +78,21 @@ export default function Breakdown({ items, overallFeedback }: Props) {
           <CardContent className="py-4 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <StatusIcon status={item.status} />
+                <StatusIcon status={item.localStatus} />
                 <div>
                   <div className="font-medium">Question {index + 1}</div>
                   <div className="text-xs text-gray-600 line-clamp-1">{item.question?.prompt}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant={item.status === 'Correct' ? 'default' : item.status === 'Partially Correct' ? 'secondary' : 'destructive'}>
-                  {item.status}
+                <Badge variant={getBadgeVariant(item.localStatus)}>
+                  Auto: {item.localStatus}
                 </Badge>
+                {item.aiStatus && (
+                  <Badge variant={getBadgeVariant(item.aiStatus)}>
+                    AI: {item.aiStatus}
+                  </Badge>
+                )}
               </div>
             </div>
 

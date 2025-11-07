@@ -49,31 +49,56 @@ export default function ResultsPage() {
 
   const questionMap = new Map(questions.map(q => [q._id, q]))
 
-  const getResponseCorrectness = (response: any, question: any): 'Correct' | 'Incorrect' | 'Partially Correct' => {
-    if (response?.aiFeedback?.correctness) {
-      return response.aiFeedback.correctness
+  const getLocalStatus = (response: any, question: any): 'Correct' | 'Incorrect' | 'Partially Correct' => {
+    if (!question) return 'Incorrect'
+    const maxScore = typeof question.maxScore === 'number' ? question.maxScore : 0
+    const score = typeof response?.score === 'number' ? response.score : 0
+
+    if (maxScore > 0) {
+      if (score >= maxScore) return 'Correct'
+      if (score > 0 && score < maxScore) return 'Partially Correct'
+      return 'Incorrect'
     }
+
+    // Fallback based on question type
+    if (question.type === 'mcq') {
+      const userAnswer = (response?.answer || '').trim()
+      const answerKey = (question.answerKey || '').trim()
+      return userAnswer && answerKey && userAnswer.toLowerCase() === answerKey.toLowerCase()
+        ? 'Correct'
+        : 'Incorrect'
+    }
+
     const statusId = response?.judge0Result?.status?.id
     if (typeof statusId === 'number') {
       if (statusId === 3) return 'Correct'
-      // treat any non-accepted but with passedTests info as partial
       const passed = response?.judge0Result?.passedTests
       const total = response?.judge0Result?.totalTests
       if (typeof passed === 'number' && typeof total === 'number' && total > 0 && passed > 0) return 'Partially Correct'
       return 'Incorrect'
     }
+
     return 'Incorrect'
   }
 
   const results = submission.responses.map((r) => {
     const q = questionMap.get(r.questionId)
-    const status = q ? getResponseCorrectness(r, q) : 'Incorrect'
-    return { question: q, response: r, status }
+    const localStatus = getLocalStatus(r, q)
+    const aiStatus = r?.aiFeedback?.correctness ?? null
+    return { question: q, response: r, localStatus, aiStatus }
   })
 
-  const numCorrect = results.filter(r => r.status === 'Correct').length
-  const numPartial = results.filter(r => r.status === 'Partially Correct').length
-  const numIncorrect = results.filter(r => r.status === 'Incorrect').length
+  const numCorrectLocal = results.filter(r => r.localStatus === 'Correct').length
+  const numPartialLocal = results.filter(r => r.localStatus === 'Partially Correct').length
+  const numIncorrectLocal = results.filter(r => r.localStatus === 'Incorrect').length
+
+  const aiStatuses = results.map(r => r.aiStatus).filter((s): s is 'Correct' | 'Partially Correct' | 'Incorrect' => Boolean(s))
+  const aiCounts = {
+    correct: aiStatuses.filter(s => s === 'Correct').length,
+    partial: aiStatuses.filter(s => s === 'Partially Correct').length,
+    incorrect: aiStatuses.filter(s => s === 'Incorrect').length,
+  }
+  const hasAiEvaluations = aiStatuses.length > 0
 
   const timeTakenMs = submission.submittedAt && submission.startedAt
     ? (new Date(submission.submittedAt).getTime() - new Date(submission.startedAt).getTime())
@@ -89,9 +114,12 @@ export default function ResultsPage() {
         numQuestions={submission.responses.length}
       />
       <Summary
-        numCorrect={numCorrect}
-        numPartial={numPartial}
-        numIncorrect={numIncorrect}
+        localStats={{
+          correct: numCorrectLocal,
+          partial: numPartialLocal,
+          incorrect: numIncorrectLocal,
+        }}
+        aiStats={hasAiEvaluations ? aiCounts : undefined}
         minutes={minutes}
         seconds={seconds}
         proctoringViolations={submission.proctoringViolations}
