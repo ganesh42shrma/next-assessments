@@ -112,9 +112,9 @@ const logger = winston.createLogger({
 logger.add(
   new winston.transports.Console({
     format: consoleFormat,
-    // In production, only log info level and above to console
+    // In production, log http level and above to console (includes API requests)
     // File logs will still capture everything based on level()
-    level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+    level: process.env.NODE_ENV === 'production' ? 'http' : 'debug',
   })
 );
 
