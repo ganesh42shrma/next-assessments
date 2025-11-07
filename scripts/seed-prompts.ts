@@ -5,6 +5,20 @@ if (loadedLocal.error) {
   dotenv.config()
 }
 
+// Log which env file was loaded
+if (loadedLocal.error) {
+  console.log('📄 Loading environment from .env')
+} else {
+  console.log('📄 Loading environment from .env.local')
+}
+
+// Verify MONGODB_URI is set
+if (!process.env.MONGODB_URI) {
+  console.error('❌ ERROR: MONGODB_URI environment variable is not set!')
+  console.error('   Please add MONGODB_URI to .env.local or .env file')
+  process.exit(1)
+}
+
 import connectDB from '../src/lib/db'
 import Prompt from '../src/models/Prompt'
 import { getDefaultPrompt } from '../src/lib/promptService'
@@ -87,6 +101,8 @@ const PROMPTS_TO_SEED: SeedPrompt[] = [
 
 async function seedPrompts() {
   console.log('🌱 Seeding prompts...')
+  console.log(`📊 Database: ai_assessment (from db.ts configuration)`)
+  console.log(`🔗 Connection: ${process.env.MONGODB_URI?.replace(/:\/\/[^:]+:[^@]+@/, '://***:***@') || 'not set'}`)
 
   await connectDB()
 
