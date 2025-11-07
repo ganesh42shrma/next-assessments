@@ -4,6 +4,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import { NextRequest } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
+import '@/models/Organization'
 import { loginSchema } from '@/utils/validators'
 
 export const authOptions: NextAuthConfig = {

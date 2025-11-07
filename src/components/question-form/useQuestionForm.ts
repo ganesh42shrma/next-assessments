@@ -159,12 +159,14 @@ export function useQuestionForm({ question, onSuccess }: Params) {
       }
       form.clearErrors('prompt')
 
-      const selectedIndices = Array.from(correctOptionIndices).filter((i) => (options[i] || '').trim())
-      if (selectedIndices.length === 0) {
-        form.setError('answerKey', { type: 'manual', message: 'Select at least one correct option.' })
-        return
+      if (!bulkMcqMode) {
+        const selectedIndices = Array.from(correctOptionIndices).filter((i) => (options[i] || '').trim())
+        if (selectedIndices.length === 0) {
+          form.setError('answerKey', { type: 'manual', message: 'Select at least one correct option.' })
+          return
+        }
+        form.clearErrors('answerKey')
       }
-      form.clearErrors('answerKey')
     } else if (!trimmedPrompt) {
       form.setError('prompt', { type: 'manual', message: 'Prompt is required.' })
       return
@@ -227,8 +229,11 @@ export function useQuestionForm({ question, onSuccess }: Params) {
       }
 
       onSuccess()
-    } catch (error) {
-       
+    } catch (error: any) {
+      const message = error?.message || 'Failed to save question.'
+      if (typeof window !== 'undefined') {
+        alert(message)
+      }
       console.error('Failed to save question:', error)
     }
   }

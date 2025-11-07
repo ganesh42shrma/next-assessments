@@ -38,7 +38,7 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
         const lower = trimmed.toLowerCase()
         const labelMatch = lower.match(/^(option\s*)?([a-f])$/)
         if (labelMatch) {
-          const map: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5 }
+        const map: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5 }
           const idx = map[labelMatch[2]]
           if (idx !== undefined) {
             pushByIndex(idx)
@@ -80,8 +80,8 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
               {options.map((opt, idx) => {
                 const isCorrect = correctIndices.has(idx)
                 return (
-                  <li
-                    key={idx}
+                <li
+                  key={idx}
                     className={`flex items-center gap-2 text-sm rounded-md px-3 py-2 border transition-colors ${
                       isCorrect
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -94,7 +94,7 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
                       <XCircle className="h-4 w-4 text-destructive" />
                     )}
                     <span className="text-sm font-medium text-foreground">{opt}</span>
-                  </li>
+                </li>
                 )
               })}
             </ul>
