@@ -74,6 +74,8 @@ async function handlePOST(
       submissionId: submission._id,
       userId: token.sub,
       assignmentId: submission.assignment._id,
+      attemptNumber: submission.attemptNumber,
+      isRetake: submission.isRetake,
       reason,
       timeRemaining,
     })

@@ -55,20 +55,42 @@ async function handleGET(
       throw new AppError('Assessment has expired', 400)
     }
 
-    // Get or create submission
+    // Get the latest unsubmitted submission (in-progress attempt)
     let submission = await Submission.findOne({
       user: token?.sub,
       assignment: assignmentId,
-    }).populate('assignment', 'title duration')
+      submittedAt: null, // Only get unsubmitted attempts
+    })
+      .sort({ attemptNumber: -1 }) // Get the latest attempt
+      .populate('assignment', 'title duration')
 
     if (!submission) {
-      // Create new submission
+      // Check if there's any submitted submission
+      const submittedSubmission = await Submission.findOne({
+        user: token?.sub,
+        assignment: assignmentId,
+        submittedAt: { $ne: null },
+      })
+        .sort({ attemptNumber: -1 })
+        .lean()
+
+      if (submittedSubmission) {
+        // User has already submitted - they need admin to allow retake
+        throw new AppError(
+          'You have already completed this assessment. Please contact your administrator to request a retake.',
+          400
+        )
+      }
+
+      // No existing submission - create first attempt
       const maxTotalScore = assignment.questions.reduce((sum: number, q: any) => sum + q.maxScore, 0)
       
       submission = new Submission({
         user: token?.sub,
         assignment: assignmentId,
         organization: tenant.organizationId,
+        attemptNumber: 1,
+        isRetake: false,
         responses: assignment.questions.map((question: any) => ({
           questionId: question._id,
           answer: '',
@@ -82,17 +104,20 @@ async function handleGET(
 
       await submission.save()
       
-      apiLogger.info('New submission created for user', {
+      apiLogger.info('New submission created for user (first attempt)', {
         submissionId: submission._id,
         assignmentId,
         userId: token?.sub,
+        attemptNumber: 1,
         maxTotalScore: submission.maxTotalScore,
       })
     } else {
-      apiLogger.debug('Retrieved existing submission', {
+      apiLogger.debug('Retrieved existing in-progress submission', {
         submissionId: submission._id,
         assignmentId,
         userId: token?.sub,
+        attemptNumber: submission.attemptNumber,
+        isRetake: submission.isRetake,
       })
     }
 

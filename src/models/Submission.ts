@@ -149,15 +149,32 @@ const submissionSchema = new Schema({
     ref: 'Organization',
     required: true,
   },
+  attemptNumber: {
+    type: Number,
+    required: true,
+    default: 1,
+    min: 1,
+  },
+  isRetake: {
+    type: Boolean,
+    default: false,
+  },
+  retakeAllowedBy: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+  },
+  retakeAllowedAt: Date,
 }, {
   timestamps: true,
 })
 
 // Indexes for efficient queries
-submissionSchema.index({ user: 1, assignment: 1 }, { unique: true })
+// Changed: Remove unique constraint, allow multiple attempts per user-assignment
+submissionSchema.index({ user: 1, assignment: 1, attemptNumber: 1 }, { unique: true })
 submissionSchema.index({ assignment: 1 })
 submissionSchema.index({ submittedAt: 1 })
 submissionSchema.index({ totalScore: 1 })
 submissionSchema.index({ organization: 1 })
+submissionSchema.index({ user: 1, assignment: 1 }) // For querying all attempts
 
 export default models.Submission || model('Submission', submissionSchema)

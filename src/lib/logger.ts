@@ -107,14 +107,16 @@ const logger = winston.createLogger({
   ],
 });
 
-// Add console logging in development
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(
-    new winston.transports.Console({
-      format: consoleFormat,
-    })
-  );
-}
+// Add console logging for PM2 to capture (both dev and production)
+// PM2 captures stdout/stderr, so we need console output
+logger.add(
+  new winston.transports.Console({
+    format: consoleFormat,
+    // In production, only log info level and above to console
+    // File logs will still capture everything based on level()
+    level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+  })
+);
 
 export default logger;
 

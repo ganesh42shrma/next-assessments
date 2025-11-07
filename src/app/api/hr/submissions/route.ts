@@ -88,9 +88,10 @@ async function handleGET(request: NextRequest) {
     const submissions = await Submission.find(query)
       .populate('user', 'name email')
       .populate('assignment', 'title duration')
+      .populate('retakeAllowedBy', 'name email')
       // Include question metadata for each response so clients can render types/prompts safely
       .populate('responses.questionId', 'type prompt maxScore')
-      .sort({ submittedAt: -1, createdAt: -1 })
+      .sort({ attemptNumber: -1, submittedAt: -1, createdAt: -1 }) // Show latest attempts first
       .skip((page - 1) * limit)
       .limit(limit)
       .lean()
