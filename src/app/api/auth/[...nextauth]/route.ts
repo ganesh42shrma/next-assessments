@@ -117,5 +117,23 @@ export const authOptions: NextAuthConfig = {
 }
 
 const { handlers, auth } = NextAuth(authOptions)
-export const { GET, POST } = handlers
+
+// Wrap handlers to add logging
+const originalGET = handlers.GET
+const originalPOST = handlers.POST
+
+export const GET = async (req: Request) => {
+  console.log("Request host:", req.headers.get('host'))
+  console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
+  console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
+  return originalGET(req)
+}
+
+export const POST = async (req: Request) => {
+  console.log("Request host:", req.headers.get('host'))
+  console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
+  console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
+  return originalPOST(req)
+}
+
 export { auth }
