@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth'
 import type { NextAuthConfig } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
+import { NextRequest } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { loginSchema } from '@/utils/validators'
@@ -122,14 +123,14 @@ const { handlers, auth } = NextAuth(authOptions)
 const originalGET = handlers.GET
 const originalPOST = handlers.POST
 
-export const GET = async (req: Request) => {
+export const GET = async (req: NextRequest) => {
   console.log("Request host:", req.headers.get('host'))
   console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
   console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
   return originalGET(req)
 }
 
-export const POST = async (req: Request) => {
+export const POST = async (req: NextRequest) => {
   console.log("Request host:", req.headers.get('host'))
   console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
   console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
