@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import Notification from '@/models/Notification'
 import { AppError, handleError } from '@/utils/errorHandler'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
     await connectDB()
     await Notification.updateMany({ user: token.sub, readAt: null }, { $set: { readAt: new Date() } })

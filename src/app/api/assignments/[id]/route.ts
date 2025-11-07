@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import Assignment from '@/models/Assignment'
 import Question from '@/models/Question'
@@ -16,7 +16,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     const { id } = await context.params
     
     if (!token) {
@@ -67,7 +67,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     const { id } = await context.params
     
     if (!token) {
@@ -190,7 +190,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     const { id } = await context.params
     
     if (!token) {

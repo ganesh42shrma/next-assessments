@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { ROLES } from '@/utils/constants'
 import { AppError } from '@/utils/errorHandler'
 
@@ -9,10 +9,7 @@ export async function requireRole(
   request: NextRequest,
   allowedRoles: AllowedRoles[]
 ): Promise<{ user: any; role: string }> {
-  const token = await getToken({ 
-    req: request, 
-    secret: process.env.NEXTAUTH_SECRET 
-  })
+  const token = await getServerAuthToken(request)
 
   if (!token) {
     throw new AppError('Authentication required', 401)

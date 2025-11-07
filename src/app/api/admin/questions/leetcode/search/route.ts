@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { searchLeetCodeProblems } from '@/lib/services/leetcodeService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     if (!token || token.role !== ROLES.ADMIN) {
       throw new AppError('Unauthorized', 401)
     }

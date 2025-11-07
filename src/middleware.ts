@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { ROLES } from '@/utils/constants'
 
 export async function middleware(req: NextRequest) {
@@ -19,12 +19,7 @@ export async function middleware(req: NextRequest) {
     }
   }
   
-  const token = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-    secureCookie: process.env.NODE_ENV === 'production',
-    cookieName: `${process.env.NODE_ENV === 'production' ? '__Secure-' : ''}next-auth.session-token`,
-  })
+  const token = await getServerAuthToken(req)
 
   // Log middleware execution for debugging
   if (pathname.includes('dashboard') || pathname === '/login' || pathname === '/') {

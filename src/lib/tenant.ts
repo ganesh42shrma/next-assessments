@@ -1,4 +1,4 @@
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { NextRequest } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
@@ -20,7 +20,7 @@ export interface TenantContext {
  */
 export async function getTenantFromRequest(req: NextRequest): Promise<TenantContext | null> {
   try {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(req)
     
     // Superadmin doesn't need tenant context
     if (!token || token.role === 'superadmin') {

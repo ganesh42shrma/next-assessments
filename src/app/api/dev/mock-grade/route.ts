@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { gradeResponse, createGradingPrompt } from '@/lib/aiEvaluator'
 import { ROLES } from '@/utils/constants'
 import { AppError } from '@/utils/errorHandler'
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
 
   try {
     // Require admin authentication
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     
     if (!token) {
       throw new AppError('Authentication required', 401)

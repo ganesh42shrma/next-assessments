@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import { submitCodeAndWait, getLanguageId, wrapCodeForExecution } from '@/lib/judge0Client'
 import { AppError, handleError } from '@/utils/errorHandler'
 
 export async function POST(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     
     if (!token) {
       throw new AppError('Authentication required', 401)

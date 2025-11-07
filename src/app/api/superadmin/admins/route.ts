@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import Organization from '@/models/Organization'
@@ -13,7 +13,7 @@ import { userSchema } from '@/utils/validators'
  */
 export async function GET(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     
     if (!token || token.role !== ROLES.SUPERADMIN) {
       throw new AppError('Super admin access required', 403)
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     
     if (!token || token.role !== ROLES.SUPERADMIN) {
       throw new AppError('Super admin access required', 403)

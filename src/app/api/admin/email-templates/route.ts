@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import EmailTemplate from '@/models/EmailTemplate'
 import { AppError, handleError } from '@/utils/errorHandler'
@@ -8,7 +8,7 @@ import { getTenantFromRequest } from '@/lib/tenant'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
     if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR && token.role !== ROLES.SUPERADMIN) {
       throw new AppError('Insufficient permissions', 403)
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
     if (token.role !== ROLES.ADMIN && token.role !== ROLES.HR && token.role !== ROLES.SUPERADMIN) {
       throw new AppError('Insufficient permissions', 403)
