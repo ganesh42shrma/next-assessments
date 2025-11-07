@@ -6,6 +6,7 @@ import connectDB from '@/lib/db'
 import User from '@/models/User'
 import '@/models/Organization'
 import { loginSchema } from '@/utils/validators'
+import logger from '@/lib/logger'
 
 export const authOptions: NextAuthConfig = {
   providers: [
@@ -17,53 +18,51 @@ export const authOptions: NextAuthConfig = {
       },
       async authorize(credentials) {
         try {
-          console.log('[NextAuth] Authorize attempt for:', credentials?.email)
+          logger.debug('NextAuth authorize attempt', { email: credentials?.email })
           
           if (!credentials?.email || !credentials?.password) {
-            console.log('[NextAuth] Missing credentials')
+            logger.warn('NextAuth missing credentials')
             return null
           }
 
           const parseResult = loginSchema.safeParse(credentials)
           if (!parseResult.success) {
-            console.log('[NextAuth] Validation failed:', parseResult.error)
+            logger.warn('NextAuth validation failed', { error: parseResult.error })
             return null
           }
           const { email, password } = parseResult.data
 
-          console.log('[NextAuth] Attempting DB connection...')
           await connectDB()
-          console.log('[NextAuth] DB connected successfully')
 
-          console.log('[NextAuth] Looking up user:', email)
           const user = await User.findOne({ email })
           if (!user) {
-            console.log('[NextAuth] User not found')
+            logger.warn('NextAuth user not found', { email })
             return null
           }
 
-          console.log('[NextAuth] User found:', user.email, 'role:', user.role)
-
           // Check if user has password set (for invited users who haven't registered yet)
           if (!user.password) {
-            console.log('[NextAuth] User has no password set')
+            logger.warn('NextAuth user has no password set', { email })
             return null // Account not set up
           }
 
           // Check if email is verified (required for candidates only)
           if (!user.emailVerified && user.role === 'user') {
-            console.log('[NextAuth] Email not verified for user role')
+            logger.warn('NextAuth email not verified for candidate', { email })
             return null // Email not verified for candidate users
           }
 
-          console.log('[NextAuth] Comparing password...')
           const isPasswordValid = await user.comparePassword(password)
           if (!isPasswordValid) {
-            console.log('[NextAuth] Password invalid')
+            logger.warn('NextAuth invalid password', { email })
             return null
           }
 
-          console.log('[NextAuth] Login successful for:', user.email)
+          logger.info('NextAuth login successful', { 
+            email: user.email,
+            userId: user._id,
+            role: user.role,
+          })
           
           // Populate organization to include in token (not needed for superadmin)
           if (user.role !== 'superadmin' && user.organization) {
@@ -78,7 +77,7 @@ export const authOptions: NextAuthConfig = {
             organizationId: user.role === 'superadmin' ? null : (user.organization?._id?.toString() || null),
           }
         } catch (e) {
-          console.error('[NextAuth] Authorize error:', e)
+          logger.error('NextAuth authorize error', { error: e })
           return null
         }
       }
@@ -159,41 +158,39 @@ const originalGET = handlers.GET
 const originalPOST = handlers.POST
 
 export const GET = async (req: NextRequest) => {
-  console.log("Request host:", req.headers.get('host'))
-  console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
-  console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
+  logger.debug('NextAuth GET request', {
+    host: req.headers.get('host'),
+    nextAuthUrl: process.env.NEXTAUTH_URL,
+    trustHost: process.env.NEXTAUTH_TRUST_HOST,
+  })
+  
   const response = await originalGET(req)
+  
   // Log cookie headers for debugging
   const setCookieHeaders = response.headers.getSetCookie()
   if (setCookieHeaders.length > 0) {
-    console.log(`[NextAuth] Setting ${setCookieHeaders.length} cookie(s)`)
-    setCookieHeaders.forEach((cookie, idx) => {
-      console.log(`[NextAuth] Cookie ${idx + 1}: ${cookie.substring(0, 100)}...`)
-    })
+    logger.debug(`NextAuth setting ${setCookieHeaders.length} cookie(s)`)
   }
+  
   return response
 }
 
 export const POST = async (req: NextRequest) => {
-  console.log("Request host:", req.headers.get('host'))
-  console.log("NEXTAUTH_URL:", process.env.NEXTAUTH_URL)
-  console.log("NEXTAUTH_TRUST_HOST:", process.env.NEXTAUTH_TRUST_HOST)
-  // Log incoming cookies
-  const cookieHeader = req.headers.get('cookie')
-  if (cookieHeader) {
-    console.log(`[NextAuth] Incoming cookies: ${cookieHeader.substring(0, 200)}...`)
-  } else {
-    console.log(`[NextAuth] No cookies in request`)
-  }
+  logger.debug('NextAuth POST request', {
+    host: req.headers.get('host'),
+    nextAuthUrl: process.env.NEXTAUTH_URL,
+    trustHost: process.env.NEXTAUTH_TRUST_HOST,
+    hasCookies: !!req.headers.get('cookie'),
+  })
+  
   const response = await originalPOST(req)
+  
   // Log cookie headers for debugging
   const setCookieHeaders = response.headers.getSetCookie()
   if (setCookieHeaders.length > 0) {
-    console.log(`[NextAuth] Setting ${setCookieHeaders.length} cookie(s)`)
-    setCookieHeaders.forEach((cookie, idx) => {
-      console.log(`[NextAuth] Cookie ${idx + 1}: ${cookie.substring(0, 100)}...`)
-    })
+    logger.debug(`NextAuth setting ${setCookieHeaders.length} cookie(s)`)
   }
+  
   return response
 }
 

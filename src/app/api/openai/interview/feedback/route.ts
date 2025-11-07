@@ -4,12 +4,13 @@ import { generateInterviewFeedback } from '@/lib/openaiRealtime'
 import { AppError, handleError } from '@/utils/errorHandler'
 import connectDB from '@/lib/db'
 import Question from '@/models/Question'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * POST /api/openai/interview/feedback
  * Generate feedback from interview transcript
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -37,11 +38,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate feedback
+    apiLogger.info('Generating AI interview feedback', {
+      questionId,
+      userId: token.sub,
+      interviewType: question.aiInterviewConfig.interviewType,
+      transcriptLength: transcript.length,
+      duration,
+    })
+
     const feedback = await generateInterviewFeedback(
       transcript,
       question.aiInterviewConfig.interviewType,
       duration
     )
+
+    apiLogger.info('AI interview feedback generated', {
+      questionId,
+      userId: token.sub,
+      feedbackScore: feedback.score,
+    })
 
     return NextResponse.json(feedback)
   } catch (error) {
@@ -52,4 +67,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

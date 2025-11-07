@@ -10,8 +10,9 @@ import { ROLES } from '@/utils/constants'
 import { sendInviteEmail } from '@/lib/sesMailer'
 import crypto from 'crypto'
 import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -62,7 +63,7 @@ export async function GET(
   }
 }
 
-export async function PATCH(
+async function handlePATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -137,6 +138,11 @@ export async function PATCH(
 
     // Send invites to newly added users
     if (addedUserIds.length > 0) {
+      apiLogger.info('Sending invites to newly added users', {
+        assignmentId: id,
+        addedUserCount: addedUserIds.length,
+      })
+      
       const addedUsers = await User.find({ _id: { $in: addedUserIds } })
       await Promise.allSettled(addedUsers.map(async (user) => {
         try {
@@ -156,19 +162,39 @@ export async function PATCH(
             loginLink,
             resetToken
           )
+          
+          apiLogger.debug('Invite email sent', {
+            userEmail: user.email,
+            assignmentId: id,
+          })
         } catch (e) {
-          console.error(`Failed to send invite to ${user.email}`, e)
+          apiLogger.error('Failed to send invite email', {
+            userEmail: user.email,
+            assignmentId: id,
+            error: e,
+          })
         }
       }))
     }
 
     // Revoke invites for removed users by clearing reset tokens
     if (removedUserIds.length > 0) {
+      apiLogger.info('Revoking invites for removed users', {
+        assignmentId: id,
+        removedUserCount: removedUserIds.length,
+      })
+      
       await User.updateMany(
         { _id: { $in: removedUserIds } },
         { $set: { resetToken: undefined, resetExpires: undefined } }
       )
     }
+
+    apiLogger.info('Assignment updated successfully', {
+      assignmentId: id,
+      addedUserCount: addedUserIds.length,
+      removedUserCount: removedUserIds.length,
+    })
 
     return NextResponse.json({
       message: 'Assignment updated successfully',
@@ -185,7 +211,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function handleDELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -223,8 +249,15 @@ export async function DELETE(
     const Submission = (await import('@/models/Submission')).default
     const submissionQuery: any = { assignment: id }
     addTenantFilter(submissionQuery, tenant.organizationId)
-    await Submission.deleteMany(submissionQuery)
+    
+    const deletedSubmissions = await Submission.deleteMany(submissionQuery)
     await Assignment.findOneAndDelete(query)
+
+    apiLogger.info('Assignment deleted successfully', {
+      assignmentId: id,
+      deletedSubmissionsCount: deletedSubmissions.deletedCount,
+      organizationId: tenant.organizationId,
+    })
 
     return NextResponse.json({
       message: 'Assignment and related submissions deleted successfully',
@@ -237,3 +270,7 @@ export async function DELETE(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const PATCH = withApiLogger(handlePATCH)
+export const DELETE = withApiLogger(handleDELETE)

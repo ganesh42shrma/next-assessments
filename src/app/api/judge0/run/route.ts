@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerAuthToken } from '@/lib/authToken'
 import { submitCodeAndWait, getLanguageId, wrapCodeForExecution } from '@/lib/judge0Client'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -22,7 +23,22 @@ export async function POST(request: NextRequest) {
     const { wrappedCode, processedStdin } = wrapCodeForExecution(sourceCode, language, stdin || '', functionName)
 
     const languageId = getLanguageId(language)
+    
+    apiLogger.info('Code execution started', {
+      userId: token.sub,
+      language,
+      languageId,
+      codeLength: sourceCode.length,
+    })
+
     const result = await submitCodeAndWait(wrappedCode, languageId, processedStdin, expectedOutput)
+
+    apiLogger.info('Code execution completed', {
+      userId: token.sub,
+      language,
+      status: result.status?.description,
+      passed: result.passed,
+    })
 
     return NextResponse.json(result)
   } catch (error) {
@@ -33,3 +49,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

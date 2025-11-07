@@ -5,12 +5,13 @@ import Organization from '@/models/Organization'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * GET /api/superadmin/organizations
  * List all organizations (superadmin only)
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
  * POST /api/superadmin/organizations
  * Create a new organization (superadmin only)
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -138,6 +139,14 @@ export async function POST(request: NextRequest) {
 
     await organization.populate('owner', 'name email')
 
+    apiLogger.info('Superadmin created organization', {
+      organizationId: organization._id,
+      name: organization.name,
+      slug: organization.slug,
+      ownerId: owner._id,
+      createdBy: token.sub,
+    })
+
     return NextResponse.json(
       { 
         message: 'Organization created successfully',
@@ -153,4 +162,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
 

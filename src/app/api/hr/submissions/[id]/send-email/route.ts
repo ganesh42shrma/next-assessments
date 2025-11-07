@@ -5,8 +5,9 @@ import Submission from '@/models/Submission'
 import { sendResultsEmail } from '@/lib/sesMailer'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -46,6 +47,14 @@ export async function POST(
       submission.maxTotalScore
     )
 
+    apiLogger.info('Results email sent successfully', {
+      submissionId: id,
+      userEmail: submission.user.email,
+      assignmentTitle: submission.assignment.title,
+      score: submission.totalScore,
+      maxScore: submission.maxTotalScore,
+    })
+
     return NextResponse.json({
       message: 'Results email sent successfully',
     })
@@ -57,3 +66,5 @@ export async function POST(
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

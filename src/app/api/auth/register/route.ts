@@ -4,8 +4,9 @@ import User from '@/models/User'
 import { userSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const validatedData = userSchema.parse(body)
@@ -26,6 +27,13 @@ export async function POST(request: NextRequest) {
 
     await user.save()
 
+    apiLogger.info('User registered successfully', {
+      userId: user._id,
+      email: user.email,
+      role: user.role,
+      organizationId: user.organization,
+    })
+
     // Return user without password
     const { password, ...userWithoutPassword } = user.toObject()
 
@@ -44,3 +52,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

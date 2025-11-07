@@ -6,8 +6,9 @@ import { getLeetCodeProblem } from '@/lib/services/leetcodeService'
 import { convertLeetCodeToQuestion } from '@/lib/services/leetcodeConverter'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await connectDB()
 
@@ -38,11 +39,11 @@ export async function POST(request: NextRequest) {
 
     // Fetch problem from LeetCode
     const leetcodeProblem = await getLeetCodeProblem(titleSlug)
-    try {
-      console.log(`[MCP][Route] Importing slug="${titleSlug}" title="${leetcodeProblem.title}" dif=${leetcodeProblem.difficulty}`)
-      const exPrev = (leetcodeProblem.examples || []).slice(0, 3).map((e) => `(${(e.input || '').replace(/\s+/g, ' ').slice(0, 40)}) -> ${(e.output || '').replace(/\s+/g, ' ').slice(0, 40)}`)
-      console.log(`[MCP][Route] Examples: ${exPrev.join(' | ') || 'none'}`)
-    } catch {}
+    apiLogger.info('LeetCode problem fetched', {
+      titleSlug,
+      title: leetcodeProblem.title,
+      difficulty: leetcodeProblem.difficulty,
+    })
 
     // Convert to our format
     const questionData = convertLeetCodeToQuestion(
@@ -50,15 +51,17 @@ export async function POST(request: NextRequest) {
       languagePreference || ['javascript', 'python']
     )
 
-    try {
-      const cfgs = (questionData.codeConfigs || []).map((c: any) => ({ lang: c.language, tests: (c.testCases || []).length }))
-      console.log(`[MCP][Route] Converted codeConfigs: ${cfgs.map((c: any) => `${c.lang}:${c.tests}`).join(', ')}`)
-    } catch {}
-
     // Create question
     const question = await Question.create({
       ...questionData,
       createdBy: token.sub, // user ID from token
+    })
+    
+    apiLogger.info('LeetCode problem imported', {
+      questionId: question._id,
+      titleSlug,
+      title: question.title,
+      createdBy: token.sub,
     })
 
     return NextResponse.json({
@@ -74,4 +77,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

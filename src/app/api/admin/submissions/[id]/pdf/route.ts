@@ -6,10 +6,11 @@ import Question from '@/models/Question'
 import { generateAssessmentReport } from '@/lib/pdfGenerator'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 export const runtime = 'nodejs'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -57,8 +58,7 @@ export async function GET(
       },
     }
 
-    console.log('Starting PDF generation for submission:', id)
-    console.log('Submission data:', JSON.stringify(submissionWithDetails, null, 2).substring(0, 500))
+    apiLogger.info('Starting PDF generation', { submissionId: id })
     
     const pdfBuffer = await Promise.race([
       generateAssessmentReport(submissionWithDetails),
@@ -68,11 +68,13 @@ export async function GET(
     ])
 
     if (!pdfBuffer || pdfBuffer.length === 0) {
-      console.error('PDF buffer is empty')
       throw new AppError('Failed to generate PDF - empty buffer', 500)
     }
 
-    console.log('PDF generated successfully, buffer size:', pdfBuffer.length)
+    apiLogger.info('PDF generated successfully', { 
+      submissionId: id, 
+      bufferSize: pdfBuffer.length 
+    })
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
@@ -81,9 +83,6 @@ export async function GET(
       },
     })
   } catch (error: any) {
-    console.error('PDF generation error:', error)
-    console.error('Error stack:', error?.stack)
-    console.error('Error message:', error?.message)
     const { message, statusCode } = handleError(error)
     return NextResponse.json(
       { error: message, details: error?.message },
@@ -91,4 +90,6 @@ export async function GET(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
 

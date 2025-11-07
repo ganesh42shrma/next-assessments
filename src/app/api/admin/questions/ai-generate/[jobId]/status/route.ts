@@ -1,11 +1,12 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import GenerationJob from '@/models/GenerationJob'
 import Question from '@/models/Question'
 import { generateQuestionWithAI } from '@/lib/services/aiQuestionGenerator'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(_req: Request, ctx: { params: Promise<{ jobId: string }> }) {
+async function handleGET(_req: NextRequest, ctx: { params: Promise<{ jobId: string }> }) {
   await connectDB()
   const session = await auth()
   if (!session || session.user.role !== 'admin') {
@@ -33,7 +34,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ jobId: string 
   })
 }
 
-export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string }> }) {
+async function handlePOST(_req: NextRequest, ctx: { params: Promise<{ jobId: string }> }) {
   await connectDB()
   const session = await auth()
   if (!session || session.user.role !== 'admin') {
@@ -74,7 +75,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
     const nextType = typesOrder.find((t) => (desired as any)[t] > (done as any)[t])
     if (!nextType) break
     try {
-      console.log('[AI-GEN] Generating item', { jobId, nextType, progress: job.progress, desired, done })
+      apiLogger.debug('AI Generation: Generating item', { jobId, nextType, progress: job.progress, desired, done })
       const data = await generateQuestionWithAI({
         type: nextType as any,
         jdText: job.config.jdText || '',
@@ -89,10 +90,10 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
       )
       ;(done as any)[nextType] = ((done as any)[nextType] || 0) + 1
       completedInc += 1
-      console.log('[AI-GEN] Generated', { jobId, nextType, newCounts: done })
+      apiLogger.info('AI Generation: Question generated', { jobId, nextType, newCounts: done })
     } catch (e: any) {
       errors.push(`Failed to generate ${nextType}: ${e?.message || String(e)}`)
-      console.warn('[AI-GEN] Generation failed', { jobId, nextType, error: e?.message || String(e) })
+      apiLogger.warn('AI Generation: Generation failed', { jobId, nextType, error: e?.message || String(e) })
       failedInc += 1
     }
   }
@@ -106,7 +107,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
   const remainingAfterCompleted = Math.max(0, total - nextCompleted)
   const nextFailed = Math.min(remainingAfterCompleted, currentFailed + failedInc)
   const status = nextCompleted + nextFailed >= total ? 'completed' : 'in_progress'
-  console.log('[AI-GEN] Progress update', { jobId, total, nextCompleted, nextFailed, status })
+  apiLogger.info('AI Generation: Progress update', { jobId, total, nextCompleted, nextFailed, status })
 
   await GenerationJob.updateOne(
     { jobId },
@@ -118,5 +119,8 @@ export async function POST(_req: Request, ctx: { params: Promise<{ jobId: string
 
   return NextResponse.json({ status })
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
 
 

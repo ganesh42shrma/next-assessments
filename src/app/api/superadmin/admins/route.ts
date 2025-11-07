@@ -6,12 +6,13 @@ import Organization from '@/models/Organization'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { userSchema } from '@/utils/validators'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * GET /api/superadmin/admins
  * List all admins across all organizations (superadmin only)
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
  * POST /api/superadmin/admins
  * Create a new admin for an organization (superadmin only)
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -129,6 +130,13 @@ export async function POST(request: NextRequest) {
     await admin.populate('organization', 'name slug')
     const { password, ...adminWithoutPassword } = admin.toObject()
 
+    apiLogger.info('Superadmin created admin', {
+      adminId: admin._id,
+      email: admin.email,
+      organizationId,
+      createdBy: token.sub,
+    })
+
     return NextResponse.json(
       { 
         message: 'Admin created successfully',
@@ -144,4 +152,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
 

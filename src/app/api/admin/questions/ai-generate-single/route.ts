@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import { generateQuestionWithAI } from '@/lib/services/aiQuestionGenerator'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(req: Request) {
+async function handlePOST(req: NextRequest) {
   await connectDB()
 
   const session = await auth()
@@ -28,13 +29,20 @@ export async function POST(req: Request) {
       codeLanguages: codeLanguages || ['javascript'],
     })
 
+    apiLogger.info('AI Generation: Single question generated', {
+      type,
+      difficulty,
+      adminId: (session as any).user.id,
+    })
+
     return NextResponse.json({ question, meta })
   } catch (error: any) {
-    console.error('Error generating question:', error)
     return NextResponse.json(
       { error: error.message || 'Failed to generate question' },
       { status: 500 }
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

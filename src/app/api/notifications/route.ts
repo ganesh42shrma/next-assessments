@@ -4,8 +4,9 @@ import connectDB from '@/lib/db'
 import Notification from '@/models/Notification'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { getTenantFromRequest } from '@/lib/tenant'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -44,6 +45,4 @@ export async function GET(request: NextRequest) {
   }
 }
 
-
-
-
+export const GET = withApiLogger(handleGET)

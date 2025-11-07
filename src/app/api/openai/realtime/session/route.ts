@@ -4,12 +4,13 @@ import { createRealtimeSession, generateInterviewSystemPrompt } from '@/lib/open
 import { AppError, handleError } from '@/utils/errorHandler'
 import connectDB from '@/lib/db'
 import Question from '@/models/Question'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * POST /api/openai/realtime/session
  * Create a new OpenAI Realtime API session for an interview
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -55,6 +56,14 @@ export async function POST(request: NextRequest) {
       temperature: 0.8,
     })
 
+    apiLogger.info('AI interview session created', {
+      questionId,
+      userId: token.sub,
+      interviewType: question.aiInterviewConfig.interviewType,
+      durationMinutes: question.aiInterviewConfig.durationMinutes,
+      sessionId: session.sessionId,
+    })
+
     return NextResponse.json({
       sessionId: session.sessionId,
       clientSecret: session.clientSecret,
@@ -69,3 +78,4 @@ export async function POST(request: NextRequest) {
   }
 }
 
+export const POST = withApiLogger(handlePOST)

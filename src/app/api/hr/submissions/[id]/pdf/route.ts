@@ -6,10 +6,11 @@ import Question from '@/models/Question'
 import { generateAssessmentReport } from '@/lib/pdfGenerator'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 export const runtime = 'nodejs'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -57,7 +58,18 @@ export async function GET(
       },
     }
 
+    apiLogger.info('Generating PDF report for submission', {
+      submissionId: id,
+      userId: submission.user._id,
+      assignmentId: submission.assignment._id,
+    })
+
     const pdfBuffer = await generateAssessmentReport(submissionWithDetails)
+
+    apiLogger.info('PDF report generated successfully', {
+      submissionId: id,
+      pdfSize: pdfBuffer.length,
+    })
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
@@ -73,3 +85,5 @@ export async function GET(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)

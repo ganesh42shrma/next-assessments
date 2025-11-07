@@ -6,8 +6,9 @@ import Question from '@/models/Question'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, verifyUserOrganization } from '@/lib/tenant'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -121,3 +122,5 @@ export async function GET(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)

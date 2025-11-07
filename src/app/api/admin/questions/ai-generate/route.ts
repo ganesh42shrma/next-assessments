@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import GenerationJob from '@/models/GenerationJob'
 import { getTenantFromUserId } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(req: Request) {
+async function handlePOST(req: NextRequest) {
   await connectDB()
 
   const session = await auth()
@@ -31,16 +32,18 @@ export async function POST(req: Request) {
   }
   const totalQuestions = Object.values(safeCounts).reduce((a, b) => a + b, 0)
   if (totalQuestions === 0 || totalQuestions > 20) {
-    console.warn('[AI-GEN] Invalid total requested', { safeCounts, totalQuestions })
+    apiLogger.warn('AI Generation: Invalid total requested', { safeCounts, totalQuestions })
     return NextResponse.json({ error: 'Total questions must be between 1 and 20' }, { status: 400 })
   }
 
-  console.log('[AI-GEN] Create job', {
+  apiLogger.info('AI Generation job created', {
     difficulty,
     techStack,
     codeLanguages,
     counts: safeCounts,
     totalQuestions,
+    adminId: (session as any).user.id,
+    organizationId: tenant?.organizationId,
   })
 
   const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
@@ -56,5 +59,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ jobId, status: 'initiating' })
 }
+
+export const POST = withApiLogger(handlePOST)
 
 

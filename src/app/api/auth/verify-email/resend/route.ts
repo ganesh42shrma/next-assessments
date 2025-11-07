@@ -5,8 +5,9 @@ import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import crypto from 'crypto'
 import { sendEmailVerificationEmail } from '@/lib/sesMailer'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { email } = await request.json()
     if (!email) {
@@ -48,11 +49,19 @@ export async function POST(request: NextRequest) {
     const verificationLink = `${process.env.NEXTAUTH_URL}/api/auth/verify-email?token=${token}`
     await sendEmailVerificationEmail(user.email, user.name || 'User', verificationLink)
 
+    apiLogger.info('Verification email resent', {
+      userId: user._id,
+      email: user.email,
+      expiresAt: expires,
+    })
+
     return NextResponse.json({ message: 'Verification email sent' }, { status: 200 })
   } catch (error) {
     const { message, statusCode } = handleError(error)
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 
 

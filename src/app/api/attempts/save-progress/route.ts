@@ -4,8 +4,9 @@ import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { getTenantFromRequest } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -73,6 +74,13 @@ export async function POST(request: NextRequest) {
 
     await submission.save()
 
+    apiLogger.info('Assessment progress saved', {
+      submissionId,
+      userId: token.sub,
+      responseCount: responses ? Object.keys(responses).length : 0,
+      proctoringViolations: submission.proctoringViolations,
+    })
+
     return NextResponse.json({
       message: 'Progress saved successfully',
       submission,
@@ -85,3 +93,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

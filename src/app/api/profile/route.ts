@@ -3,8 +3,9 @@ import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -36,6 +37,14 @@ export async function PUT(request: NextRequest) {
     if (avatarUrl) user.avatarUrl = avatarUrl
     await user.save()
 
+    apiLogger.info('User profile updated', {
+      userId: token.sub,
+      updatedFields: {
+        name: !!name,
+        avatarUrl: !!avatarUrl,
+      },
+    })
+
     const { password, resetToken, resetExpires, ...u } = user.toObject()
     return NextResponse.json({ user: u })
   } catch (error) {
@@ -44,7 +53,6 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-
-
-
+export const GET = withApiLogger(handleGET)
+export const PUT = withApiLogger(handlePUT)
 

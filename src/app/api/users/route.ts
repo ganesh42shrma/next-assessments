@@ -7,8 +7,9 @@ import Assignment from '@/models/Assignment'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, addTenantFilter, verifyUserOrganization } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
 
@@ -128,10 +129,18 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Remove user-related data
-    await Submission.deleteMany({ user: id })
-    await Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } })
+    const deletedSubmissions = await Submission.deleteMany({ user: id })
+    const updatedAssignments = await Assignment.updateMany({ assignedTo: id }, { $pull: { assignedTo: id } })
 
     await user.deleteOne()
+
+    apiLogger.info('User deleted successfully', {
+      userId: id,
+      userRole: user.role,
+      deletedSubmissionsCount: deletedSubmissions.deletedCount,
+      updatedAssignmentsCount: updatedAssignments.modifiedCount,
+      organizationId: tenant.organizationId,
+    })
 
     return NextResponse.json({ message: 'User deleted successfully' })
   } catch (error) {
@@ -142,3 +151,6 @@ export async function DELETE(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const DELETE = withApiLogger(handleDELETE)

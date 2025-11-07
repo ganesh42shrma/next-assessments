@@ -1,11 +1,12 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
+import { withApiLogger } from '@/lib/apiLogger'
 
 /**
  * Health check endpoint that tests database connection
  * GET /api/health
  */
-export async function GET() {
+async function handleGET(request: NextRequest) {
   try {
     await connectDB()
     return NextResponse.json({ 
@@ -22,4 +23,6 @@ export async function GET() {
     }, { status: 500 })
   }
 }
+
+export const GET = withApiLogger(handleGET)
 

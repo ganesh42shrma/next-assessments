@@ -6,8 +6,9 @@ import { questionSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -101,6 +102,13 @@ export async function POST(request: NextRequest) {
     await question.save()
     await question.populate('createdBy', 'name email')
 
+    apiLogger.info('Question created successfully', {
+      questionId: question._id,
+      type: question.type,
+      organizationId: tenant.organizationId,
+      createdBy: token.sub,
+    })
+
     return NextResponse.json(
       { 
         message: 'Question created successfully',
@@ -116,3 +124,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)

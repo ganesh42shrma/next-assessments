@@ -5,6 +5,7 @@ import { AppError, handleError } from '@/utils/errorHandler'
 import { z } from 'zod'
 import Notification from '@/models/Notification'
 import { verifyUserOrganization } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 const acceptInviteSchema = z.object({
   token: z.string().min(1, 'Invite token is required'),
@@ -12,7 +13,7 @@ const acceptInviteSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
 })
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const { token, name, password } = acceptInviteSchema.parse(body)
@@ -41,6 +42,14 @@ export async function POST(request: NextRequest) {
     user.emailVerificationExpires = undefined
 
     await user.save()
+
+    apiLogger.info('Candidate accepted invite and completed setup', {
+      userId: user._id,
+      userEmail: user.email,
+      userName: user.name,
+      invitedBy: user.invitedBy,
+      organizationId: user.organization,
+    })
 
     // Notify inviter (HR/admin)
     if (user.invitedBy) {
@@ -73,4 +82,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

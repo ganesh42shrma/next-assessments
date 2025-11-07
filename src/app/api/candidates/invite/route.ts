@@ -9,13 +9,14 @@ import { sendCandidateInviteEmail } from '@/lib/sesMailer'
 import { z } from 'zod'
 import Notification from '@/models/Notification'
 import { getTenantFromRequest } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 const inviteCandidateSchema = z.object({
   email: z.string().email('Invalid email address'),
   name: z.string().min(1, 'Name is required'),
 })
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -95,6 +96,15 @@ export async function POST(request: NextRequest) {
       inviteLink
     )
 
+    apiLogger.info('Candidate invited successfully', {
+      candidateEmail: email.toLowerCase(),
+      candidateName: name,
+      candidateId: user._id,
+      isNewUser: !existingUser,
+      invitedBy: token.sub,
+      organizationId: tenant.organizationId,
+    })
+
     // Notify HR who sent the invite
     await Notification.create({
       user: token.sub,
@@ -125,4 +135,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

@@ -3,8 +3,9 @@ import { getServerAuthToken } from '@/lib/authToken'
 import { gradeResponse, createGradingPrompt } from '@/lib/aiEvaluator'
 import { ROLES } from '@/utils/constants'
 import { AppError } from '@/utils/errorHandler'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   // CRITICAL: Disable this route in production
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json(
@@ -53,6 +54,12 @@ export async function POST(request: NextRequest) {
 
     const raw = (globalThis as any).__lastAIRaw
 
+    apiLogger.info('Dev mock grading completed', {
+      mode: process.env.MOCK_AI_GRADING === 'true' ? 'mock' : 'real',
+      durationMs,
+      score: aiFeedback.score,
+    })
+
     return NextResponse.json({
       ok: true,
       mode: process.env.MOCK_AI_GRADING === 'true' ? 'mock' : 'real',
@@ -67,7 +74,5 @@ export async function POST(request: NextRequest) {
   }
 }
 
-
-
-
+export const POST = withApiLogger(handlePOST)
 

@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import Question from '@/models/Question'
 import { getTenantFromUserId } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(req: Request) {
+async function handlePOST(req: NextRequest) {
   await connectDB()
   const session = await auth()
   if (!session || (session.user.role !== 'admin' && session.user.role !== 'superadmin')) {
@@ -27,7 +28,16 @@ export async function POST(req: Request) {
   const created = await Question.insertMany(
     questionsWithCreator.map((q: any) => ({ ...q, isAIGenerated: true }))
   )
+  
+  apiLogger.info('Bulk questions created', {
+    count: created.length,
+    adminId: (session as any).user.id,
+    organizationId: tenant?.organizationId,
+  })
+  
   return NextResponse.json(created)
 }
+
+export const POST = withApiLogger(handlePOST)
 
 

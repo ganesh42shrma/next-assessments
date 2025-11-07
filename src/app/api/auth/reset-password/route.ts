@@ -5,8 +5,9 @@ import { passwordResetSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import crypto from 'crypto'
 import { sendPasswordResetEmail } from '@/lib/sesMailer'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const { email } = passwordResetSchema.parse(body)
@@ -34,6 +35,11 @@ export async function POST(request: NextRequest) {
     const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password/confirm?token=${resetToken}`
     await sendPasswordResetEmail(email, resetUrl)
 
+    apiLogger.info('Password reset email sent', {
+      email,
+      userId: user._id,
+    })
+
     return NextResponse.json(
       { message: 'If an account with that email exists, a password reset link has been sent.' },
       { status: 200 }
@@ -46,3 +52,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

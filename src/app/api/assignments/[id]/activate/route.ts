@@ -7,8 +7,9 @@ import { sendInviteEmail } from '@/lib/sesMailer'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import crypto from 'crypto'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -44,6 +45,12 @@ export async function POST(
     assignment.emailsSent = []
     await assignment.save()
 
+    apiLogger.info('Assignment activated', {
+      assignmentId: id,
+      title: assignment.title,
+      assignedUserCount: assignment.assignedTo.length,
+    })
+
     // Send invitation emails to all assigned users
     const emailPromises = assignment.assignedTo.map(async (user: any) => {
       try {
@@ -73,9 +80,17 @@ export async function POST(
 
         // Track email sent
         assignment.emailsSent.push(user._id)
+        
+        apiLogger.debug('Activation email sent', {
+          userEmail: user.email,
+          assignmentId: id,
+        })
       } catch (error) {
-        console.error(`Failed to send email to ${user.email}:`, error)
-        // Continue with other emails even if one fails
+        apiLogger.error('Failed to send activation email', {
+          userEmail: user.email,
+          assignmentId: id,
+          error,
+        })
       }
     })
 
@@ -84,6 +99,12 @@ export async function POST(
 
     // Update assignment with email status
     await assignment.save()
+
+    apiLogger.info('Assignment activation completed', {
+      assignmentId: id,
+      emailsSentCount: assignment.emailsSent.length,
+      totalUsersCount: assignment.assignedTo.length,
+    })
 
     return NextResponse.json({
       message: 'Assignment activated and invitation emails sent',
@@ -97,3 +118,5 @@ export async function POST(
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

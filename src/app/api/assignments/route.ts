@@ -8,8 +8,9 @@ import { assignmentSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, addTenantFilter, verifyUserOrganization } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -104,7 +105,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -159,6 +160,16 @@ export async function POST(request: NextRequest) {
       { path: 'createdBy', select: 'name email' },
     ])
 
+    // Log assignment creation
+    apiLogger.info('Assignment created successfully', {
+      assignmentId: assignment._id,
+      title: assignment.title,
+      questionCount: assignment.questions.length,
+      assignedToCount: assignment.assignedTo.length,
+      organizationId: tenant.organizationId,
+      createdBy: token.sub,
+    })
+
     return NextResponse.json(
       { 
         message: 'Assignment created successfully',
@@ -174,3 +185,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerAuthToken } from '@/lib/authToken'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 const sesClient = new SESClient({
   region: process.env.AWS_REGION!,
@@ -11,7 +12,7 @@ const sesClient = new SESClient({
   },
 })
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -40,12 +41,20 @@ export async function POST(request: NextRequest) {
     })
 
     await sesClient.send(command)
+    
+    apiLogger.info('Test email sent', {
+      to,
+      sentBy: token.sub,
+    })
+    
     return NextResponse.json({ message: 'Test email sent' })
   } catch (error) {
     const { message, statusCode } = handleError(error)
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 
 
 

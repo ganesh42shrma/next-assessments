@@ -6,8 +6,9 @@ import Question from '@/models/Question'
 import { generateExcelReport } from '@/lib/excelGenerator'
 import { generateSummaryReport } from '@/lib/pdfGenerator'
 import { SubmissionWithDetails } from '@/types/grading'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(req: Request) {
+async function handlePOST(req: NextRequest) {
   try {
     const session = await auth()
     if (!session || session.user.role !== 'admin') {
@@ -66,6 +67,11 @@ export async function POST(req: Request) {
     // Generate export
     if (format === 'excel') {
       const buffer = generateExcelReport(submissionsWithDetails)
+      apiLogger.info('Excel export generated', {
+        submissionCount: submissions.length,
+        format: 'excel',
+        adminId: (session as any).user.id,
+      })
       return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -75,6 +81,11 @@ export async function POST(req: Request) {
     } else {
       // PDF - generate summary report for multiple submissions
       const buffer = await generateSummaryReport(submissionsWithDetails)
+      apiLogger.info('PDF export generated', {
+        submissionCount: submissions.length,
+        format: 'pdf',
+        adminId: (session as any).user.id,
+      })
       return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/pdf',
@@ -83,8 +94,9 @@ export async function POST(req: Request) {
       })
     }
   } catch (error: any) {
-    console.error('Error exporting submissions:', error)
     return NextResponse.json({ error: error.message || 'Failed to export submissions' }, { status: 500 })
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

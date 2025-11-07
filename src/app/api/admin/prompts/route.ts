@@ -3,8 +3,9 @@ import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import Prompt from '@/models/Prompt'
 import { getTenantFromUserId } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   try {
     const session = await auth()
     if (!session || (session.user.role !== 'admin' && session.user.role !== 'superadmin')) {
@@ -33,12 +34,11 @@ export async function GET(req: NextRequest) {
     const prompts = await Prompt.find(query).sort({ type: 1 }).lean()
     return NextResponse.json({ prompts })
   } catch (error: any) {
-    console.error('Error fetching prompts:', error)
     return NextResponse.json({ error: error.message || 'Failed to fetch prompts' }, { status: 500 })
   }
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const session = await auth()
     if (
@@ -82,6 +82,14 @@ export async function POST(req: NextRequest) {
       existing.updatedBy = (session as any).user.id
       existing.isActive = true
       await existing.save()
+      
+      apiLogger.info('Prompt updated', {
+        promptType: type,
+        version: existing.version,
+        userId: (session as any).user.id,
+        organizationId: tenant?.organizationId,
+      })
+      
       return NextResponse.json({ prompt: existing })
     } else {
       // Create new prompt
@@ -94,11 +102,21 @@ export async function POST(req: NextRequest) {
         updatedBy: (session as any).user.id,
         organization: tenant?.organizationId || null,
       })
+      
+      apiLogger.info('Prompt created', {
+        promptType: type,
+        promptId: newPrompt._id,
+        userId: (session as any).user.id,
+        organizationId: tenant?.organizationId,
+      })
+      
       return NextResponse.json({ prompt: newPrompt }, { status: 201 })
     }
   } catch (error: any) {
-    console.error('Error saving prompt:', error)
     return NextResponse.json({ error: error.message || 'Failed to save prompt' }, { status: 500 })
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
 

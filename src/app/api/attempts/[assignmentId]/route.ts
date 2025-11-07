@@ -5,8 +5,9 @@ import Assignment from '@/models/Assignment'
 import Submission from '@/models/Submission'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ assignmentId: string }> }
 ) {
@@ -80,6 +81,19 @@ export async function GET(
       })
 
       await submission.save()
+      
+      apiLogger.info('New submission created for user', {
+        submissionId: submission._id,
+        assignmentId,
+        userId: token?.sub,
+        maxTotalScore: submission.maxTotalScore,
+      })
+    } else {
+      apiLogger.debug('Retrieved existing submission', {
+        submissionId: submission._id,
+        assignmentId,
+        userId: token?.sub,
+      })
     }
 
     return NextResponse.json({
@@ -94,3 +108,5 @@ export async function GET(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)

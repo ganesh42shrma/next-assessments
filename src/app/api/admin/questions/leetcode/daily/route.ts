@@ -3,8 +3,9 @@ import { getServerAuthToken } from '@/lib/authToken'
 import { getDailyChallenge } from '@/lib/services/leetcodeService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token || token.role !== ROLES.ADMIN) {
@@ -19,4 +20,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const GET = withApiLogger(handleGET)
 

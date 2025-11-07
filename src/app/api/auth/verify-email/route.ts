@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
@@ -29,6 +30,11 @@ export async function GET(request: NextRequest) {
     user.emailVerificationExpires = undefined
     await user.save()
 
+    apiLogger.info('Email verified via GET redirect', {
+      userId: user._id,
+      email: user.email,
+    })
+
     // Redirect to login with success message
     const loginUrl = `${process.env.NEXTAUTH_URL}/login?verified=true`
     return NextResponse.redirect(loginUrl)
@@ -40,7 +46,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const { token } = body
@@ -66,6 +72,11 @@ export async function POST(request: NextRequest) {
     user.emailVerificationExpires = undefined
     await user.save()
 
+    apiLogger.info('Email verified via POST', {
+      userId: user._id,
+      email: user.email,
+    })
+
     return NextResponse.json(
       { message: 'Email verified successfully' },
       { status: 200 }
@@ -78,6 +89,10 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
+
 
 
 

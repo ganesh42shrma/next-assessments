@@ -4,8 +4,9 @@ import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -41,3 +42,5 @@ export async function GET(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)

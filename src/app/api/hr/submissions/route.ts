@@ -9,8 +9,9 @@ import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -130,7 +131,6 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('HR submissions API error:', error)
     const { message, statusCode } = handleError(error)
     return NextResponse.json(
       { error: message },
@@ -138,3 +138,5 @@ export async function GET(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)

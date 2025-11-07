@@ -3,8 +3,9 @@ import { getServerAuthToken } from '@/lib/authToken'
 import { searchLeetCodeProblems } from '@/lib/services/leetcodeService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token || token.role !== ROLES.ADMIN) {
@@ -36,4 +37,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

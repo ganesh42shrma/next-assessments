@@ -6,8 +6,9 @@ import { questionSchema } from '@/utils/validators'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest, addTenantFilter } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -56,7 +57,7 @@ export async function GET(
   }
 }
 
-export async function PATCH(
+async function handlePATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -105,6 +106,13 @@ export async function PATCH(
       { new: true, runValidators: true }
     ).populate('createdBy', 'name email')
 
+    apiLogger.info('Question updated successfully', {
+      questionId: id,
+      rubricUpdated: !!validatedData.rubric,
+      newRubricVersion: updatedQuestion?.rubricVersion,
+      organizationId: tenant.organizationId,
+    })
+
     return NextResponse.json({
       message: 'Question updated successfully',
       question: updatedQuestion,
@@ -118,7 +126,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function handleDELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -167,6 +175,11 @@ export async function DELETE(
 
     await Question.findOneAndDelete(query)
 
+    apiLogger.info('Question deleted successfully', {
+      questionId: id,
+      organizationId: tenant.organizationId,
+    })
+
     return NextResponse.json({
       message: 'Question deleted successfully',
     })
@@ -178,3 +191,7 @@ export async function DELETE(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const PATCH = withApiLogger(handlePATCH)
+export const DELETE = withApiLogger(handleDELETE)

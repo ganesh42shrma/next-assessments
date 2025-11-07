@@ -3,8 +3,9 @@ import { auth } from '@/app/api/auth/[...nextauth]/route'
 import connectDB from '@/lib/db'
 import Prompt from '@/models/Prompt'
 import { getTenantFromUserId } from '@/lib/tenant'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(
+async function handleGET(
   req: NextRequest,
   context: { params: Promise<{ type: string }> }
 ) {
@@ -43,12 +44,11 @@ export async function GET(
 
     return NextResponse.json({ prompt })
   } catch (error: any) {
-    console.error('Error fetching prompt:', error)
     return NextResponse.json({ error: error.message || 'Failed to fetch prompt' }, { status: 500 })
   }
 }
 
-export async function PUT(
+async function handlePUT(
   req: NextRequest,
   context: { params: Promise<{ type: string }> }
 ) {
@@ -113,8 +113,10 @@ export async function PUT(
     })
     return NextResponse.json({ prompt: newPrompt }, { status: 201 })
   } catch (error: any) {
-    console.error('Error updating prompt:', error)
     return NextResponse.json({ error: error.message || 'Failed to update prompt' }, { status: 500 })
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const PUT = withApiLogger(handlePUT)
 

@@ -6,8 +6,9 @@ import Assignment from '@/models/Assignment'
 import { gradeSubmission } from '@/lib/gradingService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { getTenantFromRequest, verifyUserOrganization } from '@/lib/tenant'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(
+async function handlePOST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -69,20 +70,36 @@ export async function POST(
     submission.timeRemaining = Math.max(0, timeRemaining)
     await submission.save()
 
+    apiLogger.info('Submission submitted', {
+      submissionId: submission._id,
+      userId: token.sub,
+      assignmentId: submission.assignment._id,
+      reason,
+      timeRemaining,
+    })
+
     // Trigger grading pipeline in background and return immediately
     try {
-      console.log(`Queueing grading for submission ${submission._id}`)
+      apiLogger.debug(`Queueing grading for submission ${submission._id}`)
       // Fire-and-forget background grading (no await)
       ;(async () => {
         try {
           const gradingResult = await gradeSubmission(submission._id.toString())
-          console.log(`Grading completed: ${gradingResult.totalScore}/${gradingResult.maxTotalScore}`)
+          apiLogger.info(`Grading completed for submission`, {
+            submissionId: submission._id,
+            totalScore: gradingResult.totalScore,
+            maxTotalScore: gradingResult.maxTotalScore,
+          })
         } catch (e) {
-          console.error('Error in background grading pipeline:', e)
+          apiLogger.error('Error in background grading pipeline', e, {
+            submissionId: submission._id,
+          })
         }
       })()
     } catch (error) {
-      console.error('Failed to queue grading:', error)
+      apiLogger.error('Failed to queue grading', error, {
+        submissionId: submission._id,
+      })
       // Non-fatal: user submission has been recorded
     }
 
@@ -104,4 +121,6 @@ export async function POST(
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

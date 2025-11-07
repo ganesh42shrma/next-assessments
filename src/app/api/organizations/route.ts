@@ -5,12 +5,13 @@ import Organization from '@/models/Organization'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * GET /api/organizations
  * Get current user's organization
  */
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
  * POST /api/organizations
  * Create a new organization (admin only)
  */
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -89,6 +90,13 @@ export async function POST(request: NextRequest) {
       $addToSet: { organizations: organization._id },
     })
 
+    apiLogger.info('Organization created successfully', {
+      organizationId: organization._id,
+      name: organization.name,
+      slug: organization.slug,
+      ownerId: token.sub,
+    })
+
     return NextResponse.json(
       { 
         message: 'Organization created successfully',
@@ -104,4 +112,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const POST = withApiLogger(handlePOST)
 

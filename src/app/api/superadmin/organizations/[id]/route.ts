@@ -5,12 +5,13 @@ import Organization from '@/models/Organization'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
 /**
  * GET /api/superadmin/organizations/[id]
  * Get organization details (superadmin only)
  */
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -55,7 +56,7 @@ export async function GET(
  * PATCH /api/superadmin/organizations/[id]
  * Update organization (superadmin only)
  */
-export async function PATCH(
+async function handlePATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -102,7 +103,7 @@ export async function PATCH(
  * DELETE /api/superadmin/organizations/[id]
  * Delete organization (superadmin only)
  */
-export async function DELETE(
+async function handleDELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -129,6 +130,12 @@ export async function DELETE(
 
     await Organization.findByIdAndDelete(id)
 
+    apiLogger.info('Superadmin deleted organization', {
+      organizationId: id,
+      name: organization.name,
+      deletedBy: token.sub,
+    })
+
     return NextResponse.json({
       message: 'Organization deleted successfully',
     })
@@ -140,4 +147,8 @@ export async function DELETE(
     )
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const PATCH = withApiLogger(handlePATCH)
+export const DELETE = withApiLogger(handleDELETE)
 

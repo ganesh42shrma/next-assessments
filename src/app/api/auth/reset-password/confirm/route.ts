@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const token: string | undefined = body?.token
@@ -33,6 +34,11 @@ export async function POST(request: NextRequest) {
     user.resetExpires = undefined
     await user.save()
 
+    apiLogger.info('Password reset completed', {
+      userId: user._id,
+      email: user.email,
+    })
+
     return NextResponse.json(
       { message: 'Password reset successfully' },
       { status: 200 }
@@ -45,3 +51,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)

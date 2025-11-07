@@ -5,8 +5,9 @@ import EmailTemplate from '@/models/EmailTemplate'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest } from '@/lib/tenant'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     if (!token) throw new AppError('Authentication required', 401)
@@ -92,6 +93,9 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: statusCode })
   }
 }
+
+export const GET = withApiLogger(handleGET)
+export const PUT = withApiLogger(handlePUT)
 
 
 

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
 import Assignment from '@/models/Assignment'
 import { handleError, AppError } from '@/utils/errorHandler'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const assignmentId = searchParams.get('assignmentId')
@@ -44,4 +45,5 @@ export async function GET(request: NextRequest) {
   }
 }
 
+export const GET = withApiLogger(handleGET)
 

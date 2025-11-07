@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import { AppError, handleError } from '@/utils/errorHandler'
+import { withApiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json()
     const { email } = body
@@ -31,7 +32,6 @@ export async function POST(request: NextRequest) {
       role: user.role,
     })
   } catch (error) {
-    console.error('[check-user] Error:', error)
     const { message, statusCode } = handleError(error)
     return NextResponse.json(
       { error: message },
@@ -39,4 +39,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
 

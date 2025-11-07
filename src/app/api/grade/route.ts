@@ -3,8 +3,9 @@ import { getServerAuthToken } from '@/lib/authToken'
 import { gradeSubmission } from '@/lib/gradingService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
+import { withApiLogger, apiLogger } from '@/lib/apiLogger'
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const token = await getServerAuthToken(request)
     
@@ -24,7 +25,19 @@ export async function POST(request: NextRequest) {
       throw new AppError('Submission ID is required', 400)
     }
 
+    apiLogger.info('Starting manual grading', {
+      submissionId,
+      triggeredBy: token.sub,
+      userRole: token.role,
+    })
+
     const result = await gradeSubmission(submissionId)
+
+    apiLogger.info('Manual grading completed', {
+      submissionId,
+      totalScore: result.totalScore,
+      passed: result.passed,
+    })
 
     return NextResponse.json({
       message: 'Grading completed successfully',
@@ -38,3 +51,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+export const POST = withApiLogger(handlePOST)
