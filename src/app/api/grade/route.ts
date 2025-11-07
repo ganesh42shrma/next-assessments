@@ -36,7 +36,8 @@ async function handlePOST(request: NextRequest) {
     apiLogger.info('Manual grading completed', {
       submissionId,
       totalScore: result.totalScore,
-      passed: result.passed,
+      maxTotalScore: result.maxTotalScore,
+      percentage: result.percentage,
     })
 
     return NextResponse.json({

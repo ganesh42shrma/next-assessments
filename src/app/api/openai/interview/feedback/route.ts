@@ -55,7 +55,7 @@ async function handlePOST(request: NextRequest) {
     apiLogger.info('AI interview feedback generated', {
       questionId,
       userId: token.sub,
-      feedbackScore: feedback.score,
+      overallScore: feedback.evaluation.overallScore,
     })
 
     return NextResponse.json(feedback)

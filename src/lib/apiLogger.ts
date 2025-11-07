@@ -100,7 +100,7 @@ async function logRequest(request: NextRequest, requestBody?: any): Promise<Part
   
   if (token) {
     metadata.userId = token.sub;
-    metadata.userEmail = token.email;
+    metadata.userEmail = token.email || undefined;
     metadata.userRole = token.role as string;
     metadata.organizationId = token.organizationId as string;
   }

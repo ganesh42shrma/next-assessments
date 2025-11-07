@@ -36,8 +36,8 @@ async function handlePOST(request: NextRequest) {
     apiLogger.info('Code execution completed', {
       userId: token.sub,
       language,
-      status: result.status?.description,
-      passed: result.passed,
+      statusId: result.status?.id,
+      statusDescription: result.status?.description,
     })
 
     return NextResponse.json(result)
