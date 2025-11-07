@@ -73,7 +73,17 @@ export function useQuestionForm({ question, onSuccess }: Params) {
   }, [question])
 
   const addOption = () => setOptions(prev => [...prev, ''])
-  const removeOption = (index: number) => setOptions(prev => prev.filter((_, i) => i !== index))
+  const removeOption = (index: number) => {
+    setOptions(prev => prev.filter((_, i) => i !== index))
+    setCorrectOptionIndices(prev => {
+      const next = new Set<number>()
+      prev.forEach(i => {
+        if (i === index) return
+        next.add(i > index ? i - 1 : i)
+      })
+      return next
+    })
+  }
   const updateOption = (index: number, value: string) => setOptions(prev => prev.map((v, i) => (i === index ? value : v)))
   const toggleCorrectIndex = (index: number) => {
     setCorrectOptionIndices(prev => {
@@ -140,6 +150,28 @@ export function useQuestionForm({ question, onSuccess }: Params) {
   })
 
   const onSubmit = async (data: QuestionFormData) => {
+    const trimmedPrompt = (data.prompt || '').trim()
+
+    if (questionType === 'mcq') {
+      if (!bulkMcqMode && !trimmedPrompt) {
+        form.setError('prompt', { type: 'manual', message: 'Prompt is required.' })
+        return
+      }
+      form.clearErrors('prompt')
+
+      const selectedIndices = Array.from(correctOptionIndices).filter((i) => (options[i] || '').trim())
+      if (selectedIndices.length === 0) {
+        form.setError('answerKey', { type: 'manual', message: 'Select at least one correct option.' })
+        return
+      }
+      form.clearErrors('answerKey')
+    } else if (!trimmedPrompt) {
+      form.setError('prompt', { type: 'manual', message: 'Prompt is required.' })
+      return
+    } else {
+      form.clearErrors('prompt')
+    }
+
     try {
       let computedAnswerKey = data.answerKey
       if (questionType === 'mcq' && !bulkMcqMode) {
@@ -152,6 +184,7 @@ export function useQuestionForm({ question, onSuccess }: Params) {
 
       const questionData: any = {
         ...data,
+        prompt: trimmedPrompt || undefined,
         options: questionType === 'mcq' ? options.filter(opt => opt.trim()) : undefined,
         answerKey: questionType === 'mcq' && !bulkMcqMode ? computedAnswerKey : data.answerKey,
         rubric: {

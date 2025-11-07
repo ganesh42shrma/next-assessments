@@ -1,6 +1,7 @@
 'use client'
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import CodeQuestionViewDialog from './CodeQuestionViewDialog'
 
 interface Props {
@@ -20,39 +21,52 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
   const renderContent = () => {
     if (question.type === 'mcq') {
       const options: string[] = Array.isArray(question.options) ? question.options : []
+      const normalizedOptions = options.map((opt) => (opt || '').trim().toLowerCase())
       const answerKey = question?.answerKey
       const correctIndices = new Set<number>()
-      const pushByLabel = (label: string) => {
-        const l = (label || '').trim().toLowerCase()
-        const map: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5 }
-        const letter = l.replace(/^option\s+/g, '')
-        if (map[letter] !== undefined) correctIndices.add(map[letter])
-      }
-      const pushByNumber = (n: number) => {
-        if (Number.isFinite(n)) {
-          if (n >= 0 && n < options.length) correctIndices.add(n)
-          else if (n >= 1 && n <= options.length) correctIndices.add(n - 1)
+
+      const pushByIndex = (index: number) => {
+        if (Number.isInteger(index) && index >= 0 && index < options.length) {
+          correctIndices.add(index)
         }
       }
-      const handleString = (s: string) => {
-        if (!s) return
-        const parts = s.split(/\|\||,|;|\n/)
-        if (parts.length > 1) {
-          parts.forEach((p) => pushByLabel(p))
-        } else {
-          pushByLabel(s)
+
+      const pushByValue = (value: string) => {
+        const trimmed = (value || '').trim()
+        if (!trimmed) return
+
+        const lower = trimmed.toLowerCase()
+        const labelMatch = lower.match(/^(option\s*)?([a-f])$/)
+        if (labelMatch) {
+          const map: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5 }
+          const idx = map[labelMatch[2]]
+          if (idx !== undefined) {
+            pushByIndex(idx)
+            return
+          }
+        }
+
+        const found = normalizedOptions.findIndex((opt) => opt === lower)
+        if (found !== -1) {
+          pushByIndex(found)
         }
       }
-      if (Array.isArray(answerKey)) {
-        answerKey.forEach((v: any) => {
-          if (typeof v === 'number') pushByNumber(v)
-          else if (typeof v === 'string') handleString(v)
-        })
-      } else if (typeof answerKey === 'number') {
-        pushByNumber(answerKey)
-      } else if (typeof answerKey === 'string') {
-        handleString(answerKey)
+
+      const parseAnswer = (val: any) => {
+        if (typeof val === 'number') {
+          pushByIndex(val >= 1 && val <= options.length ? val - 1 : val)
+        } else if (typeof val === 'string') {
+          val
+            .split(/\|\||,|;|\n/)
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .forEach((part) => pushByValue(part))
+        } else if (Array.isArray(val)) {
+          val.forEach(parseAnswer)
+        }
       }
+
+      parseAnswer(answerKey)
 
       return (
         <div className="space-y-4">
@@ -63,14 +77,26 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
           <div>
             <h3 className="font-medium mb-2">Options</h3>
             <ul className="space-y-2">
-              {options.map((opt, idx) => (
-                <li
-                  key={idx}
-                  className={`text-sm rounded-md px-2 py-1 border ${correctIndices.has(idx) ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-border'}`}
-                >
-                  {opt}
-                </li>
-              ))}
+              {options.map((opt, idx) => {
+                const isCorrect = correctIndices.has(idx)
+                return (
+                  <li
+                    key={idx}
+                    className={`flex items-center gap-2 text-sm rounded-md px-3 py-2 border transition-colors ${
+                      isCorrect
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-border bg-background text-muted-foreground'
+                    }`}
+                  >
+                    {isCorrect ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-destructive" />
+                    )}
+                    <span className="text-sm font-medium text-foreground">{opt}</span>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         </div>

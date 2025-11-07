@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const questionSchema = z.object({
   title: z.string().optional(),
-  prompt: z.string().min(1, 'Prompt is required'),
+  prompt: z.string().optional(),
   type: z.enum(['mcq', 'short', 'scenario', 'code', 'audio', 'ai-interview']),
   maxScore: z.number().min(0, 'Max score must be >= 0'),
   language: z.string().optional(),

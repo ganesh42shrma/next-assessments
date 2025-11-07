@@ -243,6 +243,9 @@ export default function Fields(p: Props) {
                   )}
                 </div>
               ))}
+              {p.form.formState.errors.answerKey && (
+                <p className="text-red-500 text-sm">{String(p.form.formState.errors.answerKey.message)}</p>
+              )}
               <Button type="button" variant="outline" onClick={p.addOption}>
                 <Plus className="w-4 h-4 mr-2" />
                 Add Option
