@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
+import { signIn, signOut, getSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -11,12 +12,24 @@ function SetupAccountForm() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const [token, setToken] = useState<string>('')
+  const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const ensureLoggedOut = async () => {
+      const session = await getSession()
+      if (session) {
+        await signOut({ redirect: false })
+      }
+    }
+
+    void ensureLoggedOut()
+  }, [])
 
   useEffect(() => {
     const t = searchParams.get('token') || ''
@@ -34,6 +47,9 @@ function SetupAccountForm() {
         setError(data?.error || 'Invalid or expired invitation token')
       } else {
         const data = await res.json()
+        if (data.email) {
+          setEmail(data.email)
+        }
         if (data.name) {
           setName((prev) => prev || data.name)
         }
@@ -78,8 +94,28 @@ function SetupAccountForm() {
         throw new Error(data?.error || 'Failed to complete setup')
       }
 
-      setSuccess('Account created and verified! Redirecting to login…')
-      setTimeout(() => router.push('/login'), 1500)
+      const accountEmail = data?.user?.email || email
+
+      let loginSuccess = false
+      if (accountEmail) {
+        const loginResult = await signIn('credentials', {
+          email: accountEmail,
+          password,
+          redirect: false,
+        })
+
+        if (!loginResult?.error) {
+          loginSuccess = true
+        }
+      }
+
+      if (loginSuccess) {
+        setSuccess('Account created! Redirecting to your dashboard…')
+        router.replace('/user/dashboard')
+      } else {
+        setSuccess('Account created and verified! Please sign in with your new password.')
+        router.push('/login')
+      }
     } catch (err: any) {
       setError(err.message || 'Something went wrong')
     } finally {
