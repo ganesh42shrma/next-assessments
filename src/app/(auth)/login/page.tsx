@@ -33,6 +33,7 @@ function LoginForm() {
       const session = await getSession()
       if (session?.user) {
         const role = (session.user as any).role
+        console.log('[Login] User already authenticated, redirecting with role:', role)
         if (role === 'superadmin') {
           router.replace('/superadmin/dashboard')
         } else if (role === 'admin') {
@@ -111,7 +112,10 @@ function LoginForm() {
             router.push(nextUrl)
           } else {
             const role = session.user.role
-            if (role === 'admin') {
+            console.log('[Login] Redirecting user with role:', role)
+            if (role === 'superadmin') {
+              router.push('/superadmin/dashboard')
+            } else if (role === 'admin') {
               router.push('/admin/dashboard')
             } else if (role === 'hr') {
               router.push('/hr/dashboard')
