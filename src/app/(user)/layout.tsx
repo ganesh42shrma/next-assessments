@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { FileText, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import UserSidebar from '@/components/UserSidebar'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function UserGroupLayout({
   children,
@@ -112,21 +113,24 @@ export default function UserGroupLayout({
                 })}
               </nav>
 
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted overflow-hidden">
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt="Avatar" className="w-8 h-8 object-cover" />
-                  ) : (
-                    <span className="text-sm font-medium">
-                      {session?.user?.name?.charAt(0)}
-                    </span>
-                  )}
-                </div>
-                <div className="hidden sm:block">
-                  <p className="text-sm font-medium">
-                    {session?.user?.name}
-                  </p>
+              <div className="flex items-center gap-3">
+                <ThemeToggle />
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted overflow-hidden">
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarUrl} alt="Avatar" className="w-8 h-8 object-cover" />
+                    ) : (
+                      <span className="text-sm font-medium">
+                        {session?.user?.name?.charAt(0)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="hidden sm:block">
+                    <p className="text-sm font-medium">
+                      {session?.user?.name}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
