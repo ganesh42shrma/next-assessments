@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2, RefreshCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import RaiseTicket from '@/components/RaiseTicket'
 
 function generateDicebearThumb(seed: string, size = 160) {
   // DiceBear Thumbs documentation: https://www.dicebear.com/styles/thumbs/
@@ -96,7 +97,7 @@ export default function ProfilePage() {
           <div className="flex items-start gap-6">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={avatarUrl} alt="Avatar" className="w-40 h-40 rounded-lg border bg-white" />
+              <img src={avatarUrl} alt="Avatar" className="w-40 h-40 rounded-lg border border-border bg-card" />
               <Button type="button" variant="outline" size="sm" className="mt-2" onClick={regenerateAvatar}>
                 <RefreshCcw className="w-4 h-4 mr-2" /> Generate Avatar
               </Button>
@@ -121,6 +122,13 @@ export default function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Raise Ticket Section - Only for Admin and HR */}
+      {(role === 'admin' || role === 'hr') && (
+        <div className="mt-6">
+          <RaiseTicket />
+        </div>
+      )}
     </div>
   )
 }

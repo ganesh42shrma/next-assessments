@@ -27,7 +27,7 @@ export default function QuestionsPage() {
 
   return (
     <div>
-      <div className="bg-card pb-3">
+      <div className="pb-3">
         <QuestionsHeader fetching={fetching} onRefresh={refetchPage} />
       </div>
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -53,8 +53,8 @@ export default function QuestionsPage() {
       </Dialog>
 
       {state.error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-red-800">{state.error}</p>
+        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
+          <p className="text-red-800 dark:text-red-200">{state.error}</p>
         </div>
       )}
 

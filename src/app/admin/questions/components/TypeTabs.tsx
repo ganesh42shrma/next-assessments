@@ -1,6 +1,7 @@
 'use client'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Skeleton } from '@/components/ui/skeleton'
 import QuestionList from './QuestionList'
 
 interface Props {
@@ -19,28 +20,28 @@ interface Props {
 export default function TypeTabs({ currentTab, questions, loading, isFetching, allTotal, pagination, onTabChange, onEdit, onDuplicate, stickyTabs = true }: Props) {
   return (
     <Tabs value={currentTab} onValueChange={(val) => onTabChange(val === 'all' ? null : val)} className="w-full">
-      <TabsList className={`grid w-full grid-cols-6 hr-header rounded-lg h-9 p-[3px] ${stickyTabs ? 'sticky top-0 z-40 bg-(--black) text-white' : ''}`}>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="all">
+      <TabsList className={`grid w-full grid-cols-6 rounded-lg h-9 p-[3px] bg-muted ${stickyTabs ? 'sticky top-0 z-40' : ''}`}>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="all">
           All ({allTotal || pagination.total})
         </TabsTrigger>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="mcq">MCQ</TabsTrigger>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="short">Short Answer</TabsTrigger>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="scenario">Scenario</TabsTrigger>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="code">Code</TabsTrigger>
-        <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="audio">Audio</TabsTrigger>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="mcq">MCQ</TabsTrigger>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="short">Short Answer</TabsTrigger>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="scenario">Scenario</TabsTrigger>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="code">Code</TabsTrigger>
+        <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="audio">Audio</TabsTrigger>
       </TabsList>
       <div className="mt-6 pr-1 pb-6">
         {loading && questions.length === 0 && (
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="animate-pulse h-16 rounded-md bg-gray-100" />
+              <Skeleton key={i} className="h-16" />
             ))}
           </div>
         )}
         {isFetching && questions.length > 0 && (
           <div className="space-y-3 mb-4">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="animate-pulse h-12 rounded-md bg-gray-100" />
+              <Skeleton key={i} className="h-12" />
             ))}
           </div>
         )}

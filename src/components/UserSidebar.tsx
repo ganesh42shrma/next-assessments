@@ -63,7 +63,7 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
 
   return (
     <div 
-      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-background`}
+      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-card border-r border-border`}
     >
       <div className="flex h-full flex-col">
         {/* Header with toggle button */}
@@ -115,7 +115,7 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
                 key={item.name}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current ? 'bg-black text-white' : 'text-muted-foreground hover:bg-muted'
+                  item.current ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
                 title={isCollapsed ? item.name : undefined}
               >

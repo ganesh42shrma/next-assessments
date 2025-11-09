@@ -128,32 +128,32 @@ export function LoginCard() {
   }
 
   return (
-    <Card className="w-full max-w-md border border-white/20 bg-black shadow-2xl">
-      <CardHeader className="text-center">
-        <div className="mb-6 flex justify-center">
-          <div className="relative h-12 w-48">
+    <Card className="w-full max-w-md border border-border bg-card shadow-2xl">
+      <CardHeader className="text-center px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="mb-4 flex justify-center sm:mb-6">
+          <div className="relative h-10 w-40 sm:h-12 sm:w-48">
             <Image
               src="/MachineHackByAIMDark.svg"
               alt="MachineHack logo"
               fill
-              className="object-contain"
+              className="object-contain dark:invert-0 invert"
               priority
             />
           </div>
         </div>
         <div className="mb-2">
-          <h1 className="text-3xl font-bold text-white">MachineHack Enterprise</h1>
+          <h1 className="text-2xl font-bold text-card-foreground sm:text-3xl">MachineHack Enterprise</h1>
         </div>
-        <CardTitle className="text-2xl text-white">Welcome Back</CardTitle>
-        <CardDescription className="text-white/80">
+        <CardTitle className="text-xl text-card-foreground sm:text-2xl">Welcome Back</CardTitle>
+        <CardDescription className="text-sm text-muted-foreground sm:text-base">
           Sign in to your assessment platform account
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <CardContent className="px-4 pb-6 sm:px-6 sm:pb-8">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           {mounted && error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+            <Alert variant="destructive" className="text-sm">
+              <AlertDescription className="text-xs sm:text-sm">{error}</AlertDescription>
             </Alert>
           )}
           {mounted && !success && error?.toLowerCase().includes('verify your email') && (
@@ -162,7 +162,7 @@ export function LoginCard() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-2 border-white/40 text-white hover:bg-white/10"
+                className="mt-2 border-border text-xs text-foreground hover:bg-muted sm:text-sm"
                 disabled={isLoading || !email}
                 onClick={async () => {
                   setSuccess('')
@@ -189,13 +189,13 @@ export function LoginCard() {
             </div>
           )}
           {mounted && success && (
-            <Alert>
-              <AlertDescription>{success}</AlertDescription>
+            <Alert className="text-sm">
+              <AlertDescription className="text-xs sm:text-sm">{success}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-white">Email</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="email" className="text-sm text-foreground sm:text-base">Email</Label>
             <Input
               id="email"
               type="email"
@@ -203,12 +203,12 @@ export function LoginCard() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="border-white/30 bg-white/10 text-white placeholder-white/70 focus-visible:ring-white/40"
+              className="h-10 border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring sm:h-11 sm:text-base"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="text-white">Password</Label>
+          <div className="space-y-1.5 sm:space-y-2">
+            <Label htmlFor="password" className="text-sm text-foreground sm:text-base">Password</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -217,13 +217,13 @@ export function LoginCard() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="border-white/30 bg-white/10 pr-10 text-white placeholder-white/70 focus-visible:ring-white/40"
+                className="h-10 border-input bg-background pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring sm:h-11 sm:text-base"
               />
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="absolute right-0 top-0 h-full px-3 py-2 text-white hover:bg-transparent"
+                className="absolute right-0 top-0 h-full px-3 py-2 text-foreground hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? (
@@ -237,7 +237,7 @@ export function LoginCard() {
 
           <Button
             type="submit"
-            className="w-full bg-(--primary) text-white transition-colors hover:bg-(--primary-dark)"
+            className="mt-4 h-10 w-full bg-primary text-sm text-primary-foreground transition-colors hover:bg-primary/90 sm:h-11 sm:text-base"
             disabled={isLoading}
           >
             {isLoading ? (
@@ -251,10 +251,10 @@ export function LoginCard() {
           </Button>
         </form>
 
-        <div className="mt-6 text-center">
+        <div className="mt-4 text-center sm:mt-6">
           <Link
             href="/reset-password"
-            className="text-sm text-white/80 hover:text-white"
+            className="text-xs text-muted-foreground hover:text-foreground sm:text-sm"
           >
             Forgot your password?
           </Link>

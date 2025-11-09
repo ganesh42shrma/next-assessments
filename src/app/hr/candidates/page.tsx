@@ -206,10 +206,10 @@ export default function HRCandidatesPage() {
         <CardContent>
           <div className="relative">
             {loading && (
-              <div className="absolute inset-0 bg-white/50 backdrop-blur-sm flex items-center justify-center z-10 rounded-lg">
-                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-lg">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
-                  <span className="text-sm hr-text-primary">Loading...</span>
+              <div className="absolute inset-0 bg-background/50 backdrop-blur-sm flex items-center justify-center z-10 rounded-lg">
+                <div className="flex items-center gap-2 bg-card border border-border px-4 py-2 rounded-lg shadow-lg">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                  <span className="text-sm text-foreground">Loading...</span>
                 </div>
               </div>
             )}

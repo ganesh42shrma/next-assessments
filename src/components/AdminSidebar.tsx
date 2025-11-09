@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, LayoutDashboard, ClipboardList, FileCheck , MessageSquare } from 'lucide-react'
+import { FileText, Users, LogOut, ChevronLeft, ChevronRight, Settings, LayoutDashboard, ClipboardList, FileCheck , MessageSquare, Ticket } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
  
@@ -84,6 +84,12 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
       current: pathname === '/admin/prompts' || pathname?.startsWith('/admin/prompts') || false,
     },
     {
+      name: 'Tickets',
+      href: '/admin/tickets',
+      icon: Ticket,
+      current: pathname === '/admin/tickets' || pathname?.startsWith('/admin/tickets') || false,
+    },
+    {
       name: 'Settings',
       href: '/admin/settings',
       icon: Settings,
@@ -93,7 +99,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
 
   return (
     <div 
-      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-background`}
+      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-card border-r border-border`}
     >
       <div className="flex h-full flex-col">
         {/* Header with toggle button */}
@@ -145,7 +151,7 @@ export default function AdminSidebar({ className = '', onToggle }: AdminSidebarP
                 key={item.name}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current ? 'bg-black text-white' : 'text-muted-foreground hover:bg-muted'
+                  item.current ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
                 title={isCollapsed ? item.name : undefined}
               >

@@ -19,8 +19,8 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
     <>
     <div className="flex justify-between items-center mb-6">
       <div>
-        <h1 className="text-3xl font-bold hr-text-primary">Questions Management</h1>
-        <p className="hr-text-secondary">Create and manage assessment questions</p>
+        <h1 className="text-3xl font-bold text-foreground">Questions Management</h1>
+        <p className="text-muted-foreground">Create and manage assessment questions</p>
       </div>
       <div className="flex gap-2">
           <Button 
@@ -31,7 +31,7 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
           >
             <Code className="w-4 h-4 mr-2" />
             Import from LeetCode
-            <Badge variant="outline" className="ml-2 text-[10px] leading-none px-1.5 py-0 rounded-full bg-green-100 text-green-800 border-green-300">
+            <Badge variant="outline" className="ml-2 text-[10px] leading-none px-1.5 py-0 rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border-green-300 dark:border-green-700">
               MCP
             </Badge>
           </Button>
@@ -41,7 +41,7 @@ export default function QuestionsHeader({ fetching, onRefresh }: Props) {
             AI Generate
           </Link>
         </Button>
-        <Button asChild className="hr-btn-primary" disabled={fetching} aria-disabled={fetching}>
+        <Button asChild disabled={fetching} aria-disabled={fetching}>
           <Link href="/admin/questions/new">
             <Plus className="w-4 h-4 mr-2" />
             Create Question

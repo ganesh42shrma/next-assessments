@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { ReactNode } from 'react'
 import { Settings, User, Bell } from 'lucide-react'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 interface DashboardHeaderProps {
   title: string
@@ -60,6 +61,9 @@ export default function DashboardHeader({
           
           {/* Right side icons */}
           <div className="flex items-center gap-1 ml-4">
+            {/* Theme Toggle */}
+            <ThemeToggle />
+            
             {/* Notifications */}
             {onNotificationsClick && (
               <button
