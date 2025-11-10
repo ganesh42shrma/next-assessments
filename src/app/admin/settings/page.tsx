@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Textarea } from '@/components/ui/textarea'
-import RichTextEditor from '@/components/ui/rich-text-editor'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
 
 export default function AdminSettingsPage() {
   const { data: session } = useSession()
@@ -235,7 +235,7 @@ export default function AdminSettingsPage() {
               <Label className="text-sm">Email Body</Label>
               <RichTextEditor
                 className="mt-2"
-                value={tplHtml}
+                content={tplHtml}
                 onChange={setTplHtml}
                 placeholder="Write email body. Use variables like {{name}}, {{inviteLink}}, {{loginLink}}, {{verificationLink}}, {{resetLink}}, {{assessmentTitle}}."
               />

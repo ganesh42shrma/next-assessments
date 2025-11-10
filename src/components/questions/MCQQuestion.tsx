@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
 import { X } from 'lucide-react'
-import { formatPrompt } from '@/utils/promptFormatter'
+import { HTMLContent } from '@/components/ui/html-content'
 
 interface MCQQuestionProps {
   question: {
@@ -33,7 +33,9 @@ export default function MCQQuestion({ question, value, onChange }: MCQQuestionPr
 
   return (
     <div className="space-y-4">
-      <div className="text-lg font-medium whitespace-pre-wrap">{formatPrompt(question.prompt)}</div>
+      <div className="text-lg font-medium">
+        <HTMLContent content={question.prompt || ''} />
+      </div>
       
       <RadioGroup value={selectedOption} onValueChange={handleOptionChange}>
         {question.options.map((option, index) => (

@@ -3,7 +3,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatPrompt } from '@/utils/promptFormatter'
+import { HTMLContent } from '@/components/ui/html-content'
 import { Eye, Code, CheckCircle, XCircle } from 'lucide-react'
 
 interface CodeQuestionViewDialogProps {
@@ -59,8 +59,8 @@ export default function CodeQuestionViewDialog({ open, onOpenChange, question }:
               <CardTitle className="text-lg">Problem Description</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed">
-                {formatPrompt(question.prompt)}
+              <div className="text-sm sm:text-base leading-relaxed">
+                <HTMLContent content={question.prompt || ''} />
               </div>
             </CardContent>
           </Card>

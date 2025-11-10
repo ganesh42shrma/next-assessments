@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
+import { HTMLContent } from '@/components/ui/html-content'
 
 interface ScenarioQuestionProps {
   question: {
@@ -27,7 +28,9 @@ export default function ScenarioQuestion({ question, value, onChange }: Scenario
 
   return (
     <div className="space-y-4">
-      <div className="text-lg font-medium">{question.prompt}</div>
+      <div className="text-lg font-medium">
+        <HTMLContent content={question.prompt || ''} />
+      </div>
       
       <Card className="bg-blue-50 border-blue-200">
         <CardContent className="pt-4">

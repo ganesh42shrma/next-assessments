@@ -160,3 +160,218 @@
 .scrollbar-hidden::-webkit-scrollbar {
   display: none; /* Chrome/Safari */
 }
+
+/* Rich Text Editor Styles */
+.ProseMirror {
+  outline: none;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
+}
+
+/* Code block styles - Global styles for all pre/code blocks */
+pre {
+  background-color: #1e293b !important; /* Navy gray/blue */
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  position: relative;
+}
+
+pre code {
+  background: transparent !important;
+  padding: 0;
+  font-size: 0.875rem;
+  color: #e2e8f0; /* Light gray for better contrast on navy */
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
+  display: block;
+  width: 100%;
+}
+
+/* ProseMirror specific styles (for editor) */
+.ProseMirror pre {
+  background: hsl(var(--muted)) !important;
+  background-color: #1e293b !important; /* Navy gray/blue */
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  position: relative;
+}
+
+.ProseMirror pre code {
+  background: transparent !important;
+  padding: 0;
+  font-size: 0.875rem;
+  color: #e2e8f0; /* Light gray for better contrast on navy */
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
+  display: block;
+  width: 100%;
+}
+
+/* Syntax highlighting support from highlight.js - Global */
+pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 0;
+  background: transparent;
+}
+
+pre code .hljs-keyword,
+pre code .hljs-selector-tag,
+pre code .hljs-literal,
+pre code .hljs-title,
+pre code .hljs-section,
+pre code .hljs-doctag,
+pre code .hljs-type,
+pre code .hljs-name,
+pre code .hljs-strong {
+  color: #569cd6;
+}
+
+pre code .hljs-comment,
+pre code .hljs-quote {
+  color: #6a9955;
+  font-style: italic;
+}
+
+pre code .hljs-string,
+pre code .hljs-attr {
+  color: #ce9178;
+}
+
+pre code .hljs-number,
+pre code .hljs-symbol,
+pre code .hljs-bullet {
+  color: #b5cea8;
+}
+
+pre code .hljs-function,
+pre code .hljs-title.function_ {
+  color: #dcdcaa;
+}
+
+/* Syntax highlighting support from highlight.js - ProseMirror */
+.ProseMirror pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 0;
+  background: transparent;
+}
+
+.ProseMirror pre code .hljs-keyword,
+.ProseMirror pre code .hljs-selector-tag,
+.ProseMirror pre code .hljs-literal,
+.ProseMirror pre code .hljs-title,
+.ProseMirror pre code .hljs-section,
+.ProseMirror pre code .hljs-doctag,
+.ProseMirror pre code .hljs-type,
+.ProseMirror pre code .hljs-name,
+.ProseMirror pre code .hljs-strong {
+  color: #569cd6;
+}
+
+.ProseMirror pre code .hljs-comment,
+.ProseMirror pre code .hljs-quote {
+  color: #6a9955;
+  font-style: italic;
+}
+
+.ProseMirror pre code .hljs-string,
+.ProseMirror pre code .hljs-attr {
+  color: #ce9178;
+}
+
+.ProseMirror pre code .hljs-number,
+.ProseMirror pre code .hljs-symbol,
+.ProseMirror pre code .hljs-bullet {
+  color: #b5cea8;
+}
+
+.ProseMirror pre code .hljs-function,
+.ProseMirror pre code .hljs-title.function_ {
+  color: #dcdcaa;
+}
+
+/* Inline code styles - Global */
+code:not(pre code) {
+  background: hsl(var(--muted));
+  background-color: rgba(0, 0, 0, 0.1);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
+}
+
+.ProseMirror code:not(pre code) {
+  background: hsl(var(--muted));
+  background-color: rgba(0, 0, 0, 0.1);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
+}
+
+/* Dark mode code block styles - Global */
+.dark pre {
+  background-color: #1e293b !important; /* Navy gray/blue */
+}
+
+.dark pre code {
+  color: #e2e8f0; /* Light gray for better contrast */
+}
+
+/* Light mode code block styles - Global */
+:not(.dark) pre {
+  background-color: #e0e7ff !important; /* Light blue/navy */
+  border-color: #c7d2fe;
+}
+
+:not(.dark) pre code {
+  color: #1e293b; /* Dark navy for contrast on light background */
+}
+
+/* Dark mode code block styles - ProseMirror */
+.dark .ProseMirror pre {
+  background-color: #1e293b !important; /* Navy gray/blue */
+}
+
+.dark .ProseMirror pre code {
+  color: #e2e8f0; /* Light gray for better contrast */
+}
+
+/* Light mode code block styles - ProseMirror */
+:not(.dark) .ProseMirror pre {
+  background-color: #e0e7ff !important; /* Light blue/navy */
+  border-color: #c7d2fe;
+}
+
+:not(.dark) .ProseMirror pre code {
+  color: #1e293b; /* Dark navy for contrast on light background */
+}
+
+/* Image styles */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+
+/* Link styles */
+.ProseMirror a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+}
+
+.ProseMirror a:hover {
+  opacity: 0.8;
+}

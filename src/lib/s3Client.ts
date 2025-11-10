@@ -1,4 +1,5 @@
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { AppError } from '@/utils/errorHandler'
 
 const s3Client = new S3Client({
@@ -101,5 +102,61 @@ export async function uploadFile(
     return `s3://${process.env.AWS_S3_BUCKET}/${key}`
   } catch (error) {
     throw new AppError('Failed to upload file', 500)
+  }
+}
+
+/**
+ * Upload an image file to S3
+ * @param buffer Image buffer
+ * @param userId User ID (optional)
+ * @param contentType Image content type (e.g., 'image/png', 'image/jpeg')
+ * @returns S3 URL
+ */
+export async function uploadImage(
+  buffer: Buffer,
+  userId?: string,
+  contentType: string = 'image/png'
+): Promise<string> {
+  const timestamp = Date.now()
+  const randomStr = Math.random().toString(36).substring(2, 15)
+  const extension = contentType.split('/')[1] || 'png'
+  const key = userId 
+    ? `question-images/${userId}/${timestamp}-${randomStr}.${extension}`
+    : `question-images/${timestamp}-${randomStr}.${extension}`
+  
+  return uploadFile(buffer, key, contentType, {
+    uploadedAt: new Date().toISOString(),
+    type: 'question-image',
+  })
+}
+
+/**
+ * Get a presigned URL for an image stored in S3
+ * @param s3Url S3 URL in format s3://bucket/key
+ * @param expiresIn Expiration time in seconds (default: 1 hour)
+ * @returns Presigned URL
+ */
+export async function getPresignedImageUrl(
+  s3Url: string,
+  expiresIn: number = 3600
+): Promise<string> {
+  try {
+    // Parse S3 URL: s3://bucket/key
+    const match = s3Url.match(/^s3:\/\/([^/]+)\/(.+)$/)
+    if (!match) {
+      throw new AppError(`Invalid S3 URL format: ${s3Url}`, 400)
+    }
+
+    const [, bucket, key] = match
+
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    })
+
+    const url = await getSignedUrl(s3Client, command, { expiresIn })
+    return url
+  } catch (error) {
+    throw new AppError(`Failed to generate presigned URL: ${(error as Error).message}`, 500)
   }
 }

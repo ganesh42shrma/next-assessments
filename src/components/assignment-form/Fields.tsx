@@ -10,6 +10,9 @@ import { X, Search } from 'lucide-react'
 import { UseFormReturn } from 'react-hook-form'
 import { useState } from 'react'
 import { AssignmentFormData } from './schema'
+import { HTMLContent } from '@/components/ui/html-content'
+import { HTMLContentPreview } from '@/components/ui/html-content-preview'
+import { formatPromptPreview } from '@/utils/promptFormatter'
 
 function StepHeader({ step }: { step: 1 | 2 | 3 }) {
   return (
@@ -146,7 +149,9 @@ export default function Fields(props: Props) {
                       <Badge className={props.getQuestionTypeColor(question.type)}>{question.type.toUpperCase()}</Badge>
                       <span className="text-sm text-gray-600">Score: {question.maxScore}</span>
                     </div>
-                    <p className="text-sm">{question.prompt}</p>
+                    <div className="text-sm text-muted-foreground line-clamp-3">
+                      <HTMLContentPreview content={question.prompt || ''} maxLength={150} />
+                    </div>
                   </div>
                   <Checkbox
                     checked={props.selectedQuestions.includes(question._id)}
@@ -165,7 +170,7 @@ export default function Fields(props: Props) {
                   const q = props.questions.find(q => q._id === questionId)
                   return q ? (
                     <Badge key={questionId} variant="secondary" className="flex items-center gap-1">
-                      {q.prompt.substring(0, 30)}...
+                      {formatPromptPreview(q.prompt || '', 30)}...
                       <X className="w-3 h-3 cursor-pointer" onClick={() => props.removeQuestion(questionId)} />
                     </Badge>
                   ) : null

@@ -10,6 +10,7 @@ import { X, Plus, Sparkles, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import type { QuestionFormData } from './schema'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
 
 interface Props {
   form: UseFormReturn<QuestionFormData>
@@ -195,7 +196,15 @@ export default function Fields(p: Props) {
             )}
           </div>
         </div>
-        <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
+        {(questionType === 'scenario' || questionType === 'mcq') ? (
+          <RichTextEditor
+            content={watch('prompt') || ''}
+            onChange={(html) => setValue('prompt', html)}
+            placeholder="Enter the question prompt or click 'Generate with AI' to create one..."
+          />
+        ) : (
+          <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
+        )}
         {errors.prompt && <p className="text-red-500 text-sm mt-1">{errors.prompt.message}</p>}
         {questionType && (
           <div className="mt-2">
@@ -272,7 +281,11 @@ export default function Fields(p: Props) {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
                         <label className="block text-sm font-medium mb-2">Prompt</label>
-                        <Textarea value={mcq.prompt} onChange={(e) => p.setBulkPrompt(qIdx, e.target.value)} rows={2} />
+                        <RichTextEditor
+                          content={mcq.prompt || ''}
+                          onChange={(html) => p.setBulkPrompt(qIdx, html)}
+                          placeholder="Enter the question prompt..."
+                        />
                       </div>
                       {p.bulkMcqs.length > 1 && (
                         <Button type="button" variant="outline" size="sm" onClick={() => p.removeBulkMcq(qIdx)}>Remove</Button>

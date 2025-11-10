@@ -3,6 +3,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import CodeQuestionViewDialog from './CodeQuestionViewDialog'
+import { HTMLContent } from '@/components/ui/html-content'
 
 interface Props {
   open: boolean
@@ -72,7 +73,9 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
         <div className="space-y-4">
           <div>
             <h3 className="font-medium mb-2">Prompt</h3>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{question.prompt}</p>
+            <div className="text-sm text-muted-foreground">
+              <HTMLContent content={question.prompt || ''} />
+            </div>
           </div>
           <div>
             <h3 className="font-medium mb-2">Options</h3>
@@ -108,7 +111,9 @@ export default function QuestionViewDialog({ open, onOpenChange, question }: Pro
       <div className="space-y-4">
         <div>
           <h3 className="font-medium mb-2">Prompt</h3>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{question.prompt}</p>
+          <div className="text-sm text-muted-foreground">
+            <HTMLContent content={question.prompt || ''} />
+          </div>
         </div>
         {question.answerKey && (
           <div>
