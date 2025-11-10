@@ -188,7 +188,7 @@ export default function PromptsPage() {
                 <CardContent className="hr-text-secondary">
                   <div className="mt-2">
                     <p className="text-sm font-medium hr-text-primary mb-1">Current Prompt Preview:</p>
-                    <pre className="text-xs bg-muted p-3 rounded overflow-x-auto max-h-32 overflow-y-auto">
+                    <pre className="text-xs dark:bg-[#1e293b] dark:text-[#e2e8f0] bg-[#e0e7ff] text-[#1e293b] p-3 rounded overflow-x-auto max-h-32 overflow-y-auto border border-border font-mono whitespace-pre-wrap">
                       {prompt.prompt.substring(0, 300)}
                       {prompt.prompt.length > 300 && '...'}
                     </pre>
@@ -243,7 +243,7 @@ export default function PromptsPage() {
                 id="prompt"
                 value={editForm.prompt}
                 onChange={(e) => setEditForm({ ...editForm, prompt: e.target.value })}
-                className="mt-2 font-mono text-sm"
+                className="mt-2 font-mono text-sm bg-background text-foreground"
                 rows={20}
                 placeholder="Enter the prompt template. Use {{variableName}} for variables."
               />
