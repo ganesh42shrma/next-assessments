@@ -55,6 +55,14 @@ async function handleGET(
         _id: submission.assignment._id,
         title: submission.assignment.title,
         duration: submission.assignment.duration,
+        questions: questions.map(q => ({
+          _id: q._id,
+          prompt: q.prompt,
+          type: q.type,
+          maxScore: q.maxScore,
+          options: q.options,
+          language: q.language,
+        })),
       },
     }
 

@@ -116,30 +116,30 @@ function ResetPasswordConfirmForm() {
                 <CardDescription className="text-sm text-muted-foreground sm:text-base">
                   Enter your new password below
                 </CardDescription>
-              </CardHeader>
+        </CardHeader>
               <CardContent className="px-4 pb-6 sm:px-6 sm:pb-8">
-                {error && (
+          {error && (
                   <Alert variant="destructive" className="mb-4 text-sm">
                     <AlertDescription className="text-xs sm:text-sm">{error}</AlertDescription>
-                  </Alert>
-                )}
-                {success && (
+            </Alert>
+          )}
+          {success && (
                   <Alert className="mb-4 bg-emerald-500/10 border-emerald-500/20">
                     <AlertDescription className="text-xs text-emerald-700 dark:text-emerald-200 sm:text-sm">{success}</AlertDescription>
-                  </Alert>
-                )}
+            </Alert>
+          )}
 
                 <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                   <div className="space-y-1.5 sm:space-y-2">
                     <Label htmlFor="password" className="text-sm text-foreground sm:text-base">New Password</Label>
                     <div className="relative">
-                      <Input
+              <Input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter new password"
-                        required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter new password"
+                required
                         className="h-10 border-input bg-background pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring sm:h-11 sm:text-base"
                       />
                       <Button
@@ -156,17 +156,17 @@ function ResetPasswordConfirmForm() {
                         )}
                       </Button>
                     </div>
-                  </div>
+            </div>
                   <div className="space-y-1.5 sm:space-y-2">
                     <Label htmlFor="confirmPassword" className="text-sm text-foreground sm:text-base">Confirm Password</Label>
                     <div className="relative">
-                      <Input
+              <Input
                         id="confirmPassword"
                         type={showConfirmPassword ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter new password"
-                        required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                required
                         className="h-10 border-input bg-background pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring sm:h-11 sm:text-base"
                       />
                       <Button
@@ -183,7 +183,7 @@ function ResetPasswordConfirmForm() {
                         )}
                       </Button>
                     </div>
-                  </div>
+            </div>
                   <Button
                     type="submit"
                     className="mt-4 h-10 w-full bg-primary text-sm text-primary-foreground transition-colors hover:bg-primary/90 sm:h-11 sm:text-base"
@@ -197,8 +197,8 @@ function ResetPasswordConfirmForm() {
                     ) : (
                       'Set Password'
                     )}
-                  </Button>
-                </form>
+            </Button>
+          </form>
 
                 <div className="mt-4 text-center sm:mt-6">
                   <Link
@@ -209,8 +209,8 @@ function ResetPasswordConfirmForm() {
                     Back to Login
                   </Link>
                 </div>
-              </CardContent>
-            </Card>
+        </CardContent>
+      </Card>
           </div>
         </main>
 
@@ -235,7 +235,7 @@ export default function ResetPasswordConfirmPage() {
       fallback={
         <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-br from-black via-neutral-950 to-neutral-900">
           <div className="text-white">Loading...</div>
-        </div>
+      </div>
       }
     >
       <ResetPasswordConfirmForm />

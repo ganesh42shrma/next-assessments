@@ -72,10 +72,14 @@ async function handleGET(request: NextRequest) {
       const submissions = await Submission.find({
         user: token.sub,
         assignment: { $in: assignmentIds },
-      }).select('_id assignment submittedAt')
+      }).select('_id assignment submittedAt resultsPublished')
 
       const submissionMap = new Map(
-        submissions.map(s => [s.assignment.toString(), { _id: s._id, submittedAt: s.submittedAt }])
+        submissions.map(s => [s.assignment.toString(), { 
+          _id: s._id, 
+          submittedAt: s.submittedAt,
+          resultsPublished: s.resultsPublished || false 
+        }])
       )
 
       assignmentsWithStatus = assignments.map(assignment => {

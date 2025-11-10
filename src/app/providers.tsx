@@ -13,11 +13,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <SessionProvider>
-        <Provider store={store}>
-          {children}
-        </Provider>
-      </SessionProvider>
+    <SessionProvider>
+      <Provider store={store}>
+        {children}
+      </Provider>
+    </SessionProvider>
     </ThemeProvider>
   )
 }

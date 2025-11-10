@@ -26,8 +26,8 @@ export default function LoginPage() {
               </div>
               <div className="flex items-center justify-between lg:flex-col lg:items-end lg:justify-start">
                 <p className="text-sm text-muted-foreground sm:text-base lg:max-w-sm">
-                  Streamline hiring and upskilling with AI-enhanced question banks, custom assignments, and live analytics designed for modern talent teams.
-                </p>
+                Streamline hiring and upskilling with AI-enhanced question banks, custom assignments, and live analytics designed for modern talent teams.
+              </p>
                 <div className="hidden lg:block">
                   <ThemeToggle />
                 </div>

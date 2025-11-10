@@ -68,55 +68,62 @@ export default function QuestionBreakdown({ responses, questions, getScoreColor 
                   </div>
                 </div>
 
-                {response.aiFeedback && (
+                {(response.aiFeedback || (response as any).aiFeedback) && (
                   <div>
                     <h4 className="font-medium text-sm mb-2">AI Feedback:</h4>
                     <div className="bg-blue-50 p-3 rounded-md">
-                      {response.aiInput?.model && (
-                        <p className="text-xs text-gray-600 mb-2"><span className="font-medium">Model:</span> {response.aiInput.model}</p>
+                      {(response.aiInput || (response as any).aiInput)?.model && (
+                        <p className="text-xs text-gray-600 mb-2"><span className="font-medium">Model:</span> {(response.aiInput || (response as any).aiInput)?.model}</p>
                       )}
-                      <p className="text-sm mb-2">{response.aiFeedback.rationale}</p>
-
-                      {response.aiFeedback.suggestions?.length > 0 && (
-                        <div className="mt-2">
-                          <p className="text-sm font-medium mb-1">Suggestions:</p>
-                          <ul className="text-sm list-disc list-inside space-y-1">
-                            {response.aiFeedback.suggestions.map((s: string, i: number) => (
-                              <li key={i}>{s}</li>
-                            ))}
-                          </ul>
-                        </div>
+                      {(response.aiFeedback || (response as any).aiFeedback)?.rationale && (
+                        <p className="text-sm mb-2">{(response.aiFeedback || (response as any).aiFeedback).rationale}</p>
                       )}
 
-                      {response.aiFeedback.flaggedIssues?.length > 0 && (
-                        <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded">
-                          <p className="text-sm text-red-800">
-                            <strong>Flagged Issues:</strong> {response.aiFeedback.flaggedIssues.join(', ')}
-                          </p>
-                        </div>
-                      )}
+                      {(() => {
+                        const aiFeedback = response.aiFeedback || (response as any).aiFeedback
+                        if (!aiFeedback) return null
+                        return (
+                          <>
+                            {aiFeedback.suggestions?.length > 0 && (
+                              <div className="mt-2">
+                                <p className="text-sm font-medium mb-1">Suggestions:</p>
+                                <ul className="text-sm list-disc list-inside space-y-1">
+                                  {aiFeedback.suggestions.map((s: string, i: number) => (
+                                    <li key={i}>{s}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
 
-                      {question.type !== 'mcq' && response.aiFeedback.insights && (
+                            {aiFeedback.flaggedIssues?.length > 0 && (
+                              <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded">
+                                <p className="text-sm text-red-800">
+                                  <strong>Flagged Issues:</strong> {aiFeedback.flaggedIssues.join(', ')}
+                                </p>
+                              </div>
+                            )}
+
+                            {question.type !== 'mcq' && aiFeedback.insights && (
                         <div className="mt-4">
                           <h5 className="text-sm font-medium mb-2">Insights</h5>
-                          {response.aiFeedback.insights.rubricCoverage && (
-                            <div className="mb-3">
-                              <p className="text-xs text-gray-700 mb-1">Must-include coverage</p>
-                              <div className="w-full bg-white rounded h-2 overflow-hidden border">
-                                <div className="bg-blue-600 h-2" style={{ width: `${Math.min(100, Math.max(0, Math.round((response.aiFeedback.insights.rubricCoverage.mustIncludeCovered || 0) * 100)))}%` }} />
-                              </div>
-                              <p className="text-[11px] text-gray-600 mt-1">Keywords matched: {response.aiFeedback.insights.rubricCoverage.keywordMatches || 0}</p>
-                              {response.aiFeedback.insights.rubricCoverage.misconceptionsFound?.length > 0 && (
-                                <p className="text-[11px] text-red-700 mt-1">Misconceptions: {response.aiFeedback.insights.rubricCoverage.misconceptionsFound.join(', ')}</p>
+                              {aiFeedback.insights.rubricCoverage && (
+                                <div className="mb-3">
+                                  <p className="text-xs text-gray-700 mb-1">Must-include coverage</p>
+                                  <div className="w-full bg-white rounded h-2 overflow-hidden border">
+                                    <div className="bg-blue-600 h-2" style={{ width: `${Math.min(100, Math.max(0, Math.round((aiFeedback.insights.rubricCoverage.mustIncludeCovered || 0) * 100)))}%` }} />
+                                  </div>
+                                  <p className="text-[11px] text-gray-600 mt-1">Keywords matched: {aiFeedback.insights.rubricCoverage.keywordMatches || 0}</p>
+                                  {aiFeedback.insights.rubricCoverage.misconceptionsFound?.length > 0 && (
+                                    <p className="text-[11px] text-red-700 mt-1">Misconceptions: {aiFeedback.insights.rubricCoverage.misconceptionsFound.join(', ')}</p>
+                                  )}
+                                </div>
                               )}
-                            </div>
-                          )}
 
-                          {Array.isArray(response.aiFeedback.insights.scoreBreakdown) && response.aiFeedback.insights.scoreBreakdown.length > 0 && (
-                            <div className="mb-3">
-                              <p className="text-xs text-gray-700 mb-1">Score breakdown</p>
-                              <div className="space-y-2">
-                                {response.aiFeedback.insights.scoreBreakdown.map((b: any, idx: number) => (
+                              {Array.isArray(aiFeedback.insights.scoreBreakdown) && aiFeedback.insights.scoreBreakdown.length > 0 && (
+                                <div className="mb-3">
+                                  <p className="text-xs text-gray-700 mb-1">Score breakdown</p>
+                                  <div className="space-y-2">
+                                    {aiFeedback.insights.scoreBreakdown.map((b: any, idx: number) => (
                                   <div key={idx}>
                                     <div className="flex justify-between text-[11px] text-gray-600">
                                       <span>{b.aspect}</span>
@@ -131,48 +138,51 @@ export default function QuestionBreakdown({ responses, questions, getScoreColor 
                             </div>
                           )}
 
-                          <div className="grid md:grid-cols-3 gap-3">
-                            {response.aiFeedback.insights.strengths?.length > 0 && (
-                              <div>
-                                <p className="text-xs font-medium mb-1">Strengths</p>
-                                <ul className="text-xs list-disc list-inside space-y-1">
-                                  {response.aiFeedback.insights.strengths.map((s: string, i: number) => (
-                                    <li key={i}>{s}</li>
-                                  ))}
-                                </ul>
+                              <div className="grid md:grid-cols-3 gap-3">
+                                {aiFeedback.insights.strengths?.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-medium mb-1">Strengths</p>
+                                    <ul className="text-xs list-disc list-inside space-y-1">
+                                      {aiFeedback.insights.strengths.map((s: string, i: number) => (
+                                        <li key={i}>{s}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                {aiFeedback.insights.weaknesses?.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-medium mb-1">Weaknesses</p>
+                                    <ul className="text-xs list-disc list-inside space-y-1">
+                                      {aiFeedback.insights.weaknesses.map((w: string, i: number) => (
+                                        <li key={i}>{w}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                {aiFeedback.insights.improvementAreas?.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-medium mb-1">Improvement Areas</p>
+                                    <ul className="text-xs list-disc list-inside space-y-1">
+                                      {aiFeedback.insights.improvementAreas.map((it: string, i: number) => (
+                                        <li key={i}>{it}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                            {response.aiFeedback.insights.weaknesses?.length > 0 && (
-                              <div>
-                                <p className="text-xs font-medium mb-1">Weaknesses</p>
-                                <ul className="text-xs list-disc list-inside space-y-1">
-                                  {response.aiFeedback.insights.weaknesses.map((w: string, i: number) => (
-                                    <li key={i}>{w}</li>
-                                  ))}
-                                </ul>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {aiFeedback.insights.complexityEstimate && (
+                                  <Badge variant="outline">Complexity: {aiFeedback.insights.complexityEstimate}</Badge>
+                                )}
+                                {aiFeedback.insights.hallucinationRisk && (
+                                  <Badge variant="outline">Hallucination Risk: {aiFeedback.insights.hallucinationRisk}</Badge>
+                                )}
                               </div>
-                            )}
-                            {response.aiFeedback.insights.improvementAreas?.length > 0 && (
-                              <div>
-                                <p className="text-xs font-medium mb-1">Improvement Areas</p>
-                                <ul className="text-xs list-disc list-inside space-y-1">
-                                  {response.aiFeedback.insights.improvementAreas.map((it: string, i: number) => (
-                                    <li key={i}>{it}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {response.aiFeedback.insights.complexityEstimate && (
-                              <Badge variant="outline">Complexity: {response.aiFeedback.insights.complexityEstimate}</Badge>
-                            )}
-                            {response.aiFeedback.insights.hallucinationRisk && (
-                              <Badge variant="outline">Hallucination Risk: {response.aiFeedback.insights.hallucinationRisk}</Badge>
-                            )}
-                          </div>
-                        </div>
-                      )}
+                            </div>
+                          )}
+                          </>
+                        )
+                      })()}
                     </div>
                   </div>
                 )}

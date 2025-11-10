@@ -208,12 +208,19 @@ export default function UserDashboard() {
                         </Button>
                       </Link>
                     ) : isCompleted ? (
-                      <Link href={`/results/${assignmentStatus.submissionId || assignment._id}`}>
-                        <Button variant="outline">
-                          <CheckCircle className="w-4 h-4 mr-2" />
-                          View Results
+                      // Only show "View Results" if results are published
+                      (assignment as any).userSubmission?.resultsPublished ? (
+                        <Link href={`/results/${assignmentStatus.submissionId || assignment._id}`}>
+                          <Button variant="outline">
+                            <CheckCircle className="w-4 h-4 mr-2" />
+                            View Results
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Button disabled variant="outline">
+                          Results Pending
                         </Button>
-                      </Link>
+                      )
                     ) : isExpired ? (
                       <Button disabled variant="outline">
                         Expired

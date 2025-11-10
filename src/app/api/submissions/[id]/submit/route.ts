@@ -3,6 +3,7 @@ import { getServerAuthToken } from '@/lib/authToken'
 import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import Assignment from '@/models/Assignment'
+import Question from '@/models/Question'
 import { gradeSubmission } from '@/lib/gradingService'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { getTenantFromRequest, verifyUserOrganization } from '@/lib/tenant'
@@ -70,14 +71,30 @@ async function handlePOST(
     submission.timeRemaining = Math.max(0, timeRemaining)
     await submission.save()
 
-    apiLogger.info('Submission submitted', {
+    // Get questions to log weights/marks
+    const questionIds = submission.responses.map((r: any) => r.questionId)
+    const questions = await Question.find({ _id: { $in: questionIds } }).lean()
+    const maxTotalScore = submission.maxTotalScore || questions.reduce((sum: number, q: any) => sum + q.maxScore, 0)
+
+    apiLogger.info('📝 Submission submitted - Question weights/marks breakdown', {
       submissionId: submission._id,
       userId: token.sub,
+      userEmail: token.email,
       assignmentId: submission.assignment._id,
+      assignmentTitle: submission.assignment.title,
       attemptNumber: submission.attemptNumber,
       isRetake: submission.isRetake,
       reason,
       timeRemaining,
+      totalQuestions: questions.length,
+      maxTotalScore,
+      questionBreakdown: questions.map((q: any, idx: number) => ({
+        questionNumber: idx + 1,
+        questionId: q._id.toString(),
+        type: q.type,
+        maxScore: q.maxScore,
+        weight: maxTotalScore > 0 ? `${((q.maxScore / maxTotalScore) * 100).toFixed(1)}%` : '0%',
+      })),
     })
 
     // Trigger grading pipeline in background and return immediately

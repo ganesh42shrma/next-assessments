@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { ArrowLeft, Download, Mail, Loader2, AlertTriangle, XCircle, Clock, Timer } from 'lucide-react'
+import { ArrowLeft, Download, Mail, Loader2, AlertTriangle, XCircle, Clock, Timer, Eye, EyeOff } from 'lucide-react'
+import { toast } from 'sonner'
+import SubmissionCharts from './components/SubmissionCharts'
 
 export interface SubmissionData {
   _id: string
@@ -42,6 +44,16 @@ export interface SubmissionData {
     aiFeedback?: any
     judge0Result?: any
   }>
+  resultsPublished?: boolean
+  resultsPublishedAt?: string
+  overallFeedback?: {
+    userFeedback?: string
+    hrSummary?: string
+    strengths?: string[]
+    weaknesses?: string[]
+    recommendations?: string[]
+    overallScore?: number
+  }
 }
 
 export interface Question {
@@ -67,7 +79,19 @@ export default function AdminSubmissionDetailPage() {
       const response = await fetch(`/api/submissions/${submissionId}`)
       if (!response.ok) throw new Error('Failed to fetch submission')
       const data = await response.json()
-      setSubmission(data.submission)
+      console.log('Fetched submission data:', {
+        resultsPublished: data.submission?.resultsPublished,
+        resultsPublishedAt: data.submission?.resultsPublishedAt,
+        hasResultsPublished: 'resultsPublished' in (data.submission || {}),
+        allKeys: Object.keys(data.submission || {}),
+      })
+      // Ensure resultsPublished is set (default to false if not present)
+      const submissionData = {
+        ...data.submission,
+        resultsPublished: data.submission?.resultsPublished ?? false,
+        resultsPublishedAt: data.submission?.resultsPublishedAt || undefined,
+      }
+      setSubmission(submissionData)
       setQuestions(data.questions)
     } catch (err) {
       setError('Failed to load submission details')
@@ -101,6 +125,50 @@ export default function AdminSubmissionDetailPage() {
       console.error('Error downloading PDF:', err)
     }
   }, [submissionId])
+
+  const togglePublishResults = useCallback(async () => {
+    if (!submission) return
+    
+    try {
+      const newPublishedState = !submission.resultsPublished
+      const response = await fetch(`/api/submissions/${submissionId}/publish`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published: newPublishedState }),
+      })
+      
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to update publication status')
+      }
+      
+      const data = await response.json()
+      console.log('Publish response:', data)
+      
+      // Refetch submission first to get the latest data from the server
+      await fetchSubmission()
+      
+      // Then update state with the response data as a fallback (in case refetch didn't include it)
+      setSubmission((prev) => {
+        if (!prev) return null
+        const updated = {
+          ...prev,
+          resultsPublished: data.submission?.resultsPublished ?? newPublishedState,
+          resultsPublishedAt: data.submission?.resultsPublishedAt || undefined,
+        }
+        console.log('Updated submission state:', {
+          resultsPublished: updated.resultsPublished,
+          resultsPublishedAt: updated.resultsPublishedAt,
+        })
+        return updated
+      })
+      
+      toast.success(data.message || (newPublishedState ? 'Results published successfully' : 'Results unpublished successfully'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update publication status')
+      console.error('Error toggling publish status:', err)
+    }
+  }, [submission, submissionId, fetchSubmission])
 
   const sendEmail = useCallback(async () => {
     try {
@@ -227,6 +295,26 @@ export default function AdminSubmissionDetailPage() {
             </Button>
             <div className="flex gap-2">
               <Button 
+                onClick={togglePublishResults}
+                className={submission?.resultsPublished 
+                  ? "bg-red-600 text-white hover:bg-red-700" 
+                  : "bg-green-600 text-white hover:bg-green-700"
+                }
+                disabled={!submission?.submittedAt}
+              >
+                {submission?.resultsPublished ? (
+                  <>
+                    <EyeOff className="w-4 h-4 mr-2" />
+                    Unpublish Results
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-4 h-4 mr-2" />
+                    Publish Results
+                  </>
+                )}
+              </Button>
+              <Button 
                 onClick={downloadPDF}
                 className="bg-[#FFEC00] text-black hover:bg-[#E5D100]"
               >
@@ -255,6 +343,30 @@ export default function AdminSubmissionDetailPage() {
             <span className="font-medium text-foreground">Submitted:</span> {formatDate(submission.submittedAt)}
           </div>
         </div>
+        
+        {/* Results Publication Status */}
+        {submission.submittedAt && (
+          <div className="mt-4 p-3 rounded-md border bg-muted/50">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-medium text-foreground">Results Status: </span>
+                <Badge variant={submission.resultsPublished ? 'default' : 'secondary'}>
+                  {submission.resultsPublished ? 'Published' : 'Not Published'}
+                </Badge>
+                {submission.resultsPublishedAt && (
+                  <span className="text-xs text-muted-foreground ml-2">
+                    Published on {formatDate(submission.resultsPublishedAt)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {submission.resultsPublished 
+                ? 'Results are visible to the participant' 
+                : 'Results are hidden from the participant until published'}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Violation Alerts */}
@@ -351,6 +463,80 @@ export default function AdminSubmissionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Overall Feedback - HR/Admin View */}
+      {submission.overallFeedback && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Candidate Assessment & Hiring Evaluation</CardTitle>
+            <CardDescription>Comprehensive evaluation from a hiring perspective</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* HR Summary - Main assessment for hiring */}
+              {submission.overallFeedback.hrSummary && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-semibold mb-2 text-foreground">Overall Assessment:</h4>
+                  <p className="text-sm text-foreground leading-relaxed bg-muted/50 p-4 rounded-md border-l-4 border-primary">
+                    {submission.overallFeedback.hrSummary}
+                  </p>
+                </div>
+              )}
+              
+              {/* Overall Score if available */}
+              {submission.overallFeedback.overallScore !== undefined && (
+                <div className="mb-4 p-3 bg-muted rounded-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground">Assessment Score:</span>
+                    <span className={`text-lg font-bold ${getScoreColor(submission.overallFeedback.overallScore, 100)}`}>
+                      {submission.overallFeedback.overallScore}%
+                    </span>
+                  </div>
+                </div>
+              )}
+              
+              {/* Key Strengths - Hiring perspective */}
+              {submission.overallFeedback.strengths && submission.overallFeedback.strengths.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 text-foreground">Key Strengths & Competencies:</h4>
+                  <ul className="list-disc pl-5 text-sm text-foreground space-y-1">
+                    {submission.overallFeedback.strengths.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              {/* Areas of Concern - Hiring perspective */}
+              {submission.overallFeedback.weaknesses && submission.overallFeedback.weaknesses.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 text-foreground">Areas of Concern & Development Needs:</h4>
+                  <ul className="list-disc pl-5 text-sm text-foreground space-y-1">
+                    {submission.overallFeedback.weaknesses.map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              {/* Hiring Recommendations */}
+              {submission.overallFeedback.recommendations && submission.overallFeedback.recommendations.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 text-foreground">Hiring Recommendations & Next Steps:</h4>
+                  <ul className="list-disc pl-5 text-sm text-foreground space-y-1">
+                    {submission.overallFeedback.recommendations.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Charts */}
+      <SubmissionCharts submission={submission} questions={questions} getScoreColor={getScoreColor} />
 
       {/* Question Breakdown */}
       <Card>

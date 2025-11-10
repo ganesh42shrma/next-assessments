@@ -96,27 +96,32 @@ export default function Breakdown({ items, overallFeedback }: Props) {
               </div>
             </div>
 
-            <div className="text-sm text-gray-700 grid grid-cols-1 md:grid-cols-3 gap-2">
-              <div>
-                <span className="font-medium">Judge0 Status:</span> {item.response?.judge0Result?.status?.description || 'N/A'}
-              </div>
-              <div>
-                <span className="font-medium">Tests Passed:</span> {typeof item.response?.judge0Result?.passedTests === 'number' && typeof item.response?.judge0Result?.totalTests === 'number' ? `${item.response.judge0Result.passedTests}/${item.response.judge0Result.totalTests} (${Math.round((item.response.judge0Result.passedTests / (item.response.judge0Result.totalTests || 1)) * 100)}%)` : 'N/A'}
-              </div>
-              <div>
-                <span className="font-medium">Time:</span> {item.response?.judge0Result?.time ? `${item.response.judge0Result.time}s` : 'N/A'}
-              </div>
-            </div>
+            {/* Only show Judge0 information for coding questions */}
+            {item.question?.type === 'code' && item.response?.judge0Result && (
+              <>
+                <div className="text-sm text-gray-700 grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <div>
+                    <span className="font-medium">Judge0 Status:</span> {item.response.judge0Result.status?.description || 'N/A'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Tests Passed:</span> {typeof item.response.judge0Result.passedTests === 'number' && typeof item.response.judge0Result.totalTests === 'number' ? `${item.response.judge0Result.passedTests}/${item.response.judge0Result.totalTests} (${Math.round((item.response.judge0Result.passedTests / (item.response.judge0Result.totalTests || 1)) * 100)}%)` : 'N/A'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Time:</span> {item.response.judge0Result.time ? `${item.response.judge0Result.time}s` : 'N/A'}
+                  </div>
+                </div>
 
-            {(item.response?.judge0Result?.stderr || item.response?.judge0Result?.compile_output) && (
-              <div className="text-xs text-red-700 bg-red-50 border border-red-100 rounded p-2 whitespace-pre-wrap">
-                {item.response.judge0Result.compile_output || item.response.judge0Result.stderr}
-              </div>
-            )}
-            {item.response?.judge0Result?.stdout && (
-              <div className="text-xs text-gray-700 bg-gray-50 border rounded p-2 whitespace-pre-wrap">
-                {item.response.judge0Result.stdout}
-              </div>
+                {(item.response.judge0Result.stderr || item.response.judge0Result.compile_output) && (
+                  <div className="text-xs text-red-700 bg-red-50 border border-red-100 rounded p-2 whitespace-pre-wrap">
+                    {item.response.judge0Result.compile_output || item.response.judge0Result.stderr}
+                  </div>
+                )}
+                {item.response.judge0Result.stdout && (
+                  <div className="text-xs text-gray-700 bg-gray-50 border rounded p-2 whitespace-pre-wrap">
+                    {item.response.judge0Result.stdout}
+                  </div>
+                )}
+              </>
             )}
 
             {item.response?.aiFeedback && (

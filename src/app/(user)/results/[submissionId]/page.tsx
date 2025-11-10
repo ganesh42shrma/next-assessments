@@ -8,13 +8,24 @@ import Breakdown from './components/Breakdown'
 import { useResults } from './hooks/useResults'
 
 export default function ResultsPage() {
-  const { status, submission, questions, loading, error } = useResults()
+  const { status, submission, questions, loading, error, isGrading } = useResults()
 
   if (status === 'loading' || loading) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center h-64">
           <div className="text-lg">Loading results...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isGrading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex flex-col items-center justify-center h-64">
+          <div className="text-lg font-semibold mb-2">Grading in progress...</div>
+          <div className="text-sm text-muted-foreground">Your assessment is being graded. This page will update automatically.</div>
         </div>
       </div>
     )
@@ -51,16 +62,28 @@ export default function ResultsPage() {
 
   const getLocalStatus = (response: any, question: any): 'Correct' | 'Incorrect' | 'Partially Correct' => {
     if (!question) return 'Incorrect'
+    
+    // Use correctness field from API if available (calculated server-side from score)
+    if (response?.correctness) {
+      return response.correctness as 'Correct' | 'Incorrect' | 'Partially Correct'
+    }
+    
+    // Fallback: try to determine from score if available
     const maxScore = typeof question.maxScore === 'number' ? question.maxScore : 0
     const score = typeof response?.score === 'number' ? response.score : 0
 
-    if (maxScore > 0) {
+    if (maxScore > 0 && score !== undefined) {
       if (score >= maxScore) return 'Correct'
       if (score > 0 && score < maxScore) return 'Partially Correct'
       return 'Incorrect'
     }
 
-    // Fallback based on question type
+    // Fallback: use aiFeedback correctness if available
+    if (response?.aiFeedback?.correctness) {
+      return response.aiFeedback.correctness as 'Correct' | 'Incorrect' | 'Partially Correct'
+    }
+
+    // Fallback based on question type (for legacy support)
     if (question.type === 'mcq') {
       const userAnswer = (response?.answer || '').trim()
       const answerKey = (question.answerKey || '').trim()
@@ -69,6 +92,7 @@ export default function ResultsPage() {
         : 'Incorrect'
     }
 
+    // Fallback: use judge0 result for code questions
     const statusId = response?.judge0Result?.status?.id
     if (typeof statusId === 'number') {
       if (statusId === 3) return 'Correct'

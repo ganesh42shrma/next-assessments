@@ -164,6 +164,20 @@ const submissionSchema = new Schema({
     ref: 'User',
   },
   retakeAllowedAt: Date,
+  resultsPublished: {
+    type: Boolean,
+    default: false,
+    description: 'Whether results are published and visible to the participant',
+  },
+  resultsPublishedAt: {
+    type: Date,
+    description: 'Timestamp when results were published',
+  },
+  resultsPublishedBy: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    description: 'Admin/HR who published the results',
+  },
 }, {
   timestamps: true,
 })

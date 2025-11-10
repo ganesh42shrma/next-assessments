@@ -6,6 +6,8 @@ import { submitCodeAndWait, getLanguageId, getSubmissionScore, wrapCodeForExecut
 import { generateInterviewFeedback } from '@/lib/openaiRealtime'
 import { downloadAudioFromS3 } from '@/lib/s3Client'
 import { AppError } from '@/utils/errorHandler'
+import logger from '@/lib/logger'
+import { apiLogger } from '@/lib/apiLogger'
 
 export async function gradeSubmission(submissionId: string) {
   try {
@@ -33,6 +35,22 @@ export async function gradeSubmission(submissionId: string) {
     // Calculate maxTotalScore from questions if not set
     const maxTotalScore = submission.maxTotalScore || questions.reduce((sum, q) => sum + q.maxScore, 0)
 
+    // Log question weights/marks before grading
+    logger.info('📊 Starting grading - Question weights/marks breakdown', {
+      submissionId: submission._id.toString(),
+      userId: submission.user._id?.toString(),
+      assignmentId: submission.assignment._id?.toString(),
+      totalQuestions: questions.length,
+      maxTotalScore,
+      questionBreakdown: questions.map((q: any, idx: number) => ({
+        questionNumber: idx + 1,
+        questionId: q._id.toString(),
+        type: q.type,
+        maxScore: q.maxScore,
+        weight: maxTotalScore > 0 ? `${((q.maxScore / maxTotalScore) * 100).toFixed(1)}%` : '0%',
+      })),
+    })
+
     // Grade each response
     for (let i = 0; i < submission.responses.length; i++) {
       const response = submission.responses[i]
@@ -53,63 +71,165 @@ export async function gradeSubmission(submissionId: string) {
       let judge0Result = null
 
       try {
+        const gradingStartTime = Date.now()
+        
         switch (question.type) {
           case 'mcq':
-            console.log(`MCQ Answer Key: "${question.answerKey}"`)
+            logger.info(`📝 Grading MCQ Question ${i + 1}`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              maxScore: question.maxScore,
+              answerKey: question.answerKey,
+              userAnswer: response.answer,
+              gradingMethod: 'Auto-graded (answer comparison)',
+              aiFeedbackUsed: false,
+            })
             score = gradeMCQ(question, response.answer)
-            console.log(`MCQ Score: ${score}/${question.maxScore}`)
+            logger.info(`✅ MCQ Question ${i + 1} - Marks awarded`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              marksAwarded: score,
+              maxMarks: question.maxScore,
+              percentage: question.maxScore > 0 ? `${((score / question.maxScore) * 100).toFixed(1)}%` : '0%',
+            })
             break
 
           case 'code':
-            console.log(`Grading code question...`)
+            logger.info(`📝 Grading Code Question ${i + 1}`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              maxScore: question.maxScore,
+              gradingMethod: 'Judge0 (code execution) + AI feedback',
+              aiFeedbackUsed: true,
+              aiFeedbackAPI: 'Hugging Face Inference API',
+              aiFeedbackModel: process.env.HUGGINGFACE_MODEL || 'moonshotai/Kimi-K2-Instruct',
+            })
             const codeResult = await gradeCode(question, response.answer)
             score = codeResult.score
             judge0Result = codeResult.judge0Result
             aiFeedback = codeResult.aiFeedback || null
-            console.log(`Code Score: ${score}/${question.maxScore}`)
+            logger.info(`✅ Code Question ${i + 1} - Marks awarded`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              marksAwarded: score,
+              maxMarks: question.maxScore,
+              percentage: question.maxScore > 0 ? `${((score / question.maxScore) * 100).toFixed(1)}%` : '0%',
+              judge0TestsPassed: judge0Result?.passedTests,
+              judge0TotalTests: judge0Result?.totalTests,
+              aiFeedbackGenerated: !!aiFeedback,
+              duration: `${Date.now() - gradingStartTime}ms`,
+            })
             break
 
           case 'short':
           case 'scenario':
-            console.log(`Grading text question...`)
+            logger.info(`📝 Grading Text Question ${i + 1} (${question.type})`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              maxScore: question.maxScore,
+              gradingMethod: 'AI grading',
+              aiFeedbackUsed: true,
+              aiFeedbackAPI: 'Hugging Face Inference API',
+              aiFeedbackModel: process.env.HUGGINGFACE_MODEL || 'moonshotai/Kimi-K2-Instruct',
+              aiFeedbackEndpoint: 'https://api-inference.huggingface.co/models/{model}',
+            })
             const textResult = await gradeText(question, response.answer)
             score = textResult.score
             aiFeedback = textResult.aiFeedback
-            console.log(`Text Score: ${score}/${question.maxScore}`)
+            logger.info(`✅ Text Question ${i + 1} - Marks awarded`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              marksAwarded: score,
+              maxMarks: question.maxScore,
+              percentage: question.maxScore > 0 ? `${((score / question.maxScore) * 100).toFixed(1)}%` : '0%',
+              aiFeedbackCorrectness: aiFeedback?.correctness,
+              duration: `${Date.now() - gradingStartTime}ms`,
+            })
             break
 
           case 'audio':
-            console.log(`Grading audio question...`)
+            logger.info(`📝 Grading Audio Question ${i + 1}`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              maxScore: question.maxScore,
+              gradingMethod: 'AI grading (transcription + evaluation)',
+              aiFeedbackUsed: true,
+              aiFeedbackAPI: 'Hugging Face Inference API',
+              aiFeedbackModel: process.env.HUGGINGFACE_MODEL || 'moonshotai/Kimi-K2-Instruct',
+              aiFeedbackEndpoint: 'https://api-inference.huggingface.co/models/{model}',
+            })
             const audioResult = await gradeAudio(question, response.answer)
             score = audioResult.score
             aiFeedback = audioResult.aiFeedback
-            console.log(`Audio Score: ${score}/${question.maxScore}`)
+            logger.info(`✅ Audio Question ${i + 1} - Marks awarded`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              marksAwarded: score,
+              maxMarks: question.maxScore,
+              percentage: question.maxScore > 0 ? `${((score / question.maxScore) * 100).toFixed(1)}%` : '0%',
+              aiFeedbackCorrectness: aiFeedback?.correctness,
+              duration: `${Date.now() - gradingStartTime}ms`,
+            })
             break
 
           case 'ai-interview':
-            console.log(`Grading AI Interview question...`)
+            logger.info(`📝 Grading AI Interview Question ${i + 1}`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              maxScore: question.maxScore,
+              gradingMethod: 'OpenAI Realtime API',
+              aiFeedbackUsed: true,
+              aiFeedbackAPI: 'OpenAI Realtime API',
+              aiFeedbackEndpoint: '/api/openai/realtime/session',
+            })
             const interviewResult = await gradeAIInterview(question, response.answer)
             score = interviewResult.score
             // AI Interview results are stored in aiInterviewResult, not aiFeedback
             if (interviewResult.aiInterviewResult) {
               submission.responses[i].aiInterviewResult = interviewResult.aiInterviewResult as any
             }
-            console.log(`AI Interview Score: ${score}/${question.maxScore}`)
+            logger.info(`✅ AI Interview Question ${i + 1} - Marks awarded`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+              marksAwarded: score,
+              maxMarks: question.maxScore,
+              percentage: question.maxScore > 0 ? `${((score / question.maxScore) * 100).toFixed(1)}%` : '0%',
+              duration: `${Date.now() - gradingStartTime}ms`,
+            })
             break
 
           default:
-            console.error(`Unknown question type: ${question.type}`)
+            logger.error(`❌ Unknown question type: ${question.type}`, {
+              submissionId: submission._id.toString(),
+              questionId: question._id.toString(),
+              questionNumber: i + 1,
+            })
             score = 0
         }
 
         // Update response with grading results (mutate subdocument to preserve required fields like questionId)
+        // Mark the score field as modified to ensure Mongoose saves it
         submission.responses[i].score = score
+        submission.responses[i].markModified('score')
+        
         // Only set if available to avoid overwriting with null
         if (aiFeedback !== null) {
           submission.responses[i].aiFeedback = aiFeedback as any
+          submission.responses[i].markModified('aiFeedback')
         }
         if (judge0Result !== null) {
           submission.responses[i].judge0Result = judge0Result as any
+          submission.responses[i].markModified('judge0Result')
         }
 
         // Persist AI input metadata for HR visibility (model + prompt)
@@ -123,13 +243,37 @@ export async function gradeSubmission(submissionId: string) {
 
         totalScore += score
       } catch (error) {
-        console.error(`Error grading question ${question._id}:`, error)
+        logger.error(`❌ Error grading question ${i + 1}`, {
+          submissionId: submission._id.toString(),
+          questionId: question._id.toString(),
+          questionNumber: i + 1,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        })
         // Keep score as 0 for failed grading
       }
     }
     
-    console.log(`\n=== Grading Summary ===`)
-    console.log(`Total Score: ${totalScore}/${maxTotalScore}`)
+    // Log final grading summary with marks breakdown
+    logger.info('📊 Grading Summary - Final Marks Breakdown', {
+      submissionId: submission._id.toString(),
+      userId: submission.user._id?.toString(),
+      assignmentId: submission.assignment._id?.toString(),
+      totalScore,
+      maxTotalScore,
+      percentage: maxTotalScore > 0 ? `${((totalScore / maxTotalScore) * 100).toFixed(1)}%` : '0%',
+      questionMarks: submission.responses.map((r: any, idx: number) => {
+        const q = questionMap.get(r.questionId?.toString())
+        return {
+          questionNumber: idx + 1,
+          questionId: r.questionId?.toString(),
+          type: q?.type || 'unknown',
+          marksAwarded: r.score || 0,
+          maxMarks: q?.maxScore || 0,
+          percentage: q?.maxScore > 0 ? `${(((r.score || 0) / q.maxScore) * 100).toFixed(1)}%` : '0%',
+        }
+      }),
+    })
 
     // Generate overall assessment feedback
     let overallFeedback = null
@@ -183,7 +327,36 @@ export async function gradeSubmission(submissionId: string) {
     if (overallFeedback) {
       submission.overallFeedback = overallFeedback as any
     }
+    
+    // Mark responses array as modified to ensure subdocument changes are saved
+    submission.markModified('responses')
+    
+    // Log scores before saving to verify they're set correctly
+    logger.info('💾 Saving submission with scores', {
+      submissionId: submission._id.toString(),
+      totalScore,
+      maxTotalScore,
+      responseScores: submission.responses.map((r: any, idx: number) => ({
+        index: idx,
+        questionId: r.questionId?.toString(),
+        score: r.score,
+        scoreType: typeof r.score,
+      })),
+    })
+    
     await submission.save()
+    
+    // Verify scores were saved by reading back from DB
+    const savedSubmission = await Submission.findById(submission._id).lean() as any
+    logger.info('✅ Verification: Scores after save', {
+      submissionId: submission._id.toString(),
+      responseScores: savedSubmission?.responses?.map((r: any, idx: number) => ({
+        index: idx,
+        questionId: r.questionId?.toString(),
+        score: r.score,
+        scoreType: typeof r.score,
+      })),
+    })
 
     return {
       submission,

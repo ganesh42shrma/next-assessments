@@ -7,12 +7,14 @@ import OverallPerformanceCard from './components/OverallPerformanceCard'
 import PerformanceMetricsCard from './components/PerformanceMetricsCard'
 import AIAnalysisDashboard from './components/AIAnalysisDashboard'
 import QuestionBreakdown from './components/QuestionBreakdown'
+import OverallFeedbackCard from './components/OverallFeedbackCard'
+import SubmissionCharts from './components/SubmissionCharts'
 import { useSubmissionDetail } from './hooks/useSubmissionDetail'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
 export default function SubmissionDetailPage() {
-  const { status, submission, questions, loading, error, downloadPDF, sendEmail, formatDate, getScoreColor } = useSubmissionDetail()
+  const { status, submission, questions, loading, error, downloadPDF, sendEmail, togglePublishResults, formatDate, getScoreColor } = useSubmissionDetail()
 
   if (status === 'loading' || loading) return <LoadingView />
   if (status === 'unauthenticated') return <UnauthorizedView />
@@ -33,11 +35,21 @@ export default function SubmissionDetailPage() {
 
   return (
     <div className="container mx-auto p-6 hr-theme">
-      <SubmissionHeader submission={submission} formatDate={formatDate} onDownloadPDF={downloadPDF} onSendEmail={sendEmail} />
+      <SubmissionHeader 
+        submission={submission} 
+        formatDate={formatDate} 
+        onDownloadPDF={downloadPDF} 
+        onSendEmail={sendEmail}
+        onTogglePublish={togglePublishResults}
+      />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <OverallPerformanceCard totalScore={submission.totalScore} maxTotalScore={submission.maxTotalScore} />
         <PerformanceMetricsCard submission={submission} questions={questions} />
       </div>
+      {submission.overallFeedback && (
+        <OverallFeedbackCard overallFeedback={submission.overallFeedback} getScoreColor={getScoreColor} />
+      )}
+      <SubmissionCharts submission={submission} questions={questions} getScoreColor={getScoreColor} />
       <AIAnalysisDashboard submission={submission} questions={questions} />
       <QuestionBreakdown responses={submission.responses} questions={questions} getScoreColor={getScoreColor} />
     </div>

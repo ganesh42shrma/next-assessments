@@ -36,6 +36,16 @@ export interface SubmissionData {
     aiFeedback?: any
     judge0Result?: any
   }>
+  resultsPublished?: boolean
+  resultsPublishedAt?: string
+  overallFeedback?: {
+    userFeedback?: string
+    hrSummary?: string
+    strengths?: string[]
+    weaknesses?: string[]
+    recommendations?: string[]
+    overallScore?: number
+  }
 }
 
 export interface Question {
@@ -61,6 +71,25 @@ export function useSubmissionDetail() {
       const response = await fetch(`/api/submissions/${submissionId}`)
       if (!response.ok) throw new Error('Failed to fetch submission')
       const data = await response.json()
+      
+      // Debug logging for AI feedback
+      console.log('📊 Submission data received:', {
+        totalResponses: data.submission?.responses?.length || 0,
+        responsesWithAiFeedback: data.submission?.responses?.filter((r: any) => r.aiFeedback).length || 0,
+        responsesWithInsights: data.submission?.responses?.filter((r: any) => r.aiFeedback?.insights).length || 0,
+        responseDetails: data.submission?.responses?.map((r: any) => ({
+          questionId: r.questionId,
+          hasAiFeedback: !!r.aiFeedback,
+          hasInsights: !!r.aiFeedback?.insights,
+          aiFeedbackStructure: r.aiFeedback ? {
+            hasCorrectness: !!r.aiFeedback.correctness,
+            hasRationale: !!r.aiFeedback.rationale,
+            hasSuggestions: !!r.aiFeedback.suggestions,
+            hasInsights: !!r.aiFeedback.insights,
+          } : null,
+        })),
+      })
+      
       setSubmission(data.submission)
       setQuestions(data.questions)
     } catch (err) {
@@ -113,6 +142,42 @@ export function useSubmissionDetail() {
     }
   }, [submissionId])
 
+  const togglePublishResults = useCallback(async () => {
+    if (!submission) return
+    
+    try {
+      const newPublishedState = !submission.resultsPublished
+      const response = await fetch(`/api/submissions/${submissionId}/publish`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published: newPublishedState }),
+      })
+      
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to update publication status')
+      }
+      
+      const data = await response.json()
+      console.log('Publish response:', data)
+      
+      // Update state with the response data
+      setSubmission((prev) => prev ? { 
+        ...prev, 
+        resultsPublished: data.submission?.resultsPublished ?? newPublishedState, 
+        resultsPublishedAt: data.submission?.resultsPublishedAt || undefined 
+      } : null)
+      
+      // Refetch submission to ensure we have the latest data
+      await fetchSubmission()
+      
+      alert(data.message || (newPublishedState ? 'Results published successfully' : 'Results unpublished successfully'))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to update publication status')
+      console.error('Error toggling publish status:', err)
+    }
+  }, [submission, submissionId, fetchSubmission])
+
   const formatDate = useCallback((dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -145,6 +210,7 @@ export function useSubmissionDetail() {
     error,
     downloadPDF,
     sendEmail,
+    togglePublishResults,
     formatDate,
     getScoreColor,
     getScoreIconTag,
