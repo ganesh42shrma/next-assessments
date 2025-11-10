@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto px-4 py-6 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold">Analytics</h1>
         <p className="text-sm text-muted-foreground mt-1">High-level overview of assessments, questions, and candidate activity.</p>
@@ -59,9 +59,9 @@ export default function AdminDashboard() {
       )}
       {/* Assessments List Section */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="text-2xl font-bold">Assessments</h2>
-          <Button onClick={() => router.push('/admin/assignments')}>
+          <Button className="w-full sm:w-auto" onClick={() => router.push('/admin/assignments')}>
             View All Assignments
           </Button>
         </div>
@@ -149,7 +149,7 @@ export default function AdminDashboard() {
         
         {assignments.length > 6 && (
           <div className="mt-4 text-center">
-            <Button variant="outline" onClick={() => router.push('/admin/assignments')}>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/admin/assignments')}>
               View All {assignments.length} Assessments
             </Button>
           </div>

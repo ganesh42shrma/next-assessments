@@ -1,8 +1,10 @@
+import { Types } from 'mongoose'
 import { getServerAuthToken } from '@/lib/authToken'
 import { NextRequest } from 'next/server'
 import connectDB from '@/lib/db'
 import User from '@/models/User'
 import Organization from '@/models/Organization'
+import { logError } from '@/lib/logging'
 
 export interface TenantContext {
   organizationId: string
@@ -58,7 +60,7 @@ export async function getTenantFromRequest(req: NextRequest): Promise<TenantCont
       },
     }
   } catch (error) {
-    console.error('Error getting tenant from request:', error)
+    logError('Error getting tenant from request', { error })
     return null
   }
 }
@@ -99,7 +101,7 @@ export async function getTenantFromUserId(userId: string): Promise<TenantContext
       },
     }
   } catch (error) {
-    console.error('Error getting tenant from user ID:', error)
+    logError('Error getting tenant from user ID', { error })
     return null
   }
 }
@@ -107,8 +109,17 @@ export async function getTenantFromUserId(userId: string): Promise<TenantContext
 /**
  * Add tenant filter to query
  */
-export function addTenantFilter(query: any, organizationId: string) {
-  query.organization = organizationId
+export function addTenantFilter(query: any, organizationId: string | Types.ObjectId) {
+  if (organizationId instanceof Types.ObjectId) {
+    query.organization = organizationId
+    return query
+  }
+
+  if (Types.ObjectId.isValid(organizationId)) {
+    query.organization = new Types.ObjectId(organizationId)
+  } else {
+    query.organization = organizationId
+  }
   return query
 }
 
@@ -129,7 +140,7 @@ export async function verifyUserOrganization(
 
     return !!user
   } catch (error) {
-    console.error('Error verifying user organization:', error)
+    logError('Error verifying user organization', { error })
     return false
   }
 }

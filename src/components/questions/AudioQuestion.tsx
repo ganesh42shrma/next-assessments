@@ -71,8 +71,7 @@ export default function AudioQuestion({ question, value, onChange }: AudioQuesti
       timerRef.current = setInterval(() => {
         setRecordingTime(prev => prev + 1)
       }, 1000)
-    } catch (error) {
-      console.error('Error starting recording:', error)
+    } catch {
       alert('Could not access microphone. Please check permissions.')
     }
   }
@@ -119,8 +118,7 @@ export default function AudioQuestion({ question, value, onChange }: AudioQuesti
         URL.revokeObjectURL(audioUrl)
       }
       setAudioUrl(s3Url)
-    } catch (error) {
-      console.error('Error uploading audio:', error)
+    } catch {
       alert('Failed to upload audio. Please try again.')
     } finally {
       setIsUploading(false)

@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react'
 import HRSidebar from '@/components/HRSidebar'
 import DashboardHeader from '@/components/DashboardHeader'
 import NotificationDropdown from '@/components/NotificationDropdown'
+import { cn } from '@/lib/utils'
 
 export default function HRLayout({
   children,
@@ -17,6 +18,7 @@ export default function HRLayout({
   const router = useRouter()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
   useEffect(() => {
     let timer: any
@@ -59,25 +61,39 @@ export default function HRLayout({
     return null
   }
 
-  return (
-    <div className="h-screen overflow-hidden bg-background text-foreground">
-      {/* Sidebar */}
-      <HRSidebar onToggle={setSidebarCollapsed} />
+  const desktopPadding = sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
 
-      {/* Main content */}
-      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} h-full overflow-hidden`}>
-        {/* Sticky Header */}
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <HRSidebar onToggle={setSidebarCollapsed} className="hidden lg:block" />
+
+      <HRSidebar
+        variant="mobile"
+        onClose={() => setMobileSidebarOpen(false)}
+        className={cn('lg:hidden', mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full')}
+      />
+
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <div className={cn('transition-[padding] duration-300 min-h-screen', desktopPadding)}>
         <DashboardHeader
           title="HR Dashboard"
           description="Manage candidates and submissions"
           onSettingsClick={() => router.push('/hr/settings')}
           onProfileClick={() => router.push('/hr/profile')}
+          onMenuClick={() => setMobileSidebarOpen(true)}
         >
           <NotificationDropdown />
         </DashboardHeader>
-        
-        <main className="py-6 h-[calc(100vh-4rem)] overflow-auto">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-full overflow-auto">
+
+        <main className="py-6 min-h-[calc(100vh-4rem)] overflow-auto">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {children}
           </div>
         </main>

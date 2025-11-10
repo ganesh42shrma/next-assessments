@@ -57,7 +57,6 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
       }
     } catch (error: any) {
       toast.error(error.message || 'Failed to search LeetCode problems')
-      console.error('Search error:', error)
     } finally {
       setSearching(false)
     }
@@ -88,7 +87,6 @@ export default function LeetCodeImportDialog({ open, onOpenChange, onImportSucce
       setProblems([])
     } catch (error: any) {
       toast.error(error.message || 'Failed to import problem')
-      console.error('Import error:', error)
     } finally {
       setImporting(false)
     }

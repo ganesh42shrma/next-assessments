@@ -77,12 +77,8 @@ export function useHRDashboard() {
       const data = await response.json()
       setSubmissions(data.submissions)
       setStats(data.stats)
-    } catch (err) {
-      // Keep original message for user feedback
+    } catch {
       setError('Failed to load submissions')
-      // Always log full error for debugging
-       
-      console.error('Error fetching submissions:', err)
     } finally {
       if (isInitial) {
         setInitialLoading(false)

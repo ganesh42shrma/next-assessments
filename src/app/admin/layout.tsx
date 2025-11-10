@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react'
 import DashboardHeader from '@/components/DashboardHeader'
 import NotificationDropdown from '@/components/NotificationDropdown'
 import AdminSidebar from '@/components/AdminSidebar'
- 
+import { cn } from '@/lib/utils'
 
 export default function AdminLayout({
   children,
@@ -17,6 +17,7 @@ export default function AdminLayout({
   const { data: session, status } = useSession()
   const router = useRouter()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -41,15 +42,36 @@ export default function AdminLayout({
     return null
   }
 
+  const desktopPadding = sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <AdminSidebar onToggle={setSidebarCollapsed} />
-      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} min-h-screen`}>
+      <AdminSidebar onToggle={setSidebarCollapsed} className="hidden lg:block" />
+
+      <AdminSidebar
+        variant="mobile"
+        onClose={() => setMobileSidebarOpen(false)}
+        className={cn(
+          'lg:hidden',
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      />
+
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <div className={cn('min-h-screen transition-[padding] duration-300', desktopPadding)}>
         <DashboardHeader
           title="Admin Dashboard"
           description="Manage questions and assignments"
           onSettingsClick={() => router.push('/admin/settings')}
           onProfileClick={() => router.push('/admin/profile')}
+          onMenuClick={() => setMobileSidebarOpen(true)}
         >
           <NotificationDropdown />
         </DashboardHeader>

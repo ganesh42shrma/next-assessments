@@ -28,7 +28,7 @@ export default function ResetPasswordPage() {
               </div>
               <div className="flex items-center justify-between lg:flex-col lg:items-end lg:justify-start">
                 <p className="text-sm text-muted-foreground sm:text-base lg:max-w-sm">
-                  Enter your email address and we'll send you a link to reset your password.
+                  Enter your email address and we&apos;ll send you a link to reset your password.
                 </p>
                 <div className="hidden lg:block">
                   <ThemeToggle />

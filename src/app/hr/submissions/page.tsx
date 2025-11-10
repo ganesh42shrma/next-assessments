@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -31,14 +30,6 @@ interface Submission {
   }
 }
 
-interface Stats {
-  totalSubmissions: number
-  averageScore: number
-  maxScore: number
-  minScore: number
-  submittedCount: number
-}
-
 interface Assignment {
   _id: string
   title: string
@@ -52,9 +43,7 @@ interface Candidate {
 
 export default function AllSubmissionsPage() {
   const { status } = useSession()
-  const router = useRouter()
   const [submissions, setSubmissions] = useState<Submission[]>([])
-  const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [assignments, setAssignments] = useState<Assignment[]>([])
@@ -106,8 +95,8 @@ export default function AllSubmissionsPage() {
         const candidatesData = await candidatesRes.json()
         setCandidates(candidatesData.users || [])
       }
-    } catch (error) {
-      console.error('Error fetching filter options:', error)
+    } catch {
+      setError('Failed to load filter options')
     } finally {
       setLoadingFilters(false)
     }
@@ -131,10 +120,8 @@ export default function AllSubmissionsPage() {
       if (!response.ok) throw new Error('Failed to fetch submissions')
       const data = await response.json()
       setSubmissions(data.submissions)
-      setStats(data.stats)
       setPagination(data.pagination)
-    } catch (error) {
-      console.error('Error fetching submissions:', error)
+    } catch {
       setError('Failed to load submissions')
     } finally {
       setLoading(false)

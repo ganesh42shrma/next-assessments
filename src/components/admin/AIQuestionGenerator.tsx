@@ -60,27 +60,12 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
     form.register('techStack')
     form.register('codeLanguages')
     form.trigger(['techStack', 'codeLanguages'])
-    // Debug: initial errors/state
-     
-    console.log('AIQG:init', {
-      defaultValues: form.getValues(),
-      errors: form.formState.errors,
-      isValid: form.formState.isValid,
-    })
   }, [])
 
   const techStackInputValue = (form.watch('techStack') || []).join(', ')
   const codeLanguagesInputValue = (form.watch('codeLanguages') || []).join(', ')
 
-  // Debug: log error changes
-  useEffect(() => {
-     
-    console.log('AIQG:errors', form.formState.errors, 'isValid', form.formState.isValid)
-  }, [form.formState.errors, form.formState.isValid])
-
   const onSubmit = async (data: ConfigSchema) => {
-     
-    console.log('AIQG:onSubmit payload', data)
     const config = {
       jdText: data.jdText,
       questionCounts: {
@@ -101,10 +86,7 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
     router.push(`/admin/questions/ai-generation/progress?jobId=${encodeURIComponent(res.jobId)}`)
   }
 
-  const onInvalid = (errors: any) => {
-     
-    console.log('AIQG:onInvalid', errors)
-  }
+  const onInvalid = (_errors: any) => {}
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -180,8 +162,6 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
                   .map((s) => s.trim())
                   .filter(Boolean)
                 form.setValue('techStack', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
-                 
-                console.log('AIQG:techStack set', arr)
               }}
             />
             {form.formState.errors.techStack && (
@@ -201,8 +181,6 @@ export function AIQuestionGenerator({ open, onOpenChange }: { open: boolean; onO
                   .map((s) => s.trim())
                   .filter(Boolean)
                 form.setValue('codeLanguages', arr, { shouldDirty: true, shouldTouch: true, shouldValidate: true })
-                 
-                console.log('AIQG:codeLanguages set', arr)
               }}
             />
             {form.formState.errors.codeLanguages && (

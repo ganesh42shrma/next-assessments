@@ -43,11 +43,8 @@ export default function PromptsPage() {
   const [editForm, setEditForm] = useState({ prompt: '', title: '', description: '' })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const toast = (options: { title: string; description?: string; variant?: 'default' | 'destructive' }) => {
-    if (options.variant === 'destructive') {
-      alert(`${options.title}: ${options.description || ''}`)
-    } else {
-      console.log(`${options.title}: ${options.description || ''}`)
-    }
+    const message = options.description ? `${options.title}: ${options.description}` : options.title
+    alert(message)
   }
 
   useEffect(() => {

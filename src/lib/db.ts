@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { logError, logInfo, logWarn } from '@/lib/logging'
 
 const MONGODB_URI = process.env.MONGODB_URI
 const DB_NAME = 'ai_assessment'
@@ -11,16 +12,16 @@ const log = (message: string, type: 'info' | 'success' | 'error' | 'warn' = 'inf
   
   switch (type) {
     case 'success':
-      console.log(`${prefix} ✅ ${message}`)
+      logInfo(`${prefix} ✅ ${message}`)
       break
     case 'error':
-      console.error(`${prefix} ❌ ${message}`)
+      logError(`${prefix} ❌ ${message}`)
       break
     case 'warn':
-      console.warn(`${prefix} ⚠️  ${message}`)
+      logWarn(`${prefix} ⚠️  ${message}`)
       break
     default:
-      console.log(`${prefix} ℹ️  ${message}`)
+      logInfo(`${prefix} ℹ️  ${message}`)
   }
 }
 
@@ -73,7 +74,7 @@ if (!mongoose.connection.listeners('connected').length) {
   mongoose.connection.on('error', (error) => {
     log(`MongoDB connection error: ${error.message}`, 'error')
     if (error.stack && isDevelopment) {
-      console.error('Error stack:', error.stack)
+      logError('MongoDB connection error stack', { stack: error.stack })
     }
   })
 
@@ -157,7 +158,7 @@ async function connectDB() {
         }
         
         if (error.stack && isDevelopment) {
-          console.error('Full error stack:', error.stack)
+          logError('Full MongoDB connection error stack', { stack: error.stack })
         }
         
         throw error

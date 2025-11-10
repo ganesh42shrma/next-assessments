@@ -1,5 +1,6 @@
 import connectDB from './db'
 import Prompt from '@/models/Prompt'
+import { logInfo } from '@/lib/logging'
 
 export type PromptType = 
   | 'question_generation_mcq'
@@ -32,12 +33,12 @@ export async function getPrompt(
   
   if (!promptDoc) {
     // Return default prompts if not found in database
-    console.log(`📝 Prompt type "${type}": Using default (not found in DB)`)
+    logInfo(`📝 Prompt type "${type}": Using default (not found in DB)`)
     return getDefaultPrompt(type, variables)
   }
 
   // Use prompt from database (this ensures updated prompts from admin UI are used)
-  console.log(`📝 Prompt type "${type}": Using from database (version ${promptDoc.version || 1})`)
+  logInfo(`📝 Prompt type "${type}": Using from database (version ${promptDoc.version || 1})`)
   let promptText = promptDoc.prompt
 
   // Replace variables in the prompt

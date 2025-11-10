@@ -1,4 +1,5 @@
 import { HfInference } from '@huggingface/inference'
+import { logInfo, logWarn } from '@/lib/logging'
 import { QuestionType } from '@/store/slices/aiGenerationSlice'
 
 const HUGGINGFACE_API_KEY = process.env.HUGGINGFACE_API_KEY!
@@ -29,7 +30,7 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
         limit: 3,
       })
     } catch (error) {
-      console.warn('Failed to fetch LeetCode examples, continuing without them:', error)
+      logWarn('Failed to fetch LeetCode examples, continuing without them', { error })
     }
   }
   
@@ -46,14 +47,14 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
       codeLanguages: codeLanguages || [],
     })
     promptSource = 'db'
-    console.log(`✅ Using question generation prompt from database for type: ${type} (updated prompts will be used)`) 
+    logInfo(`✅ Using question generation prompt from database for type: ${type} (updated prompts will be used)`)
     // If no LeetCode examples, append them if provided
     if (leetcodeExamples.length > 0 && type === 'code') {
       const leetCodeSection = buildLeetCodeSection(leetcodeExamples)
       prompt = prompt + '\n\n' + leetCodeSection
     }
   } catch (error) {
-    console.warn('⚠️ Failed to load prompt from database, using default:', error)
+    logWarn('⚠️ Failed to load prompt from database, using default', { error })
     prompt = buildPrompt(type, jdText, difficulty, techStack, codeLanguages, leetcodeExamples)
     promptSource = 'default'
   }
@@ -65,8 +66,8 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
 }
 
 async function generateText(prompt: string): Promise<string> {
-  console.log('📝 Using prompt from database (if updated in admin UI, the updated prompt is used)')
-  console.log(`📝 Prompt length: ${prompt.length} characters`)
+  logInfo('📝 Using prompt from database (if updated in admin UI, the updated prompt is used)')
+  logInfo('📝 Prompt length information', { promptLength: prompt.length })
   try {
     const chat = await hf.chatCompletion({
       model: HUGGINGFACE_MODEL,

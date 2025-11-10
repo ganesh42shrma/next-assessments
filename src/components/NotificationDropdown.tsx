@@ -88,10 +88,10 @@ export default function NotificationDropdown() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 rounded-md border bg-popover text-popover-foreground shadow-lg z-50">
-          <div className="p-3 border-b flex items-center justify-between">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-md border bg-popover text-popover-foreground shadow-lg z-50">
+          <div className="p-3 border-b flex flex-wrap items-center justify-between gap-2">
             <div className="font-semibold">Notifications</div>
-            <Button variant="outline" size="sm" onClick={markAll} disabled={working}>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={markAll} disabled={working}>
               {working ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}Mark all
             </Button>
           </div>

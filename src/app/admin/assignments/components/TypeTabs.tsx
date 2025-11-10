@@ -25,7 +25,7 @@ export default function TypeTabs({ currentTab, assignments, loading, isFetching,
   const tabs = ['all', 'draft', 'active', 'completed']
   return (
     <Tabs value={currentTab} onValueChange={(val) => onTabChange(val === 'all' ? null : val)} className="w-full">
-      <TabsList className={`grid w-full grid-cols-4 rounded-lg h-9 p-[3px] bg-muted ${stickyTabs ? 'sticky top-0 z-40' : ''}`}>
+      <TabsList className={`grid w-full grid-cols-2 sm:grid-cols-4 gap-2 rounded-lg h-auto sm:h-9 p-1 sm:p-[3px] bg-muted ${stickyTabs ? 'sticky top-0 z-40' : ''}`}>
         <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="all">
           All ({allTotal || pagination.total})
         </TabsTrigger>

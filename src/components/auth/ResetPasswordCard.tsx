@@ -60,7 +60,7 @@ export function ResetPasswordCard() {
           </div>
           <CardTitle className="text-xl text-card-foreground sm:text-2xl">Check Your Email</CardTitle>
           <CardDescription className="text-sm text-muted-foreground sm:text-base mt-2">
-            We've sent a password reset link to {email}
+            We&apos;ve sent a password reset link to {email}
           </CardDescription>
         </CardHeader>
         <CardContent className="px-4 pb-6 sm:px-6 sm:pb-8">
@@ -71,7 +71,7 @@ export function ResetPasswordCard() {
           </Alert>
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground sm:text-sm text-center">
-              Didn't receive the email? Check your spam folder or try again.
+              Didn&apos;t receive the email? Check your spam folder or try again.
             </p>
             <div className="flex flex-col gap-2">
               <Button
@@ -121,7 +121,7 @@ export function ResetPasswordCard() {
         </div>
         <CardTitle className="text-xl text-card-foreground sm:text-2xl">Reset Password</CardTitle>
         <CardDescription className="text-sm text-muted-foreground sm:text-base">
-          Enter your email address and we'll send you a link to reset your password.
+          Enter your email address and we&apos;ll send you a link to reset your password.
         </CardDescription>
       </CardHeader>
       <CardContent className="px-4 pb-6 sm:px-6 sm:pb-8">

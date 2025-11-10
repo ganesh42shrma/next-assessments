@@ -1,5 +1,6 @@
 // Import from the internal service file
 import { LeetCodeService } from '@mcpfun/mcp-server-leetcode/dist/services/leetcode-service.js'
+import { logError, logInfo } from '@/lib/logging'
 
 // Initialize LeetCode service
 const leetcodeService = new LeetCodeService()
@@ -55,7 +56,7 @@ export async function searchLeetCodeProblems(params: LeetCodeSearchParams) {
     // Fallback: return as-is if format is different
     return Array.isArray(result) ? result : []
   } catch (error) {
-    console.error('Error searching LeetCode problems:', error)
+    logError('Error searching LeetCode problems', { error })
     throw new Error('Failed to search LeetCode problems')
   }
 }
@@ -77,13 +78,18 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
 
     // Observability: log core MCP fields to help debug imports
     try {
-      console.log(`[MCP][Import] Fetch problem slug="${titleSlug}" title="${question.title}" difficulty=${question.difficulty}`)
+      logInfo('[MCP][Import] Fetch problem metadata', {
+        titleSlug,
+        title: question.title,
+        difficulty: question.difficulty,
+      })
       const snips = Array.isArray(question.codeSnippets) ? question.codeSnippets.map((s: any) => s?.langSlug || s?.lang).filter(Boolean) : []
-      console.log(`[MCP][Import] Available code snippets: ${snips.join(', ') || 'none'}`)
+      logInfo('[MCP][Import] Available code snippets', { snippets: snips })
       if (typeof question.exampleTestcases === 'string') {
         const linesPreview = question.exampleTestcases.split('\n').slice(0, 6)
-        console.log(`[MCP][Import] exampleTestcases lines (first ${linesPreview.length}):`)
-        linesPreview.forEach((l: string, i: number) => console.log(`  [${i}] ${l}`))
+        logInfo('[MCP][Import] exampleTestcases preview', {
+          previewLines: linesPreview.map((line: string, index: number) => `[${index}] ${line}`),
+        })
       }
     } catch {}
     
@@ -200,7 +206,10 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
         }
         try {
           const exPrev = examples.slice(0, 3).map((e) => `(${e.input}) -> ${e.output}`).join(' | ')
-          console.log(`[MCP][Import] Built examples (first ${Math.min(3, examples.length)}): ${exPrev}`)
+        logInfo('[MCP][Import] Built examples summary', {
+          preview: exPrev,
+          sampleCount: Math.min(3, examples.length),
+        })
         } catch {}
       } else if (htmlOutputs.length > 0) {
         // Fallback: try to extract inputs from HTML too
@@ -236,7 +245,10 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
         }
         try {
           const exPrev = examples.slice(0, 3).map((e) => `(${e.input}) -> ${e.output}`).join(' | ')
-          console.log(`[MCP][Import] Fallback HTML examples (first ${Math.min(3, examples.length)}): ${exPrev}`)
+        logInfo('[MCP][Import] Fallback HTML examples summary', {
+          preview: exPrev,
+          sampleCount: Math.min(3, examples.length),
+        })
         } catch {}
       }
     }
@@ -267,7 +279,7 @@ export async function getLeetCodeProblem(titleSlug: string): Promise<LeetCodePro
       })),
     } as LeetCodeProblem
   } catch (error) {
-    console.error(`Error getting LeetCode problem ${titleSlug}:`, error)
+    logError(`Error getting LeetCode problem ${titleSlug}`, { error })
     throw new Error(`Failed to get LeetCode problem: ${titleSlug}`)
   }
 }
@@ -280,7 +292,7 @@ export async function getDailyChallenge() {
     const result = await leetcodeService.fetchDailyChallenge()
     return result
   } catch (error) {
-    console.error('Error getting daily challenge:', error)
+    logError('Error getting daily challenge', { error })
     throw new Error('Failed to get daily challenge')
   }
 }
@@ -326,7 +338,7 @@ export async function getLeetCodeExamplesForAI(params: {
 
     return detailedProblems.filter(Boolean) as LeetCodeProblem[]
   } catch (error) {
-    console.error('Error getting LeetCode examples for AI:', error)
+    logError('Error getting LeetCode examples for AI', { error })
     // Don't throw - return empty array so AI generation can continue without examples
     return []
   }

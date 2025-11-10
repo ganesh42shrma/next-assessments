@@ -41,9 +41,8 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
           const data = await response.json()
           setAvailableUsers(data.users || [])
         }
-      } catch (error) {
-         
-        console.error('Failed to fetch users:', error)
+      } catch {
+        alert('Failed to load users.')
       }
     })()
   }, [dispatch])
@@ -111,9 +110,6 @@ export function useAssignmentForm({ assignment, onSuccess }: Params) {
       }
       onSuccess()
     } catch (error: any) {
-       
-      console.error('Failed to save assignment:', error)
-       
       alert(`Error: ${error.message || 'Failed to save assignment'}`)
     }
   }

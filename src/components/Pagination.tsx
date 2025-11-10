@@ -88,9 +88,9 @@ export default function Pagination({
   }
 
   return (
-    <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 ${className}`}>
+    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}>
       {showItemsPerPage && onItemsPerPageChange && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <span className={`text-sm ${getTextClass()}`}>Items per page:</span>
           <Select
             value={itemsPerPage.toString()}
@@ -111,24 +111,23 @@ export default function Pagination({
         </div>
       )}
 
-      <div className={`text-sm ${getTextClass()}`}>
+      <div className={`text-sm ${getTextClass()} w-full sm:w-auto`}>
         Showing {startItem} to {endItem} of {totalItems} results
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end w-full sm:w-auto">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handlePrevious}
             disabled={currentPage === 1 || isLoading}
-            
           >
             Previous
           </Button>
 
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap justify-center sm:justify-end">
             {getPageNumbers().map((page, index) => {
               if (page === '...') {
                 return (
@@ -146,7 +145,6 @@ export default function Pagination({
                   size="sm"
                   onClick={() => handlePageSelect(page as number)}
                   disabled={isLoading}
-                  
                 >
                   {page}
                 </Button>
@@ -160,7 +158,6 @@ export default function Pagination({
             size="sm"
             onClick={handleNext}
             disabled={currentPage === totalPages || isLoading}
-            
           >
             Next
           </Button>

@@ -65,9 +65,7 @@ export function useCandidateProfile() {
         questionTypeBreakdown: questionTypeCount,
         recentActivity: submissionsData.submissions.slice(0, 5).map((s: Submission) => `Submitted ${s.assignment.title} on ${new Date(s.submittedAt || s.startedAt).toLocaleDateString()}`),
       })
-    } catch (err) {
-       
-      console.error('Error fetching candidate data:', err)
+    } catch {
       setError('Failed to load candidate data')
     } finally {
       setLoading(false)

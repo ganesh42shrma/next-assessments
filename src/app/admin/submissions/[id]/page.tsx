@@ -66,7 +66,7 @@ export interface Question {
 
 export default function AdminSubmissionDetailPage() {
   const params = useParams()
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const [submission, setSubmission] = useState<SubmissionData | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [loading, setLoading] = useState(true)
@@ -79,12 +79,6 @@ export default function AdminSubmissionDetailPage() {
       const response = await fetch(`/api/submissions/${submissionId}`)
       if (!response.ok) throw new Error('Failed to fetch submission')
       const data = await response.json()
-      console.log('Fetched submission data:', {
-        resultsPublished: data.submission?.resultsPublished,
-        resultsPublishedAt: data.submission?.resultsPublishedAt,
-        hasResultsPublished: 'resultsPublished' in (data.submission || {}),
-        allKeys: Object.keys(data.submission || {}),
-      })
       // Ensure resultsPublished is set (default to false if not present)
       const submissionData = {
         ...data.submission,
@@ -93,9 +87,8 @@ export default function AdminSubmissionDetailPage() {
       }
       setSubmission(submissionData)
       setQuestions(data.questions)
-    } catch (err) {
+    } catch {
       setError('Failed to load submission details')
-      console.error('Error fetching submission:', err)
     } finally {
       setLoading(false)
     }
@@ -120,9 +113,8 @@ export default function AdminSubmissionDetailPage() {
       a.click()
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
-    } catch (err) {
+    } catch {
       alert('Failed to download PDF')
-      console.error('Error downloading PDF:', err)
     }
   }, [submissionId])
 
@@ -143,7 +135,6 @@ export default function AdminSubmissionDetailPage() {
       }
       
       const data = await response.json()
-      console.log('Publish response:', data)
       
       // Refetch submission first to get the latest data from the server
       await fetchSubmission()
@@ -156,17 +147,12 @@ export default function AdminSubmissionDetailPage() {
           resultsPublished: data.submission?.resultsPublished ?? newPublishedState,
           resultsPublishedAt: data.submission?.resultsPublishedAt || undefined,
         }
-        console.log('Updated submission state:', {
-          resultsPublished: updated.resultsPublished,
-          resultsPublishedAt: updated.resultsPublishedAt,
-        })
         return updated
       })
       
       toast.success(data.message || (newPublishedState ? 'Results published successfully' : 'Results unpublished successfully'))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update publication status')
-      console.error('Error toggling publish status:', err)
     }
   }, [submission, submissionId, fetchSubmission])
 
@@ -175,9 +161,8 @@ export default function AdminSubmissionDetailPage() {
       const response = await fetch(`/api/admin/submissions/${submissionId}/send-email`, { method: 'POST' })
       if (!response.ok) throw new Error('Failed to send email')
       alert('Results email sent successfully')
-    } catch (err) {
+    } catch {
       alert('Failed to send email')
-      console.error('Error sending email:', err)
     }
   }, [submissionId])
 

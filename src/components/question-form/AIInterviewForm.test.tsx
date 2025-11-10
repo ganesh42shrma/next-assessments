@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen } from '@testing-library/react'
 import QuestionForm from '@/components/QuestionForm'
 import { QUESTION_TYPES } from '@/utils/constants'
 
@@ -40,7 +39,7 @@ describe('AI Interview Question Form', () => {
   })
 
   it('shows interview configuration fields when AI Interview is selected', async () => {
-    const { container } = render(
+    render(
       <QuestionForm
         question={{
           _id: 'test-id',
@@ -63,7 +62,7 @@ describe('AI Interview Question Form', () => {
   })
 
   it('shows custom prompt field when custom interview type is selected', async () => {
-    const { container } = render(
+    render(
       <QuestionForm
         question={{
           _id: 'test-id',

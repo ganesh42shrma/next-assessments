@@ -37,23 +37,19 @@ export default function AssessmentPage() {
   
   const handleMaxViolations = useCallback(async () => {
     if (!state.currentSubmission || isSubmitting || isAutoSubmitting.current) {
-      console.log('Skipping auto-submit - already in progress or no submission')
       return
     }
     
-    console.log('Auto-submitting due to max violations...')
     isAutoSubmitting.current = true
     setIsSubmitting(true)
     
     try {
       // Save current progress
-      console.log('Saving progress before submission...')
       await dispatch(saveProgress({ 
         submissionId: state.currentSubmission._id, 
         responses: state.responses 
       })).unwrap()
       
-      console.log('Progress saved, submitting assessment...')
       // Submit with max_violations reason and time remaining
       const response = await fetch(`/api/submissions/${state.currentSubmission._id}/submit`, {
         method: 'POST',
@@ -66,15 +62,12 @@ export default function AssessmentPage() {
       
       if (!response.ok) {
         const errorData = await response.json()
-        console.error('Submission failed:', errorData)
         throw new Error(errorData.error || 'Failed to submit assessment')
       }
       
-      console.log('Assessment submitted, redirecting to dashboard...')
       // Redirect to dashboard; results will be available when processing completes
       router.push('/user/dashboard')
     } catch (error) {
-      console.error('Failed to auto-submit:', error)
       alert(`Failed to submit assessment after max violations: ${error}`)
       isAutoSubmitting.current = false
       setIsSubmitting(false)

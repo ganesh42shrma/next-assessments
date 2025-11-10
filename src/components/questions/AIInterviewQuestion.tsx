@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Mic, MicOff, Square, Clock, CheckCircle } from 'lucide-react'
+import { Mic, Square, Clock, CheckCircle } from 'lucide-react'
 import { formatPrompt } from '@/utils/promptFormatter'
 import { toast } from 'sonner'
 
@@ -36,12 +36,11 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
-  const [clientSecret, setClientSecret] = useState<string | null>(null)
-
   const wsRef = useRef<WebSocket | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const mediaStreamRef = useRef<MediaStream | null>(null)
   const audioWorkletNodeRef = useRef<AudioWorkletNode | null>(null)
+  const audioErrorNotifiedRef = useRef(false)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const durationMinutes = question.aiInterviewConfig?.durationMinutes || 5
 
@@ -71,8 +70,8 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
     if (wsRef.current) {
       try {
         wsRef.current.close()
-      } catch (error) {
-        console.error('Error closing WebSocket:', error)
+      } catch {
+        // Ignore cleanup errors
       }
       wsRef.current = null
     }
@@ -80,8 +79,8 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
     if (audioWorkletNodeRef.current) {
       try {
         audioWorkletNodeRef.current.disconnect()
-      } catch (error) {
-        console.error('Error disconnecting audio processor:', error)
+      } catch {
+        // Ignore cleanup errors
       }
       audioWorkletNodeRef.current = null
     }
@@ -89,8 +88,8 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
     if (audioContextRef.current) {
       try {
         audioContextRef.current.close()
-      } catch (error) {
-        console.error('Error closing audio context:', error)
+      } catch {
+        // Ignore cleanup errors
       }
       audioContextRef.current = null
     }
@@ -98,13 +97,14 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
     if (mediaStreamRef.current) {
       try {
         mediaStreamRef.current.getTracks().forEach(track => track.stop())
-      } catch (error) {
-        console.error('Error stopping media tracks:', error)
+      } catch {
+        // Ignore cleanup errors
       }
       mediaStreamRef.current = null
     }
     setIsConnected(false)
     setIsInterviewActive(false)
+    audioErrorNotifiedRef.current = false
   }
 
   const startInterview = async () => {
@@ -125,7 +125,6 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
 
       const { sessionId: sid, clientSecret: secret } = await sessionResponse.json()
       setSessionId(sid)
-      setClientSecret(secret)
 
       // Connect to OpenAI Realtime API WebSocket
       const wsUrl = `wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01&session_id=${sid}&client_secret=${secret}`
@@ -155,8 +154,7 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
         }))
 
         // Start audio input
-        startAudioInput(ws).catch((error) => {
-          console.error('Failed to start audio input:', error)
+        startAudioInput(ws).catch(() => {
           toast.error('Failed to initialize microphone. Please check permissions.')
         })
         
@@ -180,13 +178,12 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
         try {
           const data = JSON.parse(event.data)
           handleRealtimeEvent(data)
-        } catch (error) {
-          console.error('Error parsing WebSocket message:', error)
+        } catch {
+          toast.error('Received invalid data from interview service.')
         }
       }
 
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error)
+      ws.onerror = () => {
         toast.error('Connection error. Please try again.')
         cleanup()
       }
@@ -197,7 +194,6 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
       }
 
     } catch (error: any) {
-      console.error('Error starting interview:', error)
       toast.error(error.message || 'Failed to start interview')
       setIsProcessing(false)
     }
@@ -241,8 +237,11 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
             type: 'input_audio_buffer.append',
             audio: base64Audio,
           }))
-        } catch (error) {
-          console.error('Error processing audio:', error)
+        } catch {
+          if (!audioErrorNotifiedRef.current) {
+            audioErrorNotifiedRef.current = true
+            toast.error('Audio processing error occurred. Please restart the interview.')
+          }
         }
       }
 
@@ -251,7 +250,6 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
       audioWorkletNodeRef.current = processor as any
 
     } catch (error: any) {
-      console.error('Error starting audio input:', error)
       toast.error(error.message || 'Could not access microphone. Please check permissions.')
       throw error // Re-throw to allow caller to handle
     }
@@ -338,7 +336,6 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
           break
 
         case 'error':
-          console.error('Realtime API error:', event.error)
           toast.error(event.error?.message || 'Interview error occurred')
           break
 
@@ -346,8 +343,8 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
           // Ignore unknown event types
           break
       }
-    } catch (error) {
-      console.error('Error handling realtime event:', error, event)
+    } catch {
+      toast.error('Failed to process interview event.')
     }
   }
 
@@ -410,7 +407,6 @@ export default function AIInterviewQuestion({ question, value, onChange }: AIInt
 
       toast.success('Interview completed! Feedback generated.')
     } catch (error: any) {
-      console.error('Error ending interview:', error)
       toast.error(error.message || 'Failed to complete interview. Please try again.')
       
       // Still save transcript even if feedback generation fails

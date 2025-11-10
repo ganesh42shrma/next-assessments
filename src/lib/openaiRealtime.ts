@@ -1,4 +1,5 @@
 import { AppError } from '@/utils/errorHandler'
+import { logWarn } from '@/lib/logging'
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 const OPENAI_REALTIME_API_URL = 'https://api.openai.com/v1/realtime'
@@ -96,7 +97,7 @@ export async function generateInterviewSystemPrompt(
       questionPrompt: questionPrompt || '',
     })
   } catch (error) {
-    console.warn('Failed to load interview prompt from database, using default:', error)
+    logWarn('Failed to load interview prompt from database, using default', { error })
     // Fallback to default prompts
     const basePrompts = {
       technical: `You are a technical interviewer conducting a technical interview. Your role is to:
@@ -170,7 +171,7 @@ export async function generateInterviewFeedback(
         transcript,
       })
     } catch (error) {
-      console.warn('Failed to load interview feedback prompt from database, using default:', error)
+      logWarn('Failed to load interview feedback prompt from database, using default', { error })
       prompt = `You are an expert interviewer analyzing a candidate's interview transcript. Analyze the following interview transcript and provide feedback.
 
 Interview Type: ${interviewType}
@@ -252,7 +253,7 @@ Return your response as a JSON object with this exact structure:
         evaluation,
       }
     } catch (parseError) {
-      console.error('Failed to parse feedback JSON:', parseError)
+      logWarn('Failed to parse feedback JSON', { parseError })
       throw new AppError('Invalid feedback response format', 500)
     }
   } catch (error: any) {

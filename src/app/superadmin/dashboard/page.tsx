@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 
 interface OrgItem {
   _id: string
@@ -84,7 +85,7 @@ export default function SuperAdminDashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-lg font-medium">Recent Organizations</h2>
-              <a href="/superadmin/organizations" className="text-sm underline">View all</a>
+              <Link href="/superadmin/organizations" className="text-sm underline">View all</Link>
             </div>
             <div className="rounded-lg border divide-y">
               {orgs.length === 0 ? (
@@ -96,7 +97,7 @@ export default function SuperAdminDashboardPage() {
                       <div className="font-medium">{o.name}</div>
                       <div className="text-xs text-muted-foreground">/{o.slug} • {o.memberCount} members</div>
                     </div>
-                    <a href={`/superadmin/organizations/${o._id}`} className="text-sm underline">Manage</a>
+                    <Link href={`/superadmin/organizations/${o._id}`} className="text-sm underline">Manage</Link>
                   </div>
                 ))
               )}
@@ -104,8 +105,8 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="flex gap-3">
-            <a href="/superadmin/organizations" className="rounded-md border px-4 py-2 text-sm">Manage Organizations</a>
-            <a href="/superadmin/admins" className="rounded-md border px-4 py-2 text-sm">Manage Admins</a>
+            <Link href="/superadmin/organizations" className="rounded-md border px-4 py-2 text-sm">Manage Organizations</Link>
+            <Link href="/superadmin/admins" className="rounded-md border px-4 py-2 text-sm">Manage Admins</Link>
           </div>
         </div>
       )}

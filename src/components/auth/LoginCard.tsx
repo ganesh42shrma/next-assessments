@@ -32,7 +32,6 @@ export function LoginCard() {
       const session = await getSession()
       if (session?.user) {
         const role = (session.user as any).role
-        console.log('[Login] User already authenticated, redirecting with role:', role)
         if (role === 'superadmin') {
           router.replace('/superadmin/dashboard')
         } else if (role === 'admin') {
@@ -107,7 +106,6 @@ export function LoginCard() {
             router.push(nextUrl)
           } else {
             const role = session.user.role
-            console.log('[Login] Redirecting user with role:', role)
             if (role === 'superadmin') {
               router.push('/superadmin/dashboard')
             } else if (role === 'admin') {

@@ -2,6 +2,7 @@ import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses'
 import connectDB from '@/lib/db'
 import EmailTemplate from '@/models/EmailTemplate'
 import { AppError } from '@/utils/errorHandler'
+import { logError } from '@/lib/logging'
 
 const sesClient = new SESClient({
   region: process.env.AWS_REGION!,
@@ -45,6 +46,7 @@ export async function sendInviteEmail(
     const result = await sesClient.send(command)
     return result
   } catch (error) {
+    logError('Failed to send invitation email', { error, to, templateKey: 'invite' })
     throw new AppError('Failed to send invitation email', 500)
   }
 }
@@ -67,6 +69,7 @@ export async function sendPasswordResetEmail(to: string, resetLink: string) {
     const result = await sesClient.send(command)
     return result
   } catch (error) {
+    logError('Failed to send password reset email', { error, to })
     throw new AppError('Failed to send password reset email', 500)
   }
 }
@@ -93,6 +96,7 @@ export async function sendEmailVerificationEmail(
     const result = await sesClient.send(command)
     return result
   } catch (error) {
+    logError('Failed to send email verification', { error, to })
     throw new AppError('Failed to send email verification email', 500)
   }
 }
@@ -120,6 +124,7 @@ export async function sendCandidateInviteEmail(
     const result = await sesClient.send(command)
     return result
   } catch (error) {
+    logError('Failed to send candidate invitation email', { error, to })
     throw new AppError('Failed to send candidate invitation email', 500)
   }
 }
@@ -150,8 +155,7 @@ export async function sendResultsEmail(
   name: string,
   assignmentTitle: string,
   score: number,
-  maxScore: number,
-  pdfAttachment?: Buffer
+  maxScore: number
 ) {
   const percentage = Math.round((score / maxScore) * 100)
   
@@ -215,6 +219,7 @@ export async function sendResultsEmail(
     const result = await sesClient.send(command)
     return result
   } catch (error) {
+    logError('Failed to send results email', { error, to, assignmentTitle })
     throw new AppError('Failed to send results email', 500)
   }
 }

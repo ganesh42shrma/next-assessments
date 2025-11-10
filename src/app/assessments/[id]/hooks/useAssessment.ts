@@ -63,7 +63,7 @@ export function useAssessment() {
             router.push(`/results/${state.currentSubmission!._id}`)
           }
         } catch (error) {
-          console.error('Auto-submit on time expiry failed:', error)
+          alert(`Auto-submit failed: ${String(error)}`)
         }
       }
       autoSubmit()

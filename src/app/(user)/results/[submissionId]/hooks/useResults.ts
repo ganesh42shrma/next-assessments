@@ -68,8 +68,7 @@ export function useResults() {
         setIsGrading(false)
         return true // Grading complete
       }
-        } catch (err) {
-          console.error('Error fetching submission:', err)
+    } catch (err) {
           setError('Failed to load results')
       setIsGrading(false)
       return true // Stop polling on error

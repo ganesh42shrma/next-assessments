@@ -14,7 +14,7 @@ export default function UserDashboard() {
   const { data: session, status } = useSession()
   const dispatch = useAppDispatch()
   const { assignments, loading, error } = useAppSelector(state => state.assignments)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     if (status === 'authenticated') {
@@ -32,7 +32,7 @@ export default function UserDashboard() {
 
   if (status === 'loading') {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto px-4 py-6 sm:px-6">
         <div className="flex items-center justify-center h-64">
           <div className="text-lg">Loading...</div>
         </div>
@@ -42,7 +42,7 @@ export default function UserDashboard() {
 
   if (status === 'unauthenticated') {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto px-4 py-6 sm:px-6">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Please log in to view your assessments</h1>
           <Link href="/login">
@@ -114,7 +114,7 @@ export default function UserDashboard() {
 
   if (loading) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto px-4 py-6 sm:px-6">
         <div className="flex items-center justify-center h-64">
           <div className="text-lg">Loading your assessments...</div>
         </div>
@@ -123,7 +123,7 @@ export default function UserDashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto px-4 py-6 sm:px-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold">My Assessments</h1>
         <p className="text-gray-600">View and take your assigned assessments</p>
@@ -156,7 +156,7 @@ export default function UserDashboard() {
             return (
               <Card key={assignment._id} className="hover:shadow-md transition-shadow">
                 <CardHeader>
-                  <div className="flex justify-between items-start">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex-1">
                       <CardTitle className="text-xl">{assignment.title}</CardTitle>
                       {assignment.description && (
@@ -165,7 +165,7 @@ export default function UserDashboard() {
                         </CardDescription>
                       )}
                     </div>
-                    <Badge className={assignmentStatus.color}>
+                    <Badge className={`self-start whitespace-nowrap ${assignmentStatus.color}`}>
                       {assignmentStatus.label}
                     </Badge>
                   </div>
@@ -199,10 +199,10 @@ export default function UserDashboard() {
                     </div>
                   )}
 
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-3">
                     {isAvailable && !isExpired ? (
                       <Link href={`/assessments/${assignment._id}`}>
-                        <Button>
+                        <Button className="w-full sm:w-auto">
                           <Play className="w-4 h-4 mr-2" />
                           Start Assessment
                         </Button>
@@ -211,22 +211,22 @@ export default function UserDashboard() {
                       // Only show "View Results" if results are published
                       (assignment as any).userSubmission?.resultsPublished ? (
                         <Link href={`/results/${assignmentStatus.submissionId || assignment._id}`}>
-                          <Button variant="outline">
+                          <Button variant="outline" className="w-full sm:w-auto">
                             <CheckCircle className="w-4 h-4 mr-2" />
                             View Results
                           </Button>
                         </Link>
                       ) : (
-                        <Button disabled variant="outline">
+                        <Button disabled variant="outline" className="w-full sm:w-auto">
                           Results Pending
                         </Button>
                       )
                     ) : isExpired ? (
-                      <Button disabled variant="outline">
+                      <Button disabled variant="outline" className="w-full sm:w-auto">
                         Expired
                       </Button>
                     ) : (
-                      <Button disabled variant="outline">
+                      <Button disabled variant="outline" className="w-full sm:w-auto">
                         Not Available
                       </Button>
                     )}

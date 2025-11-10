@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerAuthToken } from '@/lib/authToken'
-import { models } from 'mongoose'
+import { models, Types } from 'mongoose'
 import connectDB from '@/lib/db'
 import Submission from '@/models/Submission'
 import Assignment from '@/models/Assignment'
@@ -57,11 +57,17 @@ async function handleGET(request: NextRequest) {
     }
 
     if (assignmentId) {
-      query.assignment = assignmentId
+      if (!Types.ObjectId.isValid(assignmentId)) {
+        throw new AppError('Invalid assignment ID', 400)
+      }
+      query.assignment = new Types.ObjectId(assignmentId)
     }
 
     if (userId) {
-      query.user = userId
+      if (!Types.ObjectId.isValid(userId)) {
+        throw new AppError('Invalid user ID', 400)
+      }
+      query.user = new Types.ObjectId(userId)
     }
 
     if (minScore || maxScore) {

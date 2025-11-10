@@ -30,7 +30,7 @@ export function useAdminAssignments() {
       await dispatch(activateAssignment(assignmentId)).unwrap()
       refetchPage()
     } catch (err) {
-      console.error('Failed to activate assignment:', err)
+      alert('Failed to activate assignment. Please try again.')
     }
   }
 
@@ -39,8 +39,7 @@ export function useAdminAssignments() {
       await dispatch(deleteAssignment(assignmentId)).unwrap()
       refetchPage()
     } catch (err) {
-       
-      console.error('Failed to delete assignment:', err)
+      alert('Failed to delete assignment. Please try again.')
     }
   }
 

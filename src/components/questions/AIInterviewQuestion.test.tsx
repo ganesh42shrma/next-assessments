@@ -30,7 +30,7 @@ Object.defineProperty(navigator, 'mediaDevices', {
       getTracks: () => [{ stop: vi.fn() }],
     }),
   },
-}))
+})
 
 describe('AI Interview Question Component', () => {
   const mockQuestion = {

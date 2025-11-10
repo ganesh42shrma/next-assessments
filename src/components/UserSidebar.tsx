@@ -3,23 +3,56 @@
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { LayoutDashboard, User as UserIcon, LogOut, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  LayoutDashboard,
+  User as UserIcon,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
- 
 
 interface UserSidebarProps {
   className?: string
   onToggle?: (collapsed: boolean) => void
+  onClose?: () => void
+  variant?: 'desktop' | 'mobile'
 }
 
-export default function UserSidebar({ className = '', onToggle }: UserSidebarProps) {
+export const userNavigation = [
+  {
+    name: 'Dashboard',
+    href: '/user/dashboard',
+    icon: LayoutDashboard,
+    match: (pathname: string | null) => pathname === '/user/dashboard',
+  },
+  {
+    name: 'Profile',
+    href: '/user/profile',
+    icon: UserIcon,
+    match: (pathname: string | null) => pathname === '/user/profile',
+  },
+] as const
+
+export default function UserSidebar({
+  className = '',
+  onToggle,
+  onClose,
+  variant = 'desktop',
+}: UserSidebarProps) {
   const { data: session } = useSession()
   const pathname = usePathname()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   const toggleSidebar = () => {
+    if (variant === 'mobile') {
+      onClose?.()
+      return
+    }
+
     const newState = !isCollapsed
     setIsCollapsed(newState)
     onToggle?.(newState)
@@ -46,29 +79,40 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
     }
   }, [session])
 
-  const navigation = [
-    {
-      name: 'Dashboard',
-      href: '/user/dashboard',
-      icon: LayoutDashboard,
-      current: pathname === '/user/dashboard',
-    },
-    {
-      name: 'Profile',
-      href: '/user/profile',
-      icon: UserIcon,
-      current: pathname === '/user/profile',
-    },
-  ]
+  const isMobile = variant === 'mobile'
+  const sidebarWidth = isMobile ? 'w-64' : isCollapsed ? 'w-16' : 'w-64'
 
   return (
-    <div 
-      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} ${className} bg-card border-r border-border`}
+    <div
+      className={`fixed inset-y-0 left-0 z-50 shadow-lg transition-transform duration-300 ${sidebarWidth} ${className} bg-card border-r border-border`}
     >
       <div className="flex h-full flex-col">
         {/* Header with toggle button */}
         <div className="flex h-16 items-center px-4 border-b border-border">
-          {isCollapsed ? (
+          {isMobile ? (
+            <>
+              <div className="flex items-center gap-3 flex-1">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/favicon.ico"
+                    alt="MachineHack Enterprise"
+                    className="w-8 h-8 object-contain"
+                  />
+                </div>
+                <span className="text-lg font-semibold">MachineHack</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                className="p-2 hover:bg-muted"
+                title="Close sidebar"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </>
+          ) : isCollapsed ? (
             <div className="flex justify-center w-full">
               <Button
                 variant="ghost"
@@ -85,9 +129,9 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
               <div className="flex items-center gap-3 flex-1">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src="/favicon.ico" 
-                    alt="MachineHack Enterprise" 
+                  <img
+                    src="/favicon.ico"
+                    alt="MachineHack Enterprise"
                     className="w-8 h-8 object-contain"
                   />
                 </div>
@@ -107,20 +151,26 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-6 space-y-2">
-          {navigation.map((item) => {
+        <nav className="flex-1 px-3 py-6 space-y-2 overflow-y-auto">
+          {userNavigation.map((item) => {
             const Icon = item.icon
+            const current = item.match(pathname || null)
             return (
               <Link
                 key={item.name}
                 href={item.href}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  current ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
-                title={isCollapsed ? item.name : undefined}
+                title={!isMobile && isCollapsed ? item.name : undefined}
+                onClick={() => {
+                  if (isMobile) {
+                    onClose?.()
+                  }
+                }}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                {!isCollapsed && <span>{item.name}</span>}
+                {(!isCollapsed || isMobile) && <span>{item.name}</span>}
               </Link>
             )
           })}
@@ -139,7 +189,7 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
                 </span>
               )}
             </div>
-            {!isCollapsed && (
+            {(!isCollapsed || isMobile) && (
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">
                   {session?.user?.name}
@@ -155,10 +205,15 @@ export default function UserSidebar({ className = '', onToggle }: UserSidebarPro
             variant="outline"
             size="sm"
             onClick={() => signOut({ callbackUrl: '/login' })}
-            title={isCollapsed ? 'Sign Out' : undefined}
+            title={!isMobile && isCollapsed ? 'Sign Out' : undefined}
+            onClickCapture={() => {
+              if (isMobile) {
+                onClose?.()
+              }
+            }}
           >
             <LogOut className="w-4 h-4" />
-            {!isCollapsed && <span className="ml-2">Sign Out</span>}
+            {(!isCollapsed || isMobile) && <span className="ml-2">Sign Out</span>}
           </Button>
         </div>
       </div>

@@ -234,7 +234,6 @@ export function useQuestionForm({ question, onSuccess }: Params) {
       if (typeof window !== 'undefined') {
         alert(message)
       }
-      console.error('Failed to save question:', error)
     }
   }
 

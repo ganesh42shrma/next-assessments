@@ -6,6 +6,7 @@ import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { getTenantFromRequest } from '@/lib/tenant'
 import { withApiLogger } from '@/lib/apiLogger'
+import { logInfo } from '@/lib/logging'
 
 async function handlePATCH(
   request: NextRequest,
@@ -76,7 +77,7 @@ async function handlePATCH(
     const savedSubmission = await Submission.findById(submission._id).lean() as any
     
     // Log for debugging
-    console.log('Publish API - Saved submission:', {
+    logInfo('Publish API - Saved submission', {
       submissionId: savedSubmission?._id?.toString(),
       resultsPublished: savedSubmission?.resultsPublished,
       resultsPublishedAt: savedSubmission?.resultsPublishedAt,

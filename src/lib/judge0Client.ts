@@ -7,6 +7,7 @@ import { buildHarnessJava } from '@/lib/harness/java'
 import { buildHarnessCpp } from '@/lib/harness/cpp'
 import { buildHarnessC } from '@/lib/harness/c'
 import { buildHarnessGo } from '@/lib/harness/go'
+import { logError, logInfo, logWarn } from '@/lib/logging'
 
 // Judge0 Cloud API Configuration
 const JUDGE0_API_KEY = process.env.JUDGE0_API_KEY || process.env.JUDGE0_RAPIDAPI_KEY
@@ -74,7 +75,14 @@ async function executeWithJudge0Cloud(
       const srcPrev = (sourceCode || '').slice(0, 200)
       const stdinPrev = (stdin || '').toString().slice(0, 160)
       const expPrev = (expectedOutput || '').toString().slice(0, 160)
-      console.log(`[Judge0][Cloud][REQ] languageId=${languageId} srcLen=${srcLen} srcPreview="${srcPrev}${srcLen > 200 ? '…' : ''}" stdinPreview="${stdinPrev}${(stdin || '').length > 160 ? '…' : ''}" expectedPreview="${expPrev}${(expectedOutput || '').length > 160 ? '…' : ''}" cpuTimeLimit=${cpuTimeLimit}`)
+      logInfo('[Judge0][Cloud][REQ]', {
+        languageId,
+        sourceLength: srcLen,
+        sourcePreview: `${srcPrev}${srcLen > 200 ? '…' : ''}`,
+        stdinPreview: `${stdinPrev}${(stdin || '').length > 160 ? '…' : ''}`,
+        expectedPreview: `${expPrev}${(expectedOutput || '').length > 160 ? '…' : ''}`,
+        cpuTimeLimit,
+      })
     } catch {}
 
     // Prepare request body according to Judge0 API format
@@ -108,16 +116,14 @@ async function executeWithJudge0Cloud(
     const data = response.data
 
     // Handle both direct response and token-based response
-    let result: Judge0Result
-
     if (data.token) {
       // Asynchronous submission - need to poll (shouldn't happen with wait=true, but handle it)
-      console.warn('[Judge0][Cloud] Received token instead of result. Polling not implemented. Using wait=true is recommended.')
+      logWarn('[Judge0][Cloud] Received token instead of result. Polling not implemented. Using wait=true is recommended.')
       throw new AppError('Asynchronous submission received but polling not implemented. Use wait=true for synchronous execution.', 500)
     }
 
     // Map response to our format
-    result = {
+    const result: Judge0Result = {
       status: {
         id: data.status?.id || (data.stdout ? 3 : 6),
         description: data.status?.description || (data.stdout ? 'Accepted' : 'Runtime Error'),
@@ -132,7 +138,7 @@ async function executeWithJudge0Cloud(
     return result
   } catch (error: any) {
     const details = error?.response?.data || error?.message || 'Unknown error'
-    console.error('Judge0 Cloud API execution error:', details)
+    logError('Judge0 Cloud API execution error', { details })
     
     // Handle specific error cases
     if (error?.response?.status === 401) {
@@ -189,7 +195,7 @@ export async function submitCodeAndWait(
     // Use unified Judge0 Cloud API for all languages
     return await executeWithJudge0Cloud(sourceCode, languageId, stdin, expectedOutput, cpuTimeLimit)
   } catch (error) {
-    console.error('Code execution error:', error)
+    logError('Code execution error', { error })
     // Re-throw AppError as-is, wrap others
     if (error instanceof AppError) {
       throw error
@@ -295,17 +301,30 @@ export function wrapCodeForExecution(
   // Observability: log detected stdin shape and parsed params
   try {
     const preview = (stdin || '').replace(/\s+/g, ' ').slice(0, 120)
-    console.log(`[Judge0][Wrap] lang=${lang} inputKind=${inputKind} stdinPreview="${preview}${stdin.length > 120 ? '…' : ''}"`)
+    logInfo('[Judge0][Wrap] detected input', {
+      language: lang,
+      inputKind,
+      stdinPreview: `${preview}${stdin.length > 120 ? '…' : ''}`,
+    })
     if (inputKind === 'two_params') {
       const aPrev = JSON.stringify(paramA).slice(0, 80)
       const bPrev = JSON.stringify(paramB).slice(0, 80)
-      console.log(`[Judge0][Wrap] two_params a=${aPrev}${JSON.stringify(paramA).length > 80 ? '…' : ''} b=${bPrev}${JSON.stringify(paramB).length > 80 ? '…' : ''}`)
+      logInfo('[Judge0][Wrap] two_params payload', {
+        paramAPreview: `${aPrev}${JSON.stringify(paramA).length > 80 ? '…' : ''}`,
+        paramBPreview: `${bPrev}${JSON.stringify(paramB).length > 80 ? '…' : ''}`,
+      })
     }
     if (inputKind === 'nums_target') {
-      console.log(`[Judge0][Wrap] nums_target nums.len=${nums.length} target=${target}`)
+      logInfo('[Judge0][Wrap] nums_target payload', {
+        numsLength: nums.length,
+        target,
+      })
     }
     if (inputKind === 'array_only') {
-      console.log(`[Judge0][Wrap] array_only arrType=${strs.length ? 'string[]' : 'number[]'} len=${strs.length || nums.length}`)
+      logInfo('[Judge0][Wrap] array_only payload', {
+        arrayType: strs.length ? 'string[]' : 'number[]',
+        length: strs.length || nums.length,
+      })
     }
   } catch {}
 
@@ -759,9 +778,12 @@ export function getSubmissionScore(
       if (normalizedOutput !== normalizedExpected) {
         const outPrev = normalizedOutput.replace(/\s+/g, ' ').slice(0, 160)
         const expPrev = normalizedExpected.replace(/\s+/g, ' ').slice(0, 160)
-        console.log(`[Judge0][Compare] MISMATCH: got="${outPrev}${normalizedOutput.length > 160 ? '…' : ''}" expected="${expPrev}${normalizedExpected.length > 160 ? '…' : ''}"`)
+        logInfo('[Judge0][Compare] MISMATCH', {
+          outputPreview: `${outPrev}${normalizedOutput.length > 160 ? '…' : ''}`,
+          expectedPreview: `${expPrev}${normalizedExpected.length > 160 ? '…' : ''}`,
+        })
       } else {
-        console.log('[Judge0][Compare] Match with expected output')
+        logInfo('[Judge0][Compare] Match with expected output')
       }
     } catch {}
     return normalizedOutput === normalizedExpected ? 1 : 0

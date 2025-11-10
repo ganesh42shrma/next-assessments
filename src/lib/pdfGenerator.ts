@@ -1,4 +1,5 @@
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
+import { logError, logInfo } from '@/lib/logging'
 import type { SubmissionWithDetails } from '@/types/grading'
 
 // Helper function to wrap text
@@ -62,7 +63,7 @@ function drawBox(
 
 export async function generateAssessmentReport(submission: SubmissionWithDetails): Promise<Buffer> {
   try {
-    console.log('Creating enhanced PDF with pdf-lib...')
+    logInfo('Creating enhanced PDF with pdf-lib...')
     
     // Create a new PDF document
     const pdfDoc = await PDFDocument.create()
@@ -653,18 +654,18 @@ export async function generateAssessmentReport(submission: SubmissionWithDetails
     // Serialize the PDF to bytes
     const pdfBytes = await pdfDoc.save()
     
-    console.log('Enhanced PDF generated successfully, size:', pdfBytes.length)
+    logInfo('Enhanced PDF generated successfully', { size: pdfBytes.length })
     
     return Buffer.from(pdfBytes)
   } catch (error) {
-    console.error('Error in PDF generation with pdf-lib:', error)
+    logError('Error in PDF generation with pdf-lib', { error })
     throw error
   }
 }
 
 export async function generateSummaryReport(submissions: SubmissionWithDetails[]): Promise<Buffer> {
   try {
-    console.log('Creating summary PDF with pdf-lib...')
+    logInfo('Creating summary PDF with pdf-lib...')
     
     const pdfDoc = await PDFDocument.create()
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
@@ -738,11 +739,11 @@ export async function generateSummaryReport(submissions: SubmissionWithDetails[]
     drawText(new Date().toLocaleDateString(), 10)
     
     const pdfBytes = await pdfDoc.save()
-    console.log('Summary PDF generated successfully, size:', pdfBytes.length)
+    logInfo('Summary PDF generated successfully', { size: pdfBytes.length })
     
     return Buffer.from(pdfBytes)
   } catch (error) {
-    console.error('Error in summary PDF generation:', error)
+    logError('Error in summary PDF generation', { error })
     throw error
   }
 }

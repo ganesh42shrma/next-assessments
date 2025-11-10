@@ -1,4 +1,5 @@
 import { HfInference } from '@huggingface/inference'
+import { logDebug, logError, logInfo, logWarn } from '@/lib/logging'
 import { AIFeedback, OverallFeedback } from '@/types/grading'
 
 const HUGGINGFACE_API_KEY = process.env.HUGGINGFACE_API_KEY!
@@ -7,6 +8,13 @@ const HUGGINGFACE_MODEL = process.env.HUGGINGFACE_MODEL || 'moonshotai/Kimi-K2-I
 
 // Initialize Hugging Face client
 const hf = new HfInference(HUGGINGFACE_API_KEY)
+
+const CORRECTNESS_VALUES = ['Correct', 'Partially Correct', 'Incorrect'] as const
+type CorrectnessValue = (typeof CORRECTNESS_VALUES)[number]
+
+function isCorrectnessValue(value: string): value is CorrectnessValue {
+  return (CORRECTNESS_VALUES as readonly string[]).includes(value)
+}
 
 export async function gradeResponse(
   question: {
@@ -23,29 +31,80 @@ export async function gradeResponse(
   answer: string
 ): Promise<AIFeedback> {
   try {
-    console.log('Starting AI grading for question type:', question.type)
+    logInfo('Starting AI grading for question', { questionType: question.type })
+    
+    // Validate API key
+    if (!HUGGINGFACE_API_KEY || HUGGINGFACE_API_KEY === '') {
+      logError('❌ HUGGINGFACE_API_KEY is not set or empty')
+      throw new Error('Hugging Face API key is not configured. Please set HUGGINGFACE_API_KEY environment variable.')
+    }
+    
+    // Validate model
+    if (!HUGGINGFACE_MODEL || HUGGINGFACE_MODEL === '') {
+      logError('❌ HUGGINGFACE_MODEL is not set or empty')
+      throw new Error('Hugging Face model is not configured. Please set HUGGINGFACE_MODEL environment variable.')
+    }
+    
+    logInfo(`Using model: ${HUGGINGFACE_MODEL}`)
+    
     const prompt = await createGradingPrompt(question, answer)
-    console.log(`AI prompt chars: ${prompt.length}`)
+    logDebug('AI prompt generated', { promptLength: prompt.length })
     const t0 = Date.now()
     const generatedText = await generateTextWithHF(prompt)
     const durationMs = Date.now() - t0
-    console.log('AI generated text length:', generatedText.length)
-    console.log(`AI generation durationMs: ${durationMs}`)
+    logDebug('AI generated text metadata', {
+      generatedLength: generatedText.length,
+      durationMs,
+    })
     try {
-      console.log('AI raw preview:', generatedText.slice(0, 300))
+      logDebug('AI raw preview', { preview: generatedText.slice(0, 300) })
     } catch {}
     
     const result = parseAIResponse(generatedText, question.maxScore)
-    console.log('AI grading result:', { score: result.score, correctness: result.correctness })
+    logInfo('AI grading result', { score: result.score, correctness: result.correctness })
     return result
   } catch (error) {
-    console.error('AI grading error:', error)
-    console.log('Falling back to basic scoring')
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    const errorStack = error instanceof Error ? error.stack : undefined
+    
+    logError('❌ AI grading error', {
+      questionType: question.type,
+      errorMessage,
+      errorStack,
+      questionPromptPreview: question.prompt.substring(0, 100),
+      answerPreview: answer.substring(0, 100),
+      maxScore: question.maxScore,
+    })
+    logWarn('⚠️ Falling back to basic scoring due to AI service failure')
+    
+    // Log the specific error type for debugging
+    if (errorMessage.includes('API key')) {
+      logError('🔑 API Key Issue: Check HUGGINGFACE_API_KEY environment variable')
+    } else if (errorMessage.includes('model')) {
+      logError('🤖 Model Issue: Check HUGGINGFACE_MODEL environment variable')
+    } else if (errorMessage.includes('timeout') || errorMessage.includes('time')) {
+      logError('⏱️ Timeout Issue: The AI service took too long to respond')
+    } else if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
+      logError('🚦 Rate Limit Issue: Too many requests to the AI service')
+    } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
+      logError('🌐 Network Issue: Unable to reach the AI service')
+    }
+    
     return createFallbackFeedback(question, answer)
   }
 }
 
 async function generateTextWithHF(prompt: string): Promise<string> {
+  // Validate API key before attempting to use it
+  if (!HUGGINGFACE_API_KEY || HUGGINGFACE_API_KEY.trim() === '') {
+    throw new Error('HUGGINGFACE_API_KEY is not set. Please configure the Hugging Face API key in your environment variables.')
+  }
+  
+  // Validate model
+  if (!HUGGINGFACE_MODEL || HUGGINGFACE_MODEL.trim() === '') {
+    throw new Error('HUGGINGFACE_MODEL is not set. Please configure the Hugging Face model in your environment variables.')
+  }
+  
   // Mock mode for local/testing without external calls
   // CRITICAL: Never allow mock mode in production
   const isProduction = process.env.NODE_ENV === 'production'
@@ -101,9 +160,11 @@ async function generateTextWithHF(prompt: string): Promise<string> {
     }
   }
 
-  console.log('Calling Hugging Face chatCompletion with model:', HUGGINGFACE_MODEL)
-  console.log('📝 Prompt source: Database (if updated in admin UI, the updated prompt is used)')
-  console.log(`📝 Prompt length: ${prompt.length} characters`)
+  logInfo('Calling Hugging Face chatCompletion', {
+    model: HUGGINGFACE_MODEL,
+    promptLength: prompt.length,
+  })
+  logInfo('📝 Prompt source: Database (if updated in admin UI, the updated prompt is used)')
   
   try {
     const chatResponse = await hf.chatCompletion({
@@ -119,18 +180,20 @@ async function generateTextWithHF(prompt: string): Promise<string> {
     })
     
     if (chatResponse?.choices?.[0]?.message?.content) {
-      console.log('ChatCompletion successful, response length:', chatResponse.choices[0].message.content.length)
+      logInfo('ChatCompletion successful', {
+        responseLength: chatResponse.choices[0].message.content.length,
+      })
       return chatResponse.choices[0].message.content
     } else {
       throw new Error('No content in chat response')
     }
   } catch (err) {
     const error = err as Error
-    console.log('ChatCompletion failed:', error.message)
+    logWarn('ChatCompletion failed', { errorMessage: error.message })
     
     // Fallback to textGeneration for models that don't support chat
     try {
-      console.log('Trying textGeneration fallback...')
+      logInfo('Trying textGeneration fallback...')
       const gen = await hf.textGeneration({
         model: HUGGINGFACE_MODEL,
         inputs: prompt,
@@ -140,11 +203,13 @@ async function generateTextWithHF(prompt: string): Promise<string> {
           return_full_text: false,
         },
       })
-      console.log('TextGeneration successful, response length:', gen.generated_text?.length || 0)
+      logInfo('TextGeneration successful', {
+        responseLength: gen.generated_text?.length || 0,
+      })
       return gen.generated_text || ''
     } catch (textErr) {
       const textError = textErr as Error
-      console.error('TextGeneration also failed:', textError.message)
+      logError('TextGeneration also failed', { errorMessage: textError.message })
       throw new Error(`All AI generation methods failed: ${textError.message}`)
     }
   }
@@ -179,10 +244,10 @@ export async function createGradingPrompt(
       partialCreditRules: JSON.stringify(rubric.partialCreditRules || {}),
       answer,
     })
-    console.log('✅ Using grading prompt from database (updated prompts will be used)')
+    logInfo('✅ Using grading prompt from database (updated prompts will be used)')
     return prompt
   } catch (error) {
-    console.warn('⚠️ Failed to load grading prompt from database, using default:', error)
+    logWarn('⚠️ Failed to load grading prompt from database, using default', { error })
     // Fallback to default prompt
     return `You are an expert assessment grader. Grade the following answer based on the provided rubric.
 
@@ -235,29 +300,185 @@ function parseAIResponse(generatedText: string, maxScore: number): AIFeedback {
     // Extract JSON from the response
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/)
     if (!jsonMatch) {
-      console.warn('No JSON found in response:', generatedText.substring(0, 200))
+      logWarn('No JSON found in response', {
+        responsePreview: generatedText.substring(0, 200),
+      })
       throw new Error('No JSON found in response')
     }
 
-    const parsed = JSON.parse(jsonMatch[0])
+    let jsonString = jsonMatch[0]
     
-    // Validate required fields
-    if (!parsed.correctness || typeof parsed.score !== 'number') {
-      throw new Error('Invalid response structure')
+    // Try to fix common JSON issues
+    try {
+      // First attempt: parse as-is
+      const parsed = JSON.parse(jsonString)
+      return validateAndNormalizeFeedback(parsed, maxScore)
+    } catch (parseError) {
+      logWarn('⚠️ Initial JSON parse failed, attempting to fix malformed JSON...', {
+        jsonLength: jsonString.length,
+        jsonPreviewStart: jsonString.substring(0, 500),
+        jsonPreviewEnd: jsonString.substring(Math.max(0, jsonString.length - 500)),
+      })
+      
+      // Try to fix common issues:
+      // 1. Unclosed strings in arrays
+      jsonString = jsonString.replace(/"([^"]*)$/gm, '"') // Close unclosed strings
+      
+      // 2. Unclosed arrays
+      const openBrackets = (jsonString.match(/\[/g) || []).length
+      const closeBrackets = (jsonString.match(/\]/g) || []).length
+      if (openBrackets > closeBrackets) {
+        jsonString += ']'.repeat(openBrackets - closeBrackets)
+      }
+      
+      // 3. Unclosed objects
+      const openBraces = (jsonString.match(/\{/g) || []).length
+      const closeBraces = (jsonString.match(/\}/g) || []).length
+      if (openBraces > closeBraces) {
+        jsonString += '}'.repeat(openBraces - closeBraces)
+      }
+      
+      // 4. Remove trailing commas before closing brackets/braces
+      jsonString = jsonString.replace(/,(\s*[}\]])/g, '$1')
+      
+      // 5. Try to extract valid partial JSON by finding the last complete object
+      try {
+        const parsed = JSON.parse(jsonString)
+        return validateAndNormalizeFeedback(parsed, maxScore)
+      } catch (secondError) {
+        // If still failing, try to extract just the essential fields
+        logWarn('⚠️ JSON fix failed, attempting to extract partial data...')
+        
+        // Extract correctness
+        const correctnessMatch = jsonString.match(/"correctness"\s*:\s*"([^"]+)"/i)
+        const correctness = correctnessMatch ? correctnessMatch[1] : 'Incorrect'
+        
+        // Extract score - look for "score": followed by a number (be more flexible with whitespace)
+        // Try multiple patterns to handle different JSON formats
+        let score = 0
+        const scorePatterns = [
+          /"score"\s*:\s*(-?\d+\.?\d*)/i,  // "score": 4 or "score": 4.0
+          /"score"\s*:\s*(-?\d+)/i,        // "score": 4
+          /score\s*:\s*(-?\d+)/i,          // score: 4 (no quotes)
+        ]
+        
+        for (const pattern of scorePatterns) {
+          const scoreMatch = jsonString.match(pattern)
+          if (scoreMatch && scoreMatch[1]) {
+            score = parseInt(scoreMatch[1], 10)
+            if (!isNaN(score)) {
+              logDebug('🔍 Score extraction successful', {
+                pattern: pattern.toString(),
+                match: scoreMatch[0],
+                extractedScore: score,
+              })
+              break
+            }
+          }
+        }
+        
+        if (score === 0) {
+          logWarn('⚠️ Score extraction failed, defaulting to 0', {
+            scoreSnippet: jsonString.substring(
+              Math.max(0, jsonString.indexOf('score') - 50),
+              Math.min(jsonString.length, jsonString.indexOf('score') + 100)
+            ),
+          })
+        }
+        
+        // Extract rationale - handle multi-line strings that may be truncated
+        // Try to find rationale between quotes, handling escaped quotes and newlines
+        const rationalePattern = /"rationale"\s*:\s*"((?:[^"\\]|\\.|\\n)*?)"/is
+        const rationaleMatch = jsonString.match(rationalePattern)
+        let rationale = 'AI feedback generated but response was truncated'
+        if (rationaleMatch && rationaleMatch[1]) {
+          rationale = rationaleMatch[1]
+            .replace(/\\"/g, '"')
+            .replace(/\\n/g, '\n')
+            .replace(/\\r/g, '\r')
+            .replace(/\\t/g, '\t')
+            .replace(/\\\\/g, '\\')
+        } else {
+          // Fallback: try to extract any text after "rationale": until we hit the next field or end
+          const fallbackMatch = jsonString.match(/"rationale"\s*:\s*"([^"]*)/i)
+          if (fallbackMatch && fallbackMatch[1]) {
+            rationale = fallbackMatch[1].replace(/\\"/g, '"').replace(/\\n/g, '\n')
+          }
+        }
+        
+        // Extract suggestions array - be more flexible with parsing
+        let suggestions: string[] = []
+        // Try to find the suggestions array, even if incomplete
+        const suggestionsStart = jsonString.indexOf('"suggestions"')
+        if (suggestionsStart !== -1) {
+          const afterSuggestions = jsonString.substring(suggestionsStart)
+          const arrayStart = afterSuggestions.indexOf('[')
+          if (arrayStart !== -1) {
+            // Find all quoted strings in the suggestions array
+            const arrayContent = afterSuggestions.substring(arrayStart + 1)
+            // Match all complete quoted strings (handles escaped quotes)
+            const suggestionMatches = arrayContent.match(/"((?:[^"\\]|\\.)*)"/g)
+            if (suggestionMatches) {
+              suggestions = suggestionMatches
+                .map(s => s.slice(1, -1)) // Remove quotes
+                .map(s => s.replace(/\\"/g, '"').replace(/\\n/g, '\n').replace(/\\\\/g, '\\'))
+                .filter(s => s.trim().length > 0) // Filter empty strings
+                .slice(0, 10) // Limit to 10 suggestions
+            }
+          }
+        }
+        
+        logInfo('✅ Extracted partial data', {
+          correctness,
+          score,
+          rationaleLength: rationale.length,
+          rationalePreview: rationale.substring(0, 100),
+          suggestionsCount: suggestions.length,
+          suggestionsPreview: suggestions.slice(0, 3),
+          jsonSnippet: jsonString.substring(0, 300),
+        })
+        
+        const normalizedCorrectness: CorrectnessValue = isCorrectnessValue(correctness) ? correctness : 'Incorrect'
+
+        return {
+          correctness: normalizedCorrectness,
+          score: Math.min(Math.max(Math.round(score), 0), maxScore),
+          rationale: rationale || 'AI feedback was generated but the response was truncated. Please review the answer manually.',
+          suggestions: suggestions.length > 0 ? suggestions : ['Review your answer for completeness and clarity'],
+          flaggedIssues: [],
+        }
+      }
     }
-    
-    // Normalize the response
-    const feedback: AIFeedback = {
-      correctness: ['Correct', 'Partially Correct', 'Incorrect'].includes(parsed.correctness)
-        ? parsed.correctness
-        : 'Incorrect',
-      score: Math.min(Math.max(Math.round(parsed.score), 0), maxScore),
-      rationale: parsed.rationale || 'No rationale provided',
-      suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
-      flaggedIssues: Array.isArray(parsed.flaggedIssues) ? parsed.flaggedIssues : [],
-      userImprovementTips: Array.isArray(parsed.userImprovementTips) ? parsed.userImprovementTips : undefined,
-      hrSummary: typeof parsed.hrSummary === 'string' ? parsed.hrSummary : undefined,
-    }
+  } catch (error) {
+    logError('❌ Error parsing AI response', {
+      error,
+      responseStart: generatedText.substring(0, 1000),
+      responseEnd: generatedText.substring(Math.max(0, generatedText.length - 1000)),
+    })
+    throw error
+  }
+}
+
+function validateAndNormalizeFeedback(parsed: any, maxScore: number): AIFeedback {
+  // Validate required fields
+  if (!parsed.correctness || typeof parsed.score !== 'number') {
+    throw new Error('Invalid response structure: missing correctness or score')
+  }
+  
+  // Normalize the response
+  const normalizedCorrectness: CorrectnessValue = isCorrectnessValue(parsed.correctness)
+    ? parsed.correctness
+    : 'Incorrect'
+
+  const feedback: AIFeedback = {
+    correctness: normalizedCorrectness,
+    score: Math.min(Math.max(Math.round(parsed.score), 0), maxScore),
+    rationale: parsed.rationale || 'No rationale provided',
+    suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
+    flaggedIssues: Array.isArray(parsed.flaggedIssues) ? parsed.flaggedIssues : [],
+    userImprovementTips: Array.isArray(parsed.userImprovementTips) ? parsed.userImprovementTips : undefined,
+    hrSummary: typeof parsed.hrSummary === 'string' ? parsed.hrSummary : undefined,
+  }
 
     if (parsed.insights) {
       feedback.insights = {
@@ -271,18 +492,17 @@ function parseAIResponse(generatedText: string, maxScore: number): AIFeedback {
         strengths: Array.isArray(parsed.insights.strengths) ? parsed.insights.strengths : [],
         weaknesses: Array.isArray(parsed.insights.weaknesses) ? parsed.insights.weaknesses : [],
         improvementAreas: Array.isArray(parsed.insights.improvementAreas) ? parsed.insights.improvementAreas : [],
-        complexityEstimate: parsed.insights.complexityEstimate,
-        hallucinationRisk: parsed.insights.hallucinationRisk,
+      complexityEstimate: ['Low', 'Medium', 'High'].includes(parsed.insights.complexityEstimate)
+        ? parsed.insights.complexityEstimate
+        : 'Medium',
+      hallucinationRisk: ['Low', 'Medium', 'High'].includes(parsed.insights.hallucinationRisk)
+        ? parsed.insights.hallucinationRisk
+        : 'Low',
         scoreBreakdown: Array.isArray(parsed.insights.scoreBreakdown) ? parsed.insights.scoreBreakdown : [],
       }
     }
 
     return feedback
-  } catch (error) {
-    console.error('Failed to parse AI response:', error)
-    console.log('Raw response:', generatedText.substring(0, 500))
-    throw error // Re-throw to trigger fallback
-  }
 }
 
 function createFallbackFeedback(
@@ -342,7 +562,7 @@ export async function checkForToxicity(text: string): Promise<string[]> {
 
     return flaggedIssues
   } catch (error) {
-    console.error('Toxicity check failed:', error)
+    logError('Toxicity check failed', { error })
     return [] // Fail silently
   }
 }
@@ -391,19 +611,32 @@ export async function generateOverallFeedback(
       const score = response?.score || 0
       const maxScore = q.maxScore
       const answerPreview = response?.answer ? response.answer.substring(0, 200) : 'No answer provided'
+      const scorePercentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0
       
       let feedbackSummary = ''
       if (response?.aiFeedback) {
-        feedbackSummary = `Feedback: ${response.aiFeedback.rationale}. Strengths: ${response.aiFeedback.insights?.strengths?.join(', ') || 'None'}. Weaknesses: ${response.aiFeedback.insights?.weaknesses?.join(', ') || 'None'}.`
+        // Check if this is fallback feedback (indicates AI service failure)
+        const isFallback = response.aiFeedback.rationale?.includes('fallback') || 
+                          response.aiFeedback.rationale?.includes('unavailability')
+        
+        if (isFallback) {
+          // For fallback feedback, provide basic analysis based on answer and score
+          feedbackSummary = `AI Feedback: ${response.aiFeedback.rationale} (Note: AI service was unavailable, using automated scoring). Score: ${score}/${maxScore} (${scorePercentage}%). Answer length: ${response.answer?.length || 0} characters.`
+        } else {
+          feedbackSummary = `AI Feedback: ${response.aiFeedback.rationale}. Strengths: ${response.aiFeedback.insights?.strengths?.join(', ') || 'None'}. Weaknesses: ${response.aiFeedback.insights?.weaknesses?.join(', ') || 'None'}.`
+        }
       } else if (response?.aiInterviewResult) {
         feedbackSummary = `Interview Feedback: ${response.aiInterviewResult.detailedFeedback}. Communication: ${response.aiInterviewResult.evaluation.communication}/10, Technical: ${response.aiInterviewResult.evaluation.technicalKnowledge}/10, Problem Solving: ${response.aiInterviewResult.evaluation.problemSolving}/10.`
+      } else {
+        // No AI feedback available - provide basic analysis
+        feedbackSummary = `Analysis: Score ${score}/${maxScore} (${scorePercentage}%). Answer provided: ${response?.answer ? 'Yes' : 'No'}. Answer length: ${response?.answer?.length || 0} characters. ${scorePercentage >= 80 ? 'Strong performance.' : scorePercentage >= 60 ? 'Moderate performance.' : 'Needs improvement.'}`
       }
       
       return `Question ${idx + 1} (${q.type}, ${maxScore} pts):
 Type: ${q.type}
 Prompt: ${q.prompt.substring(0, 300)}
 Answer: ${answerPreview}
-Score: ${score}/${maxScore}
+Score: ${score}/${maxScore} (${scorePercentage}%)
 ${feedbackSummary}`
     }).join('\n\n')
 
@@ -418,9 +651,9 @@ ${feedbackSummary}`
         percentage: String(percentage),
         questionSummaries,
       })
-      console.log('✅ Using overall feedback prompt from database (updated prompts will be used)')
+      logInfo('✅ Using overall feedback prompt from database (updated prompts will be used)')
     } catch (error) {
-      console.warn('⚠️ Failed to load overall feedback prompt from database, using default:', error)
+      logWarn('⚠️ Failed to load overall feedback prompt from database, using default', { error })
       prompt = `You are an expert assessment evaluator. Analyze the complete assessment submission and provide comprehensive overall feedback.
 
 ASSESSMENT: ${assignmentTitle}
@@ -442,11 +675,11 @@ Please provide overall assessment feedback in the following JSON format (no addi
 JSON Response:`
     }
 
-    console.log('Generating overall assessment feedback...')
+    logInfo('Generating overall assessment feedback...')
     const t0 = Date.now()
     const generatedText = await generateTextWithHF(prompt)
     const durationMs = Date.now() - t0
-    console.log(`Overall feedback generation durationMs: ${durationMs}`)
+    logDebug('Overall feedback generation completed', { durationMs })
 
     // Parse the response
     let cleaned = generatedText.trim()
@@ -454,7 +687,9 @@ JSON Response:`
     
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/)
     if (!jsonMatch) {
-      console.warn('No JSON found in overall feedback response:', generatedText.substring(0, 200))
+      logWarn('No JSON found in overall feedback response', {
+        responsePreview: generatedText.substring(0, 200),
+      })
       throw new Error('No JSON found in response')
     }
 
@@ -482,7 +717,7 @@ JSON Response:`
 
     return overallFeedback
   } catch (error) {
-    console.error('Error generating overall feedback:', error)
+    logError('Error generating overall feedback', { error })
     // Return fallback feedback
     const percentage = maxTotalScore > 0 ? Math.round((totalScore / maxTotalScore) * 100) : 0
     return {

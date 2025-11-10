@@ -56,8 +56,8 @@ export function useProctoring(options: ProctoringOptions = {}) {
           violationDetails: details,
         }),
       })
-    } catch (error) {
-      console.error('Failed to save violations:', error)
+    } catch {
+      // Ignore save failures silently to avoid disrupting the user
     }
   }
   
@@ -66,8 +66,6 @@ export function useProctoring(options: ProctoringOptions = {}) {
     const newCount = eventsRef.current.length
     setViolations(newCount)
     
-    console.log(`Proctoring violation detected: ${evt.type}, total count: ${newCount}`)
-    
     if (message) toast.warning(message)
     
     // Save violations to backend
@@ -75,7 +73,6 @@ export function useProctoring(options: ProctoringOptions = {}) {
     
     // Check if max violations reached
     if (newCount >= MAX_VIOLATIONS && !hasTriggeredMaxViolations.current) {
-      console.log(`MAX VIOLATIONS REACHED (${newCount}/${MAX_VIOLATIONS}) - triggering auto-submit`)
       hasTriggeredMaxViolations.current = true
       toast.error(`Maximum violations (${MAX_VIOLATIONS}) reached. Assessment will be submitted automatically.`, {
         duration: 5000,
@@ -83,14 +80,12 @@ export function useProctoring(options: ProctoringOptions = {}) {
       
       // Call the callback using the ref to get the latest version
       if (onMaxViolationsRef.current) {
-        console.log('Calling onMaxViolations callback...')
         // Small delay to let toast render
         setTimeout(() => {
-          console.log('Executing onMaxViolations callback now')
           onMaxViolationsRef.current?.()
         }, 1000)
       } else {
-        console.error('onMaxViolations callback is not defined!')
+        toast.error('Unable to auto-submit because no handler is configured.')
       }
     }
   }

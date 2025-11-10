@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -51,7 +50,6 @@ interface Candidate {
 
 export default function AdminSubmissionsPage() {
   const { status } = useSession()
-  const router = useRouter()
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -105,8 +103,8 @@ export default function AdminSubmissionsPage() {
         const candidatesData = await candidatesRes.json()
         setCandidates(candidatesData.users || [])
       }
-    } catch (error) {
-      console.error('Error fetching filter options:', error)
+    } catch {
+      setError('Failed to load filter options')
     } finally {
       setLoadingFilters(false)
     }
@@ -132,8 +130,7 @@ export default function AdminSubmissionsPage() {
       setSubmissions(data.submissions)
       setStats(data.stats)
       setPagination(data.pagination)
-    } catch (error) {
-      console.error('Error fetching submissions:', error)
+    } catch {
       setError('Failed to load submissions')
     } finally {
       setLoading(false)
@@ -165,7 +162,7 @@ export default function AdminSubmissionsPage() {
 
   if (status === 'loading' || loading || loadingFilters) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto px-4 py-6 sm:px-6">
         <div className="flex items-center justify-center h-64">
           <div className="text-lg">Loading submissions...</div>
         </div>
@@ -174,7 +171,7 @@ export default function AdminSubmissionsPage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto px-4 py-6 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold mb-2">Submissions</h1>
         <p className="text-sm text-muted-foreground">View and manage all candidate submissions</p>
@@ -187,7 +184,7 @@ export default function AdminSubmissionsPage() {
       )}
 
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total Submissions</CardDescription>
@@ -240,7 +237,7 @@ export default function AdminSubmissionsPage() {
           </CardHeader>
           <CollapsibleContent>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1 block">Status</label>
                   <Select
@@ -365,13 +362,13 @@ export default function AdminSubmissionsPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>All Submissions</CardTitle>
               <CardDescription>Filtered submissions with pagination</CardDescription>
             </div>
             {pagination.pages > 1 && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button 
                   type="button"
                   variant="outline" 
@@ -488,7 +485,6 @@ export default function AdminSubmissionsPage() {
                                 document.body.removeChild(a)
                               } catch (err: any) {
                                 alert(`Failed to download PDF: ${err.message || 'Unknown error'}`)
-                                console.error('Error downloading PDF:', err)
                               }
                             }}
                           >

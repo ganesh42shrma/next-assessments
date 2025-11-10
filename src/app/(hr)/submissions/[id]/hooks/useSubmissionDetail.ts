@@ -58,7 +58,7 @@ export interface Question {
 
 export function useSubmissionDetail() {
   const params = useParams()
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const [submission, setSubmission] = useState<SubmissionData | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [loading, setLoading] = useState(true)
@@ -72,30 +72,10 @@ export function useSubmissionDetail() {
       if (!response.ok) throw new Error('Failed to fetch submission')
       const data = await response.json()
       
-      // Debug logging for AI feedback
-      console.log('📊 Submission data received:', {
-        totalResponses: data.submission?.responses?.length || 0,
-        responsesWithAiFeedback: data.submission?.responses?.filter((r: any) => r.aiFeedback).length || 0,
-        responsesWithInsights: data.submission?.responses?.filter((r: any) => r.aiFeedback?.insights).length || 0,
-        responseDetails: data.submission?.responses?.map((r: any) => ({
-          questionId: r.questionId,
-          hasAiFeedback: !!r.aiFeedback,
-          hasInsights: !!r.aiFeedback?.insights,
-          aiFeedbackStructure: r.aiFeedback ? {
-            hasCorrectness: !!r.aiFeedback.correctness,
-            hasRationale: !!r.aiFeedback.rationale,
-            hasSuggestions: !!r.aiFeedback.suggestions,
-            hasInsights: !!r.aiFeedback.insights,
-          } : null,
-        })),
-      })
-      
       setSubmission(data.submission)
       setQuestions(data.questions)
-    } catch (err) {
+    } catch {
       setError('Failed to load submission details')
-       
-      console.error('Error fetching submission:', err)
     } finally {
       setLoading(false)
     }
@@ -120,11 +100,8 @@ export function useSubmissionDetail() {
       a.click()
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
-    } catch (err) {
-       
+    } catch {
       alert('Failed to download PDF')
-       
-      console.error('Error downloading PDF:', err)
     }
   }, [submissionId])
 
@@ -134,11 +111,8 @@ export function useSubmissionDetail() {
       if (!response.ok) throw new Error('Failed to send email')
        
       alert('Results email sent successfully')
-    } catch (err) {
-       
+    } catch {
       alert('Failed to send email')
-       
-      console.error('Error sending email:', err)
     }
   }, [submissionId])
 
@@ -159,7 +133,6 @@ export function useSubmissionDetail() {
       }
       
       const data = await response.json()
-      console.log('Publish response:', data)
       
       // Update state with the response data
       setSubmission((prev) => prev ? { 
@@ -172,9 +145,8 @@ export function useSubmissionDetail() {
       await fetchSubmission()
       
       alert(data.message || (newPublishedState ? 'Results published successfully' : 'Results unpublished successfully'))
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update publication status')
-      console.error('Error toggling publish status:', err)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Failed to update publication status')
     }
   }, [submission, submissionId, fetchSubmission])
 
