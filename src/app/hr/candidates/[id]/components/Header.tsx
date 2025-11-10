@@ -9,9 +9,12 @@ import { ArrowLeft, User, Award, CheckCircle, FileText } from 'lucide-react'
 interface Props {
   candidate: { name: string; email: string; role: string; createdAt: string }
   stats: { totalSubmissions: number; averageScore: number; submittedCount: number; maxScore: number } | null
+  backHref?: string
 }
 
-export default function Header({ candidate, stats }: Props) {
+export default function Header({ candidate, stats, backHref }: Props) {
+  const backLink = backHref ?? '/hr/candidates'
+
   return (
     <div className="mb-6 sticky top-0 z-10">
       <div className="flex items-start justify-between gap-6">
@@ -29,7 +32,7 @@ export default function Header({ candidate, stats }: Props) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-3 w-full max-w-2xl">
-          <Link href="/hr/candidates">
+          <Link href={backLink}>
             <Button variant="outline" size="sm" className="hr-btn-secondary">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Candidates

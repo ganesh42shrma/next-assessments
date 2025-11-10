@@ -17,11 +17,23 @@ export default function AdminCandidateProfilePage() {
 
   if (status === 'unauthenticated') { router.push('/login'); return null }
   if (loading) return <LoadingView />
-  if (error || !candidate) return <NotFoundView message={error || 'The requested candidate could not be found.'} />
+  if (error || !candidate) {
+    return (
+      <NotFoundView
+        message={error || 'The requested candidate could not be found.'}
+        backHref="/admin/candidates"
+        backLabel="Return to Admin Candidates"
+      />
+    )
+  }
 
   return (
     <div className="container mx-auto p-6 h-[calc(100vh-4rem)] overflow-hidden flex flex-col">
-      <Header candidate={candidate} stats={stats && { totalSubmissions: stats.totalSubmissions, averageScore: stats.averageScore, submittedCount: stats.submittedCount, maxScore: stats.maxScore }} />
+      <Header
+        candidate={candidate}
+        stats={stats && { totalSubmissions: stats.totalSubmissions, averageScore: stats.averageScore, submittedCount: stats.submittedCount, maxScore: stats.maxScore }}
+        backHref="/admin/candidates"
+      />
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         <Tabs defaultValue="submissions" className="space-y-6 flex-1 flex flex-col min-h-0">
           <TabsList className="grid w-full grid-cols-3 hr-header rounded-lg h-9 p-[3px] sticky top-0 z-40 bg-(--black) text-white">
