@@ -233,7 +233,7 @@ export default function AssessmentPage() {
         />
 
         <div className="flex justify-end">
-          <Button variant="destructive" onClick={() => router.push('/assignments')}>End Test</Button>
+          <Button variant="destructive" onClick={() => router.push('/user/dashboard')}>End Test</Button>
         </div>
       </div>
 

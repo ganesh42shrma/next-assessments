@@ -203,7 +203,7 @@ export default function Fields(p: Props) {
             placeholder="Enter the question prompt or click 'Generate with AI' to create one..."
           />
         ) : (
-          <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
+        <Textarea {...register('prompt')} rows={4} placeholder="Enter the question prompt or click 'Generate with AI' to create one..." />
         )}
         {errors.prompt && <p className="text-red-500 text-sm mt-1">{errors.prompt.message}</p>}
         {questionType && (
