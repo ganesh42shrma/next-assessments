@@ -175,23 +175,26 @@
 }
 
 /* Code block styles - Global styles for all pre/code blocks */
-pre {
+pre,
+.prose pre {
   background-color: #1e293b !important; /* Navy gray/blue */
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;
-  padding: 1rem;
-  overflow-x: auto;
-  margin: 1rem 0;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 0.5rem !important;
+  padding: 1rem !important;
+  overflow-x: auto !important;
+  margin: 1rem 0 !important;
   position: relative;
+  color: #e2e8f0 !important; /* Light gray for better contrast on navy */
 }
 
-pre code {
+pre code,
+.prose pre code {
   background: transparent !important;
-  padding: 0;
-  font-size: 0.875rem;
-  color: #e2e8f0; /* Light gray for better contrast on navy */
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace;
-  display: block;
+  padding: 0 !important;
+  font-size: 0.875rem !important;
+  color: #e2e8f0 !important; /* Light gray for better contrast on navy */
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace !important;
+  display: block !important;
   width: 100%;
 }
 
@@ -321,22 +324,27 @@ code:not(pre code) {
 }
 
 /* Dark mode code block styles - Global */
-.dark pre {
+.dark pre,
+.dark .prose pre {
   background-color: #1e293b !important; /* Navy gray/blue */
 }
 
-.dark pre code {
-  color: #e2e8f0; /* Light gray for better contrast */
+.dark pre code,
+.dark .prose pre code {
+  color: #e2e8f0 !important; /* Light gray for better contrast */
 }
 
 /* Light mode code block styles - Global */
-:not(.dark) pre {
+:not(.dark) pre,
+:not(.dark) .prose pre {
   background-color: #e0e7ff !important; /* Light blue/navy */
-  border-color: #c7d2fe;
+  border-color: #c7d2fe !important;
+  color: #1e293b !important; /* Dark navy for contrast on light background */
 }
 
-:not(.dark) pre code {
-  color: #1e293b; /* Dark navy for contrast on light background */
+:not(.dark) pre code,
+:not(.dark) .prose pre code {
+  color: #1e293b !important; /* Dark navy for contrast on light background */
 }
 
 /* Dark mode code block styles - ProseMirror */

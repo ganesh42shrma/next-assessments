@@ -57,15 +57,15 @@ function PreviewContent() {
   }, [assignmentId, token])
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-background">
       {/* Left: Details */}
-      <div className="relative bg-gray-50/70">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_20rem_at_-10%_-10%,#e5e7eb,transparent),radial-gradient(30rem_20rem_at_120%_10%,#f3f4f6,transparent)]" />
+      <div className="relative bg-muted/30">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_20rem_at_-10%_-10%,hsl(var(--muted)),transparent),radial-gradient(30rem_20rem_at_120%_10%,hsl(var(--muted)),transparent)]" />
         <div className="relative p-6 md:p-10 lg:p-14 w-full h-full flex items-center">
           <div className="w-full max-w-2xl mx-auto">
-            <Card className="shadow-lg border-gray-200/70">
+            <Card className="shadow-lg border-border">
               <CardHeader className="pb-4">
-                <CardTitle className="text-2xl tracking-tight">Assessment preview</CardTitle>
+                <CardTitle className="text-2xl tracking-tight text-foreground">Assessment preview</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 {error && (
@@ -76,14 +76,14 @@ function PreviewContent() {
 
                 {/* Candidate */}
                 <div className="space-y-2">
-                  <div className="text-xs uppercase tracking-wide text-gray-500">Candidate</div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Candidate</div>
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5 rounded-md bg-gray-100 p-2 text-gray-600">
+                    <div className="mt-0.5 rounded-md bg-muted p-2 text-muted-foreground">
                       <UserIcon className="h-4 w-4" />
                     </div>
                     <div className="space-y-0.5">
-                      <div className="text-base font-semibold leading-6">{userInfo?.name || '—'}</div>
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <div className="text-base font-semibold leading-6 text-foreground">{userInfo?.name || '—'}</div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Mail className="h-4 w-4" />
                         <span>{userInfo?.email || '—'}</span>
                       </div>
@@ -93,10 +93,10 @@ function PreviewContent() {
 
                 {/* Assessment */}
                 <div className="space-y-3">
-                  <div className="text-xs uppercase tracking-wide text-gray-500">Assessment</div>
-                  <div className="text-xl font-semibold">{assignment?.title || 'Assessment'}</div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Assessment</div>
+                  <div className="text-xl font-semibold text-foreground">{assignment?.title || 'Assessment'}</div>
                   {assignment?.description && (
-                    <div className="text-sm leading-6 text-gray-700 bg-gray-50 rounded-md p-3 border border-gray-100">
+                    <div className="text-sm leading-6 text-foreground bg-muted rounded-md p-3 border border-border">
                       {assignment.description}
                     </div>
                   )}
@@ -113,7 +113,7 @@ function PreviewContent() {
                 </div>
 
                 {/* Description */}
-                <div className="pt-1 text-sm text-gray-700 leading-6">
+                <div className="pt-1 text-sm text-muted-foreground leading-6">
                   This is your assessment test. Please log in to begin. Your timer starts when you reach the assessment page. Ensure a stable internet connection and avoid closing or refreshing your browser during the test.
                 </div>
               </CardContent>
@@ -124,7 +124,7 @@ function PreviewContent() {
 
       {/* Right: Login */}
       <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-50 via-white to-gray-50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-muted/30 via-background to-muted/30" />
         <div className="relative p-6 md:p-10 lg:p-14 min-h-full flex items-center justify-center">
           <div className="w-full max-w-md">
             <InlineLogin nextUrl={nextUrl} />
@@ -137,7 +137,7 @@ function PreviewContent() {
 
 export default function AssessmentPreviewPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading…</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background text-foreground">Loading…</div>}>
       <PreviewContent />
     </Suspense>
   )
@@ -202,9 +202,9 @@ function InlineLogin({ nextUrl }: { nextUrl: string | null }) {
   }
 
   return (
-    <Card className="border-gray-200/70 shadow-lg">
+    <Card className="border-border shadow-lg">
       <CardHeader className="pb-3">
-        <CardTitle className="text-2xl tracking-tight">Welcome Back</CardTitle>
+        <CardTitle className="text-2xl tracking-tight text-foreground">Welcome Back</CardTitle>
       </CardHeader>
       <CardContent>
         {error && (
@@ -219,17 +219,18 @@ function InlineLogin({ nextUrl }: { nextUrl: string | null }) {
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Email</label>
+            <label className="text-sm font-medium text-foreground">Email</label>
             <Input
               type="email"
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              className="bg-background text-foreground"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Password</label>
+            <label className="text-sm font-medium text-foreground">Password</label>
             <Input
               type="password"
               placeholder="Enter your password"
@@ -237,12 +238,13 @@ function InlineLogin({ nextUrl }: { nextUrl: string | null }) {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
+              className="bg-background text-foreground"
             />
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? 'Signing in…' : 'Sign In'}
           </Button>
-          <div className="text-xs text-gray-500 text-center">
+          <div className="text-xs text-muted-foreground text-center">
             Need help? Contact your recruiter to re-send the setup link.
           </div>
         </form>
