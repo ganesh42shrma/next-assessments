@@ -37,10 +37,11 @@ const consoleFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.printf((info) => {
     const { timestamp, level, message, ...metadata } = info;
+    const messageStr = typeof message === 'string' ? message : String(message);
     
     // For API logs, show detailed information
-    if (message.includes('API Request') || message.includes('API Response') || message.includes('API Error')) {
-      let output = `${timestamp} ${level}: ${message}\n`;
+    if (messageStr.includes('API Request') || messageStr.includes('API Response') || messageStr.includes('API Error')) {
+      let output = `${timestamp} ${level}: ${messageStr}\n`;
       
       // Show method and pathname
       if (metadata.method && metadata.pathname) {
@@ -81,7 +82,9 @@ const consoleFormat = winston.format.combine(
       
       // Show error if available
       if (metadata.error) {
-        output += `  Error: ${metadata.error.message || JSON.stringify(metadata.error)}\n`;
+        const error = metadata.error as any;
+        const errorMessage = error?.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
+        output += `  Error: ${errorMessage}\n`;
       }
       
       // Show IP and user agent
@@ -97,7 +100,7 @@ const consoleFormat = winston.format.combine(
     const metadataStr = Object.keys(metadata).length > 0 
       ? ` ${JSON.stringify(metadata)}` 
       : '';
-    return `${timestamp} ${level}: ${message}${metadataStr}`;
+    return `${timestamp} ${level}: ${messageStr}${metadataStr}`;
   })
 );
 
