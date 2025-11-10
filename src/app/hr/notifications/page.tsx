@@ -75,9 +75,3 @@ export default function HRNotificationsPage() {
     </div>
   )
 }
-
-
-
-
-
-

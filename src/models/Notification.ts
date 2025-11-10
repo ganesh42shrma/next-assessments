@@ -10,7 +10,3 @@ const notificationSchema = new Schema({
 }, { timestamps: true })
 
 export default models.Notification || model('Notification', notificationSchema)
-
-
-
-

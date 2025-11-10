@@ -35,9 +35,70 @@ const logFormat = winston.format.combine(
 const consoleFormat = winston.format.combine(
   winston.format.colorize({ all: true }),
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-  winston.format.printf(
-    (info) => `${info.timestamp} ${info.level}: ${info.message}`
-  )
+  winston.format.printf((info) => {
+    const { timestamp, level, message, ...metadata } = info;
+    
+    // For API logs, show detailed information
+    if (message.includes('API Request') || message.includes('API Response') || message.includes('API Error')) {
+      let output = `${timestamp} ${level}: ${message}\n`;
+      
+      // Show method and pathname
+      if (metadata.method && metadata.pathname) {
+        output += `  ${metadata.method} ${metadata.pathname}`;
+        if (metadata.statusCode) {
+          output += ` [${metadata.statusCode}]`;
+        }
+        if (metadata.duration) {
+          output += ` (${metadata.duration})`;
+        }
+        output += '\n';
+      }
+      
+      // Show user info if available
+      if (metadata.userId || metadata.userEmail || metadata.userRole) {
+        output += `  User: ${metadata.userEmail || metadata.userId || 'N/A'}`;
+        if (metadata.userRole) {
+          output += ` (${metadata.userRole})`;
+        }
+        output += '\n';
+      }
+      
+      // Show request body if available
+      if (metadata.requestBody && Object.keys(metadata.requestBody).length > 0) {
+        output += `  Request: ${JSON.stringify(metadata.requestBody, null, 2).split('\n').join('\n  ')}\n`;
+      }
+      
+      // Show response body if available
+      if (metadata.responseBody && Object.keys(metadata.responseBody).length > 0) {
+        const responseStr = JSON.stringify(metadata.responseBody, null, 2);
+        // Truncate very long responses
+        if (responseStr.length > 500) {
+          output += `  Response: ${responseStr.substring(0, 500)}... (truncated)\n`;
+        } else {
+          output += `  Response: ${responseStr.split('\n').join('\n  ')}\n`;
+        }
+      }
+      
+      // Show error if available
+      if (metadata.error) {
+        output += `  Error: ${metadata.error.message || JSON.stringify(metadata.error)}\n`;
+      }
+      
+      // Show IP and user agent
+      if (metadata.ip || metadata.userAgent) {
+        if (metadata.ip) output += `  IP: ${metadata.ip}\n`;
+        if (metadata.userAgent) output += `  User-Agent: ${metadata.userAgent}\n`;
+      }
+      
+      return output;
+    }
+    
+    // For other logs, show simple format
+    const metadataStr = Object.keys(metadata).length > 0 
+      ? ` ${JSON.stringify(metadata)}` 
+      : '';
+    return `${timestamp} ${level}: ${message}${metadataStr}`;
+  })
 );
 
 // Determine log level based on environment
