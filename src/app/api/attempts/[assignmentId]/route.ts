@@ -71,14 +71,24 @@ async function handleGET(
         assignment: assignmentId,
         submittedAt: { $ne: null },
       })
-        .sort({ attemptNumber: -1 })
-        .lean()
+        .sort({ attemptNumber: -1, createdAt: -1 })
+        .lean() as any
 
       if (submittedSubmission) {
-        // User has already submitted - they need admin to allow retake
-        throw new AppError(
-          'You have already completed this assessment. Please contact your administrator to request a retake.',
-          400
+        apiLogger.info('User attempted to restart completed assessment', {
+          assignmentId,
+          userId: token?.sub,
+          submissionId: submittedSubmission._id,
+        })
+
+        // User has already submitted - return info so frontend can redirect to results
+        return NextResponse.json(
+          {
+            error: 'You have already completed this assessment. Please contact your administrator to request a retake.',
+            submissionId: submittedSubmission._id,
+            status: 'completed',
+          },
+          { status: 409 }
         )
       }
 

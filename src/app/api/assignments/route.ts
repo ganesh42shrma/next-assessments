@@ -72,7 +72,9 @@ async function handleGET(request: NextRequest) {
       const submissions = await Submission.find({
         user: token.sub,
         assignment: { $in: assignmentIds },
-      }).select('_id assignment submittedAt resultsPublished')
+      })
+        .select('_id assignment submittedAt resultsPublished attemptNumber createdAt')
+        .sort({ attemptNumber: -1, createdAt: -1 })
 
       const submissionMap = new Map(
         submissions.map(s => [s.assignment.toString(), { 

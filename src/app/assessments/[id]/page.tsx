@@ -97,7 +97,7 @@ export default function AssessmentPage() {
     return null
   }
 
-  if (state.error) {
+  if (state.error && !state.completedSubmissionId) {
     return (
       <div className="container mx-auto p-6">
         <Alert variant="destructive">
@@ -109,6 +109,16 @@ export default function AssessmentPage() {
   }
 
   if (!state.currentSubmission) {
+    if (state.completedSubmissionId) {
+      return (
+        <div className="container mx-auto p-6">
+          <div className="flex items-center justify-center h-64">
+            <div className="text-lg">Redirecting to your results...</div>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="container mx-auto p-6">
         <div className="text-center">
@@ -122,7 +132,7 @@ export default function AssessmentPage() {
   }
 
   // Check if already submitted - show loading while redirecting (redirect happens in useEffect)
-  if (state.currentSubmission.submittedAt) {
+  if (state.currentSubmission?.submittedAt) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center h-64">

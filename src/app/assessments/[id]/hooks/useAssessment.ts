@@ -39,6 +39,12 @@ export function useAssessment() {
   }, [state.currentSubmission, router])
 
   useEffect(() => {
+    if (state.completedSubmissionId) {
+      router.replace(`/results/${state.completedSubmissionId}`)
+    }
+  }, [state.completedSubmissionId, router])
+
+  useEffect(() => {
     if (state.timeRemaining > 0) {
       const timer = setInterval(() => {
         dispatch(decrementTime())

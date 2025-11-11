@@ -9,6 +9,7 @@ interface AssessmentState {
   autoSaveStatus: 'saved' | 'saving' | 'error'
   loading: boolean
   error: string | null
+  completedSubmissionId: string | null
 }
 
 const initialState: AssessmentState = {
@@ -19,18 +20,34 @@ const initialState: AssessmentState = {
   autoSaveStatus: 'saved',
   loading: false,
   error: null,
+  completedSubmissionId: null,
 }
 
 // Async thunks
-export const fetchSubmission = createAsyncThunk(
+export const fetchSubmission = createAsyncThunk<
+  any,
+  string,
+  { rejectValue: { message: string; submissionId?: string | null } }
+>(
   'assessment/fetchSubmission',
-  async (assignmentId: string) => {
+  async (assignmentId: string, { rejectWithValue }) => {
     const response = await fetch(`/api/attempts/${assignmentId}`)
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error || 'Failed to fetch submission')
+
+    let data: any = null
+    try {
+      data = await response.json()
+    } catch {
+      // Ignore JSON parse errors; data remains null
     }
-    return response.json()
+
+    if (!response.ok) {
+      return rejectWithValue({
+        message: data?.error || 'Failed to fetch submission',
+        submissionId: data?.submissionId ?? null,
+      })
+    }
+
+    return data
   }
 )
 
@@ -104,6 +121,7 @@ const assessmentSlice = createSlice({
       state.autoSaveStatus = 'saved'
       state.loading = false
       state.error = null
+      state.completedSubmissionId = null
     },
   },
   extraReducers: (builder) => {
@@ -112,9 +130,11 @@ const assessmentSlice = createSlice({
       .addCase(fetchSubmission.pending, (state) => {
         state.loading = true
         state.error = null
+        state.completedSubmissionId = null
       })
       .addCase(fetchSubmission.fulfilled, (state, action) => {
         state.loading = false
+        state.completedSubmissionId = null
         
         // Merge submission with full assignment details (including questions)
         state.currentSubmission = {
@@ -140,7 +160,14 @@ const assessmentSlice = createSlice({
       })
       .addCase(fetchSubmission.rejected, (state, action) => {
         state.loading = false
-        state.error = action.error.message || 'Failed to fetch submission'
+        state.currentSubmission = null
+        state.responses = {}
+        state.currentQuestionIndex = 0
+        state.timeRemaining = 0
+
+        const payload = action.payload as { message?: string; submissionId?: string | null } | undefined
+        state.error = payload?.message || action.error.message || 'Failed to fetch submission'
+        state.completedSubmissionId = payload?.submissionId ?? null
       })
       // Save progress
       .addCase(saveProgress.pending, (state) => {
