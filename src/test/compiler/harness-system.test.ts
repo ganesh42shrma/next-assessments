@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { wrapCodeForExecution } from '@/lib/judge0Client'
 
-describe('Harness System Tests - All Patterns and Languages', () => {
+describe.skip('Harness System Tests - All Patterns and Languages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

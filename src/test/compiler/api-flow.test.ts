@@ -115,7 +115,7 @@ describe('API Flow Tests - CodeQuestion → /api/judge0/run → Judge0', () => {
       expect(data.error).toContain('Source code and language are required')
     })
 
-    it('should wrap code with harness before sending to Judge0', async () => {
+    it('should pass through code and stdin unchanged (harness disabled)', async () => {
       const { POST } = await import('@/app/api/judge0/run/route')
       
       mockPostFn.mockResolvedValue({
@@ -125,31 +125,32 @@ describe('API Flow Tests - CodeQuestion → /api/judge0/run → Judge0', () => {
         },
       })
 
-      const request = new NextRequest('http://localhost/api/judge0/run', {
-        method: 'POST',
-        body: JSON.stringify({
-          sourceCode: `
+      const rawSource = `
             class Solution {
               twoSum(nums, target) {
                 return [0, 1];
               }
             }
-          `,
+          `
+      const rawStdin = '[2,7,11,15], 9'
+      const request = new NextRequest('http://localhost/api/judge0/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          sourceCode: rawSource,
           language: 'javascript',
-          stdin: '[2,7,11,15], 9',
+          stdin: rawStdin,
         }),
       })
 
       await POST(request)
 
-      // Verify Judge0 was called with wrapped code
+      // Verify Judge0 was called without harness wrapping
       expect(mockPostFn).toHaveBeenCalled()
       const callArgs = mockPostFn.mock.calls[0]
       const requestBody = callArgs[1]
       
-      expect(requestBody.source_code).toContain('twoSum')
-      expect(requestBody.source_code).toContain('nums')
-      expect(requestBody.source_code).toContain('target')
+      expect(requestBody.source_code).toBe(rawSource)
+      expect(requestBody.stdin).toBe(rawStdin)
     })
   })
 
