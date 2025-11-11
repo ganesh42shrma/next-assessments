@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Play, Clock, CheckCircle, XCircle, ChevronLeft } from 'lucide-react'
+import { Play, Clock, CheckCircle, XCircle, ArrowLeft, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false })
@@ -39,6 +39,7 @@ export default function AdminCodeTesterPage() {
   const [isRunning, setIsRunning] = useState(false)
   const [testResults, setTestResults] = useState<Array<{ pass: boolean; name: string; stdout?: string; stderr?: string; time?: string }>>([])
   const [entryFn, setEntryFn] = useState<string>('')
+  const [isGeneratingSolution, setIsGeneratingSolution] = useState(false)
   const detectedFns = useMemo(() => {
     // naive extraction for selector: class Solution methods and top-level functions
     const names = new Set<string>()
@@ -131,6 +132,30 @@ export default function AdminCodeTesterPage() {
     }
   }
 
+  const generateAISolution = async () => {
+    if (!selectedLang || !questionId) return
+    setIsGeneratingSolution(true)
+    try {
+      const response = await fetch(`/api/admin/questions/${questionId}/generate-solution`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: selectedLang }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to generate solution')
+      }
+      if (data.solution) {
+        // Update the code in the editor
+        setCodeByLang(prev => ({ ...prev, [selectedLang]: data.solution }))
+      }
+    } catch (error: any) {
+      alert(`Failed to generate solution: ${error.message || 'Unknown error'}`)
+    } finally {
+      setIsGeneratingSolution(false)
+    }
+  }
+
   const getLanguageColor = (lang: string) => {
     const colors = { python: 'bg-muted text-foreground', javascript: 'bg-muted text-foreground', java: 'bg-muted text-foreground', cpp: 'bg-muted text-foreground', csharp: 'bg-muted text-foreground' }
     return colors[lang?.toLowerCase() as keyof typeof colors] || 'bg-muted text-foreground'
@@ -144,11 +169,14 @@ export default function AdminCodeTesterPage() {
     <div className="h-screen overflow-hidden flex flex-col">
       {/* Header area */}
       <div className="flex-shrink-0 px-4 md:px-6 pt-4">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/questions" className="inline-flex items-center text-sm text-blue-600">
-            <ChevronLeft className="w-4 h-4 mr-1" /> Back to questions
-          </Link>
+        <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">Admin Code Tester</h1>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/admin/questions">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to questions
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -158,25 +186,27 @@ export default function AdminCodeTesterPage() {
           {/* Left pane scrolls */}
           <div className="space-y-4 pr-2 overflow-auto">
             <div className="text-lg font-medium whitespace-pre-wrap">{question.prompt}</div>
-            <div>
-              {languageConfigs.map((cfg) => (
-                (cfg.exampleInput || cfg.exampleOutput) ? (
-                  <div key={cfg.language} className="mb-3">
-                    <div className="text-sm font-medium">Example ({cfg.language.toUpperCase()})</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
-                      <div>
-                        <div className="text-xs text-gray-600 mb-1">Input</div>
-                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleInput || '-'}</pre>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-600 mb-1">Expected Output</div>
-                        <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{cfg.exampleOutput || '-'}</pre>
-                      </div>
+            {/* Show single Example section using first language config with example data */}
+            {(() => {
+              const exampleConfig = languageConfigs.find(cfg => cfg.exampleInput || cfg.exampleOutput)
+              if (!exampleConfig) return null
+              return (
+                <div className="mb-3">
+                  <div className="text-sm font-medium">Example</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                    <div>
+                      <div className="text-xs text-gray-600 mb-1">Input</div>
+                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{exampleConfig.exampleInput || '-'}</pre>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-600 mb-1">Expected Output</div>
+                      <pre className="bg-gray-50 p-2 rounded text-xs whitespace-pre-wrap">{exampleConfig.exampleOutput || '-'}</pre>
                     </div>
                   </div>
-                ) : null
-              ))}
-            </div>
+                </div>
+              )
+            })()}
+            {/* Test Cases - shown only for admin tester */}
             <div>
               <div className="text-sm font-medium mb-2">All Test Cases ({selectedLang.toUpperCase()})</div>
               <div className="space-y-2">
@@ -203,8 +233,8 @@ export default function AdminCodeTesterPage() {
             </div>
           </div>
 
-          {/* Right pane - editor fills height */}
-          <div className="space-y-2 flex flex-col h-full min-h-0">
+          {/* Right pane - editor with fixed height */}
+          <div className="space-y-2 flex flex-col">
             <div className="flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Badge className={getLanguageColor(selectedLang)}>{selectedLang.toUpperCase()}</Badge>
@@ -228,9 +258,9 @@ export default function AdminCodeTesterPage() {
                 ))}
               </select>
             </div>
-            <div className="border rounded overflow-hidden flex-1 min-h-0">
+            <div className="border rounded overflow-hidden" style={{ height: '400px', maxHeight: '400px' }}>
               <MonacoEditor
-                height="100%"
+                height="400px"
                 language={selectedLang === 'cpp' ? 'cpp' : selectedLang}
                 value={code}
                 onChange={handleCodeChange}
@@ -239,6 +269,23 @@ export default function AdminCodeTesterPage() {
               />
             </div>
             <div className="flex gap-2 mt-2 flex-shrink-0">
+              <Button 
+                onClick={generateAISolution} 
+                disabled={isGeneratingSolution || !selectedLang}
+                variant="outline"
+              >
+                {isGeneratingSolution ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Get AI Solution
+                  </>
+                )}
+              </Button>
               <Button onClick={runAllTests} disabled={isRunning || !code.trim()}>
                 {isRunning ? (
                   <>

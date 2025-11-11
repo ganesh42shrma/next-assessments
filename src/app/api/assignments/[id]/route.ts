@@ -160,7 +160,12 @@ async function handlePATCH(
             user.name,
             updatedAssignment!.title,
             loginLink,
-            resetToken
+            resetToken,
+            {
+              duration: updatedAssignment!.duration,
+              description: updatedAssignment!.description,
+              expiresAt: updatedAssignment!.expiresAt,
+            }
           )
           
           apiLogger.debug('Invite email sent', {

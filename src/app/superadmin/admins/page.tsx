@@ -88,7 +88,7 @@ export default function SuperAdminAdminsPage() {
           <input className="rounded border px-3 py-2" placeholder="Name" value={name} onChange={e => setName(e.target.value)} required />
           <input className="rounded border px-3 py-2" placeholder="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
           <input className="rounded border px-3 py-2" placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
-          <button disabled={creating} className="rounded border px-3 py-2 bg-black text-white">{creating ? 'Creating...' : 'Create'}</button>
+          <button disabled={creating} className="rounded border px-3 py-2 bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90 disabled:opacity-50">{creating ? 'Creating...' : 'Create'}</button>
         </form>
       </div>
 

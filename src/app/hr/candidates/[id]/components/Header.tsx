@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,20 +8,40 @@ import Link from 'next/link'
 import { ArrowLeft, User, Award, CheckCircle, FileText } from 'lucide-react'
 
 interface Props {
-  candidate: { name: string; email: string; role: string; createdAt: string }
+  candidate: { _id?: string; name: string; email: string; role: string; createdAt: string; avatarUrl?: string | null }
   stats: { totalSubmissions: number; averageScore: number; submittedCount: number; maxScore: number } | null
   backHref?: string
+}
+
+function generateDicebearAvatar(seed: string, size = 64) {
+  const base = 'https://api.dicebear.com/9.x/thumbs/svg'
+  const params = new URLSearchParams({ seed: encodeURIComponent(seed), size: String(size) })
+  return `${base}?${params.toString()}`
 }
 
 export default function Header({ candidate, stats, backHref }: Props) {
   const backLink = backHref ?? '/hr/candidates'
 
+  // Generate avatar URL - use avatarUrl from DB if available, otherwise generate from email or _id
+  const avatarUrl = useMemo(() => {
+    if (candidate.avatarUrl) {
+      return candidate.avatarUrl
+    }
+    const seed = candidate.email || candidate._id || 'user'
+    return generateDicebearAvatar(seed, 64)
+  }, [candidate.avatarUrl, candidate.email, candidate._id])
+
   return (
     <div className="mb-6 sticky top-0 z-10">
       <div className="flex items-start justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center">
-            <User className="w-8 h-8 text-gray-600" />
+          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt={candidate.name} className="w-16 h-16 object-cover" />
+            ) : (
+              <User className="w-8 h-8 text-muted-foreground" />
+            )}
           </div>
           <div>
             <h1 className="text-3xl font-bold hr-text-primary">{candidate.name}</h1>

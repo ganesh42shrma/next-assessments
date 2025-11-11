@@ -75,7 +75,12 @@ async function handlePOST(
           user.name,
           assignment.title,
           loginLink,
-          resetToken
+          resetToken,
+          {
+            duration: assignment.duration,
+            description: assignment.description,
+            expiresAt: assignment.expiresAt,
+          }
         )
 
         // Track email sent

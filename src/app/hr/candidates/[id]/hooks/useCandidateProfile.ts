@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useParams, useRouter } from 'next/navigation'
 
-export interface Candidate { _id: string; name: string; email: string; role: string; createdAt: string }
+export interface Candidate { _id: string; name: string; email: string; role: string; createdAt: string; avatarUrl?: string | null }
 export interface Question { _id: string; prompt: string; type: string; maxScore: number; options?: string[]; answerKey?: string }
 export interface Assignment { _id: string; title: string; duration: number; questions: Question[] }
 export interface AIFeedback { correctness: 'Correct' | 'Partially Correct' | 'Incorrect'; score: number; rationale: string; suggestions: string[]; flaggedIssues: string[] }

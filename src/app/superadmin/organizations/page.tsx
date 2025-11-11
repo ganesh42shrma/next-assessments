@@ -82,7 +82,7 @@ export default function SuperAdminOrganizationsPage() {
           <input className="rounded border px-3 py-2" placeholder="Slug" value={slug} onChange={e => setSlug(e.target.value)} required />
           <input className="rounded border px-3 py-2" placeholder="Domain (optional)" value={domain} onChange={e => setDomain(e.target.value)} />
           <input className="rounded border px-3 py-2" placeholder="Owner admin email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} required />
-          <button disabled={creating} className="rounded border px-3 py-2 bg-black text-white">{creating ? 'Creating...' : 'Create'}</button>
+          <button disabled={creating} className="rounded border px-3 py-2 bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90 disabled:opacity-50">{creating ? 'Creating...' : 'Create'}</button>
         </form>
       </div>
 

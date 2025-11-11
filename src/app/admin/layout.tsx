@@ -69,7 +69,6 @@ export default function AdminLayout({
         <DashboardHeader
           title="Admin Dashboard"
           description="Manage questions and assignments"
-          onSettingsClick={() => router.push('/admin/settings')}
           onProfileClick={() => router.push('/admin/profile')}
           onMenuClick={() => setMobileSidebarOpen(true)}
         >

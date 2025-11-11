@@ -51,7 +51,7 @@
   /* Black accent tokens */
   --black: #1D1D1F;
   --black-dark: #111111;
-  --black-foreground: #00CC00;
+  --black-foreground: #FFFFFF;
 
   --background: #FFFFFF;
   --foreground: #1D1D1F;
@@ -116,6 +116,10 @@
   --border: #2A2A2A;
   --input: #2A2A2A;
   --ring: #E5E7EB;
+  /* Black button colors for dark theme - use lighter background */
+  --black: #2A2A2A;
+  --black-dark: #1F1F1F;
+  --black-foreground: #F5F5F5;
   --chart-1: var(--primary);
   --chart-2: #F5F5F5;
   --chart-3: #9CA3AF;

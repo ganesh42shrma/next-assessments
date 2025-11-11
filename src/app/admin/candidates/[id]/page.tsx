@@ -36,10 +36,10 @@ export default function AdminCandidateProfilePage() {
       />
       <div className="flex-1 overflow-hidden flex flex-col min-h-0">
         <Tabs defaultValue="submissions" className="space-y-6 flex-1 flex flex-col min-h-0">
-          <TabsList className="grid w-full grid-cols-3 hr-header rounded-lg h-9 p-[3px] sticky top-0 z-40 bg-(--black) text-white">
-            <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="submissions">Submissions</TabsTrigger>
-            <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="analysis">AI Analysis</TabsTrigger>
-            <TabsTrigger className="text-white data-[state=active]:bg-white data-[state=active]:text-(--black) data-[state=active]:shadow-sm" value="questions">Question Types</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 rounded-lg h-9 p-[3px] sticky top-0 z-40 bg-muted">
+            <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="submissions">Submissions</TabsTrigger>
+            <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="analysis">AI Analysis</TabsTrigger>
+            <TabsTrigger className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm" value="questions">Question Types</TabsTrigger>
           </TabsList>
           <TabsContent value="submissions" className="space-y-4 flex-1 overflow-auto min-h-0">
             <Card>

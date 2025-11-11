@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { ReactNode } from 'react'
-import { Settings, User, Bell, Menu } from 'lucide-react'
+import { User, Bell, Menu } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 interface DashboardHeaderProps {
@@ -96,17 +96,6 @@ export default function DashboardHeader({
                     {notificationCount > 9 ? '9+' : notificationCount}
                   </span>
                 )}
-              </button>
-            )}
-            
-            {/* Settings */}
-            {onSettingsClick && (
-              <button
-                type="button"
-                onClick={onSettingsClick}
-                className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-              >
-                <Settings className="w-4 h-4" />
               </button>
             )}
             

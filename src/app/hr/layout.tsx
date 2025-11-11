@@ -85,7 +85,6 @@ export default function HRLayout({
         <DashboardHeader
           title="HR Dashboard"
           description="Manage candidates and submissions"
-          onSettingsClick={() => router.push('/hr/settings')}
           onProfileClick={() => router.push('/hr/profile')}
           onMenuClick={() => setMobileSidebarOpen(true)}
         >

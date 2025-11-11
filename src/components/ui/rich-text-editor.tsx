@@ -20,7 +20,7 @@ import {
   Redo,
   Quote,
 } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { ImageUploadModal } from '@/components/ui/image-upload-modal'
 import {
@@ -94,6 +94,13 @@ export function RichTextEditor({
       },
     },
   })
+
+  // Update editor content when content prop changes externally
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content)
+    }
+  }, [content, editor])
 
   const handleImageInsert = useCallback((url: string) => {
     if (url && editor) {

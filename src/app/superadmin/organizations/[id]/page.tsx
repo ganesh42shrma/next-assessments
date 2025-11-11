@@ -136,8 +136,8 @@ export default function SuperAdminOrgDetailPage() {
                 disabled={saving || !isDirty}
                 className={`rounded border px-4 py-2 text-sm ${
                   saving || !isDirty
-                    ? 'bg-gray-300 text-gray-700 cursor-not-allowed'
-                    : 'bg-black text-white hover:opacity-90'
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : 'bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90'
                 }`}
               >
                 {saving ? 'Saving...' : 'Save Changes'}

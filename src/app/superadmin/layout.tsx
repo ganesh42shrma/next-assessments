@@ -60,7 +60,6 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <DashboardHeader
           title="Super Admin"
           description="Manage organizations and admins"
-          onSettingsClick={() => router.push('/superadmin/dashboard')}
           onProfileClick={() => router.push('/superadmin/dashboard')}
           onMenuClick={() => setMobileSidebarOpen(true)}
         >

@@ -9,3 +9,4 @@ export function gradeMCQ(question: any, answer: string): number {
   return normalizedAnswer === normalizedKey ? question.maxScore : 0
 }
 
+

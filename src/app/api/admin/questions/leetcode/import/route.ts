@@ -7,6 +7,7 @@ import { convertLeetCodeToQuestion } from '@/lib/services/leetcodeConverter'
 import { AppError, handleError } from '@/utils/errorHandler'
 import { ROLES } from '@/utils/constants'
 import { withApiLogger, apiLogger } from '@/lib/apiLogger'
+import { getTenantFromRequest } from '@/lib/tenant'
 
 async function handlePOST(request: NextRequest) {
   try {
@@ -17,6 +18,12 @@ async function handlePOST(request: NextRequest) {
       throw new AppError('Unauthorized', 401)
     }
 
+    // Get tenant context
+    const tenant = await getTenantFromRequest(request)
+    if (!tenant) {
+      throw new AppError('Invalid organization', 403)
+    }
+
     const body = await request.json()
     const { titleSlug, languagePreference } = body
 
@@ -24,10 +31,11 @@ async function handlePOST(request: NextRequest) {
       throw new AppError('titleSlug is required', 400)
     }
 
-    // Check if problem already imported
+    // Check if problem already imported (within the same organization)
     const existing = await Question.findOne({
       leetCodeTitleSlug: titleSlug,
       isLeetCodeImported: true,
+      organization: tenant.organizationId,
     })
 
     if (existing) {
@@ -55,6 +63,7 @@ async function handlePOST(request: NextRequest) {
     const question = await Question.create({
       ...questionData,
       createdBy: token.sub, // user ID from token
+      organization: tenant.organizationId, // organization from tenant context
     })
     
     apiLogger.info('LeetCode problem imported', {
@@ -62,6 +71,7 @@ async function handlePOST(request: NextRequest) {
       titleSlug,
       title: question.title,
       createdBy: token.sub,
+      organizationId: tenant.organizationId,
     })
 
     return NextResponse.json({

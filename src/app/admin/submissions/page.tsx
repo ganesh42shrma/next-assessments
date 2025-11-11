@@ -450,7 +450,7 @@ export default function AdminSubmissionsPage() {
                           <Button 
                             type="button"
                             size="sm" 
-                            className="bg-black text-white hover:bg-black/90"
+                            className="bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90"
                             asChild 
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -462,7 +462,7 @@ export default function AdminSubmissionsPage() {
                           <Button 
                             type="button"
                             size="sm" 
-                            className="bg-black text-white hover:bg-black/90"
+                            className="bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90"
                             onClick={async (e) => { 
                               e.stopPropagation()
                               try {
@@ -494,7 +494,7 @@ export default function AdminSubmissionsPage() {
                           <Button 
                             type="button"
                             size="sm" 
-                            className="bg-black text-white hover:bg-black/90"
+                            className="bg-[var(--black)] text-[var(--black-foreground)] hover:opacity-90"
                             onClick={(e) => { 
                               e.stopPropagation()
                               fetch(`/api/admin/submissions/${submission._id}/send-email`, { method: 'POST' }) 
