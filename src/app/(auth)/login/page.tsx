@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { LoginCard } from '@/components/auth/LoginCard'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
@@ -11,7 +13,7 @@ export default function LoginPage() {
         </div>
       }
     >
-      <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-background via-muted/50 to-muted dark:from-black dark:via-neutral-950 dark:to-neutral-900 text-foreground">
+      <div className="relative min-h-screen w-full overflow-y-scroll overflow-x-hidden scrollbar-hidden bg-gradient-to-br from-background via-muted/50 to-muted dark:from-black dark:via-neutral-950 dark:to-neutral-900 text-foreground">
         <div className="relative z-10 flex min-h-screen flex-col">
           <header className="w-full border-b border-border bg-background/80 dark:bg-black/40 backdrop-blur-md">
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-center sm:gap-4 sm:px-6 sm:py-8 md:py-10 lg:flex-row lg:items-center lg:justify-between lg:text-left">
@@ -57,13 +59,117 @@ export default function LoginPage() {
             </div>
           </main>
 
-          <footer className="border-t border-border bg-background/80 dark:bg-black/40 backdrop-blur-md">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4 text-center text-xs text-muted-foreground sm:px-6 sm:py-6 sm:text-sm md:flex-row md:items-center md:justify-between md:text-left">
-              <span>&copy; {new Date().getFullYear()} MachineHack. All rights reserved.</span>
-              <div className="flex flex-wrap justify-center gap-3 sm:gap-4 md:justify-end">
-                <a href="/privacy" className="transition-colors hover:text-foreground">Privacy</a>
-                <a href="/terms" className="transition-colors hover:text-foreground">Terms</a>
-                <a href="mailto:support@machinehack.com" className="transition-colors hover:text-foreground">Support</a>
+          <footer className="mt-auto border-t border-border bg-background/80 dark:bg-black/40 backdrop-blur-md">
+            <div className="container mx-auto px-4 sm:px-6 py-12">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="relative h-8 w-8">
+                      <Image
+                        src="/favicon.ico"
+                        alt="MachineHack favicon"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                    <div className="relative h-8 w-32">
+                      <Image
+                        src="/MachineHackByAIMDark.svg"
+                        alt="MachineHack logo"
+                        fill
+                        className="object-contain dark:invert-0 invert"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground">
+                    AI-powered assessment platform for modern organizations.
+                  </p>
+                </div>
+                <div>
+                  <h4 className="font-semibold mb-4 text-foreground">Products by AIM</h4>
+                  <ul className="space-y-2 text-muted-foreground">
+                    <li>
+                      <Link 
+                        href="https://machinehack.com/" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors"
+                      >
+                        MachineHack
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="https://datalyze.machinehack.com/" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Datalyze
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="https://analyticsindiamag.com/" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Analytics India Magazine
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="https://adasci.org/" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors"
+                      >
+                        ADaSCi
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-semibold mb-4 text-foreground">Company</h4>
+                  <ul className="space-y-2 text-muted-foreground">
+                    <li>
+                      <Link 
+                        href="/about" 
+                        className="hover:text-foreground transition-colors"
+                      >
+                        About Us
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="/terms" 
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Terms & Conditions
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="/privacy" 
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Privacy Policy
+                      </Link>
+                    </li>
+                    <li>
+                      <Link 
+                        href="/cancellation-refund" 
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Cancellation & Refund
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div className="border-t border-border mt-8 pt-8 text-center text-muted-foreground">
+                <p>&copy; {new Date().getFullYear()} MachineHack Enterprise. All rights reserved.</p>
               </div>
             </div>
           </footer>

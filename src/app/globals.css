@@ -146,6 +146,9 @@
     background: var(--primary);
     color: var(--black);
   }
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* Utility to clamp text to two lines for consistent row heights */
@@ -163,6 +166,15 @@
 }
 .scrollbar-hidden::-webkit-scrollbar {
   display: none; /* Chrome/Safari */
+}
+
+/* CardSwap container positioning override */
+.card-swap-wrapper .card-swap-container {
+  right: auto !important;
+  left: 50% !important;
+  transform: translate(-50%, 0) !important;
+  bottom: 0 !important;
+  position: absolute !important;
 }
 
 /* Rich Text Editor Styles */
