@@ -14,10 +14,12 @@ export interface GenerateQuestionParams {
   techStack: string[]
   codeLanguages?: string[]
   useLeetCodeExamples?: boolean // Optionally use LeetCode problems as reference
+  stream?: boolean // Enable streaming responses
+  onToken?: (token: string) => void // Callback for streaming tokens
 }
 
 export async function generateQuestionWithAI(params: GenerateQuestionParams) {
-  const { type, jdText, difficulty, techStack, codeLanguages, useLeetCodeExamples } = params
+  const { type, jdText, difficulty, techStack, codeLanguages, useLeetCodeExamples, stream, onToken } = params
   
   // Fetch LeetCode examples if requested (only for code questions)
   let leetcodeExamples: any[] = []
@@ -59,33 +61,51 @@ export async function generateQuestionWithAI(params: GenerateQuestionParams) {
     promptSource = 'default'
   }
 
-  const text = await generateText(prompt)
+  const text = await generateText(prompt, onToken)
   const data = parseAIResponse(text, type)
   validateQuestionData(data, type)
   return { question: data, meta: { promptSource } }
 }
 
-async function generateText(prompt: string): Promise<string> {
+async function generateText(prompt: string, onToken?: (token: string) => void): Promise<string> {
   logInfo('📝 Using prompt from database (if updated in admin UI, the updated prompt is used)')
   logInfo('📝 Prompt length information', { promptLength: prompt.length })
-  try {
-    const chat = await hf.chatCompletion({
+  
+  // If streaming is requested, use streamChatCompletion
+  if (onToken) {
+    let fullContent = ''
+    const stream = hf.chatCompletionStream({
       model: HUGGINGFACE_MODEL,
-      messages: [{ role: 'user', content: prompt }], // This prompt comes from DB (if available) or defaults
+      messages: [{ role: 'user', content: prompt }],
       max_tokens: 2000,
       temperature: 0.7,
     })
+    
+    for await (const chunk of stream) {
+      const token = chunk?.choices?.[0]?.delta?.content || ''
+      if (token) {
+        fullContent += token
+        onToken(token) // Call the callback with each token
+        await new Promise(resolve => setTimeout(resolve, 30)); // Simulate word-by-word delay
+      }
+    }
+    
+    if (!fullContent) {
+      throw new Error('No content generated from streaming')
+    }
+    return fullContent
+  } else {
+    // Non-streaming request
+    const chat = await hf.chatCompletion({
+      model: HUGGINGFACE_MODEL,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 2000,
+      temperature: 0.7,
+    })
+    
     const content = chat?.choices?.[0]?.message?.content
     if (content) return content
     throw new Error('Empty chat completion')
-  } catch (e) {
-    const gen = await hf.textGeneration({
-      model: HUGGINGFACE_MODEL,
-      inputs: prompt,
-      parameters: { max_new_tokens: 2000, temperature: 0.7, return_full_text: false },
-    })
-    if (!gen.generated_text) throw new Error('No text generated from HF')
-    return gen.generated_text
   }
 }
 
